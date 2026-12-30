@@ -3,10 +3,26 @@ import { Streets, Traffic } from './traffic.js';
 import { TrafficView } from './traffic-view.js';
 import { Walks, People } from './people.js';
 import { PeopleView } from './people-view.js';
+import { Police, PoliceView, Siren } from './police.js';
 import { LAW } from './game/config.js';
+import { som } from './game/config.js';
 
 const SOFT = ['past', 'orta', 'yuqori'];
-export function createLife({ scene, map, world, rp, parts, game, v, man, say, getAct, getMode, getGfx }) {
+export function createLife({
+  scene,
+  map,
+  world,
+  rp,
+  parts,
+  game,
+  v,
+  man,
+  say,
+  getAct,
+  getMode,
+  getGfx,
+  isMuted,
+}) {
   const max = { past: 24, orta: 32, yuqori: 40 },
     streets = new Streets(map, rp, world.signals),
     traffic = new Traffic(streets, { max: 32 }),
@@ -38,7 +54,51 @@ export function createLife({ scene, map, world, rp, parts, game, v, man, say, ge
     v.onHit(Math.min(3, sp * 0.3));
     game.fine('Piyodani urib yubordingiz', LAW.person);
   };
+  // ---------- patrul ----------
+  const siren = new Siren(isMuted),
+    pol = new PoliceView(scene),
+    bar = document.createElement('div');
+  bar.id = 'patrul';
+  bar.hidden = true;
+  bar.innerHTML = '<i></i><b></b>';
+  document.querySelector('#hud').append(bar);
+  pol.setGlow(world.glowMat.map);
+  const police = new Police(traffic, game.nav, {
+    start: () => say('Patrul: to‘xtang!\nJarimangiz 1 mln so‘mdan oshdi', 3600),
+    lost: () => say('Patrul sizni yo‘qotdi', 2600),
+    caught: () => say(`Patrul to‘xtatdi\nUndirildi: ${som(game.seize())}`, 4200),
+  });
+  const you = { x: 0, z: 0, y: 0, speed: 0, walk: false, hidden: false };
+  let barT = 0;
+  const guard = (dt, m) => {
+    const act = getAct();
+    Object.assign(you, {
+      x: m.x,
+      z: m.z,
+      y: m.y,
+      speed: act === 'drive' ? Math.hypot(v.vx, v.vz) : man.fwd,
+      walk: act === 'walk',
+      hidden: !!world.room || act === 'drone',
+    });
+    police.step(dt, you, game.state.fines);
+    police.calm(dt, env);
+    const C = police.chase;
+    let d = 1e9;
+    if (C) for (const c of police.cars) if (c.siren) d = Math.min(d, Math.hypot(c.x - m.x, c.z - m.z));
+    siren.update(!!C && !world.room, d, T);
+    if ((barT -= dt) > 0) return;
+    barT = 0.2;
+    bar.hidden = !C;
+    if (C)
+      bar.lastChild.textContent =
+        C.hold > 0.2
+          ? 'To‘xtab turing'
+          : C.lost > 1
+            ? `Ko‘rinmayapsiz: ${Math.ceil(60 - C.lost)} s`
+            : `Patrul ${Math.round(d)} m, to‘xtang`;
+  };
   return {
+    police,
     people,
     traffic,
     streets,
@@ -46,7 +106,9 @@ export function createLife({ scene, map, world, rp, parts, game, v, man, say, ge
     // m: o'yinchi (piyoda, mashina yoki dron)
     step(dt, t, m) {
       T = t;
-      if (world.room || getMode() === 'map' || dt <= 0) return;
+      if (getMode() !== 'play') siren.update(false, 0, t);
+      if (getMode() === 'map' || dt <= 0) return;
+      if (world.room) return guard(dt, m);
       const act = getAct(),
         g = getGfx();
       traffic.max = max[SOFT.includes(g) ? g : 'orta'];
@@ -58,10 +120,12 @@ export function createLife({ scene, map, world, rp, parts, game, v, man, say, ge
       people.max = folk[g] || folk.orta;
       traffic.step(dt, t, env);
       people.step(dt, t, env);
+      if (getMode() === 'play') guard(dt, m);
     },
     draw(cam) {
       if (world.room) return;
       view.update(traffic.cars, cam);
+      pol.update(traffic.cars, cam, T);
       pview.update(people.all, cam, world.view, T);
     },
   };

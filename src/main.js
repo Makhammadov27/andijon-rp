@@ -985,6 +985,7 @@ async function boot() {
     getAct: () => act,
     getMode: () => mode,
     getGfx: () => gfx,
+    isMuted: () => snd.muted,
   });
   const api = (window.__game = {
     game,

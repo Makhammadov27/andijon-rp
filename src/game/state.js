@@ -13,6 +13,7 @@ import {
   ITEMS,
   BAG_MAX,
   ME,
+  LAW,
 } from './config.js';
 
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
@@ -83,6 +84,13 @@ export class GameState {
     n = Math.min(n, this.card);
     this.card -= n;
     this.cash += n;
+    return n;
+  }
+  // Patrul undirishi: bor pulicha to'lanadi, qolgani ko'pi bilan LAW.debt. Aks holda ish ham yopiq qolardi
+  seize() {
+    const n = Math.min(this.fines, this.money);
+    this.pay(n);
+    this.fines = Math.min(this.fines - n, LAW.debt);
     return n;
   }
   payFines() {

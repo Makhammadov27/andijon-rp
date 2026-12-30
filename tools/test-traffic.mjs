@@ -2,6 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { CityMap } from '../src/map.js';
 import { Vehicle } from '../src/physics.js';
+import { Nav } from '../src/game/nav.js';
+import { GameState } from '../src/game/state.js';
+import { LAW } from '../src/game/config.js';
+import { Rail } from '../src/roadgraph.js';
+import { Police } from '../src/police.js';
 import { Law } from '../src/game/law.js';
 import { Signals } from '../src/street.js';
 import { CARS, PARKED } from '../src/cars.js';
@@ -225,5 +230,198 @@ for (const [id, mins] of [
   ok('sekin mashinadan qochib qutuladi', ran >= 4, ran + '/6');
   ok('juda tez kelgani yiqitadi, bir marta jarima', fell >= 1, fell + '/6');
   ok('yiqilgan odam turib ketadi', up === 6, up + '/6');
+}
+// ---------- patrul ----------
+{
+  const nav = new Nav(map),
+    begin = (id) => {
+      for (const q of S.Z) q.busy = 0;
+      const [x, z] = at(id),
+        T = new Traffic(S, { rng, max: 34 }),
+        v = new Vehicle(map, CARS.nexia2),
+        env = { x, z, sees: () => false, block: [], v, drive: true },
+        R = { start: 0, caught: 0, lost: 0, hit: 0, house: 0, t: 0 },
+        P = new Police(T, nav, {
+          start: () => R.start++,
+          caught: () => R.caught++,
+          lost: () => R.lost++,
+        });
+      v.onHit = (p) => (R.hit = Math.max(R.hit, p));
+      return { T, v, env, R, P };
+    },
+    you = (v, o) => ({
+      x: v.x,
+      z: v.z,
+      y: v.y,
+      speed: Math.hypot(v.vx, v.vz),
+      walk: false,
+      hidden: false,
+      ...o,
+    });
+  const tick = (q, fines, o) => {
+    q.env.x = q.v.x;
+    q.env.z = q.v.z;
+    q.T.step(DT, q.R.t, q.env);
+    q.P.step(DT, you(q.v, o), fines);
+    q.P.calm(DT, q.env);
+    q.R.t += DT;
+    for (const c of q.P.cars) if (c.free && c.y < 2 && map.inside(c.x, c.z)) q.R.house++;
+  };
+  for (const id of ['vokzal', 'giotto', 'yangi-bozor']) {
+    const q = begin(id),
+      c = S.runs.find((r) => {
+        const [x, z] = at(id);
+        return r.c < 3 && r.n > 60 && Math.hypot(r.X[30] - x, r.Z[30] - z) < 160;
+      });
+    q.v.reset(
+      c.X[30] - (c.Z[31] - c.Z[30]) * c.lanes.at(-1)[30],
+      c.Z[30] + (c.X[31] - c.X[30]) * c.lanes.at(-1)[30],
+      c.h0,
+    );
+    for (let i = 0; i < 600; i++) tick(q, 0);
+    ok(
+      `patrul, ${id}: jarimasiz tegmaydi, 2 ta mashina yuradi`,
+      !q.R.start && q.P.cars.length === 2,
+      q.P.cars.length,
+    );
+    const t0 = q.R.t;
+    q.v.in.hand = 1;
+    for (let i = 0; i < 5400 && !q.R.caught; i++) {
+      q.v.step(DT);
+      tick(q, 1_200_000);
+    }
+    ok(`patrul, ${id}: turganni topib to'xtatadi`, q.R.caught === 1, (q.R.t - t0).toFixed(0) + ' s');
+    ok(`patrul, ${id}: turtib yubormaydi`, q.R.hit < 3, q.R.hit.toFixed(1));
+    for (let i = 0; i < 1500; i++) tick(q, 0);
+    ok(
+      `patrul, ${id}: keyin oqimga qaytadi`,
+      q.P.cars.every((c) => !c.free),
+    );
+    ok(`patrul, ${id}: bino ichidan o'tmaydi`, !q.R.house, q.R.house);
+  }
+  // qochish: katta ko'chada 22 m/s, patrul ortidan boradi
+  const q = begin('vokzal');
+  let near = 0,
+    n = 0;
+  const lead = () => q.T.cars.find((c) => !c.police && c.v > 9 && c.plan[0].r.c === 0);
+  q.v.reset(...at('vokzal'), 0);
+  for (let i = 0; i < 300; i++) tick(q, 0);
+  const L = new Rail(),
+    first = lead(),
+    U = {};
+  let r = first.plan.at(-1).r,
+    s = 5;
+  L.add(r, r.lanes[0]);
+  const drive = () => {
+    while (L.end - s < 60) {
+      r = r.next.reduce((a, b) =>
+        b.c < a.c || (b.c === a.c && Math.abs(b.h0 - r.h1) < Math.abs(a.h0 - r.h1)) ? b : a,
+      );
+      L.add(r, r.lanes[0]);
+    }
+    L.trim(s - 20);
+    const sp = 14;
+    s += sp * DT;
+    L.at(s, U);
+    q.v.vx = (U.x - q.v.x) / DT;
+    q.v.vz = (U.z - q.v.z) / DT;
+    q.v.h = Math.atan2(q.v.vx, q.v.vz);
+    q.v.x = U.x;
+    q.v.z = U.z;
+    q.v.y = U.y;
+  };
+  L.at(s, U);
+  q.v.reset(U.x, U.z, 0);
+  for (let i = 0; i < 3600; i++) {
+    drive();
+    tick(q, 1_200_000);
+    if (!q.P.chase || q.P.chase.t < 15) continue;
+    n++;
+    const d = Math.min(...q.P.cars.filter((c) => c.siren).map((c) => Math.hypot(c.x - q.v.x, c.z - q.v.z)));
+    if (d < 60) near++;
+  }
+  ok(
+    'qochayotganni quvib boradi',
+    q.R.start === 1 && near / n > 0.5,
+    ((near / n) * 100).toFixed(0) + '% vaqt 60 m ichida',
+  );
+  const t1 = q.R.t;
+  for (let i = 0; i < 2400 && !q.R.lost; i++) tick(q, 1_200_000, { hidden: true });
+  ok(
+    '60 soniya ko‘rinmasa quvish tugaydi',
+    q.R.lost === 1 && q.R.t - t1 > 58,
+    (q.R.t - t1).toFixed(0) + ' s',
+  );
+}
+{
+  const st = new GameState({ v: 1, cash: 500_000, card: 900_000, fines: 1_200_000 });
+  ok('patrul jarimani naqd va kartadan oladi', st.seize() === 1_200_000 && !st.fines && st.money === 200_000);
+  const s2 = new GameState({ v: 1, cash: 50_000, card: 0, fines: 1_500_000 });
+  ok(
+    'puli yetmasa ish yopilib qolmaydi',
+    s2.seize() === 50_000 && s2.money === 0 && s2.fines < LAW.block,
+    s2.fines,
+  );
+}
+// ---------- oqim ichida manzilga yetib borish (taksi, kuryer, yuk) ----------
+{
+  const nav = new Nav(map);
+  for (const [a, b] of [
+    ['vokzal', 'giotto'],
+    ['yangi-bozor', 'vokzal'],
+    ['bobur-haykali', 'yangi-bozor'],
+  ]) {
+    for (const q of S.Z) q.busy = 0;
+    const A = map.nearestRoad(...at(a), 60, 2, 0),
+      B = map.nearestRoad(...at(b), 60, 2, 0),
+      R = nav.route(A.x, A.z, B.x, B.z),
+      v = new Vehicle(map, CARS.nexia2),
+      T = new Traffic(S, { rng, max: 34 }),
+      env = { x: A.x, z: A.z, sees: () => false, v, drive: true, block: [] },
+      p = R.p;
+    v.reset(p[0], p[1], Math.atan2(p[2] - p[0], p[3] - p[1]));
+    let t = 0,
+      at2 = 0,
+      hits = 0,
+      done = false,
+      stop = 0;
+    v.onHit = (q) => q > 2 && hits++;
+    // yo'lni 1 metrli nuqtalarga bo'lib, oldindagi nuqtaga qarab haydaydi
+    const P = [];
+    for (let i = 2; i < p.length; i += 2) {
+      const l = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      for (let k = 0; k < l; k++)
+        P.push([p[i - 2] + ((p[i] - p[i - 2]) * k) / l, p[i - 1] + ((p[i + 1] - p[i - 1]) * k) / l]);
+    }
+    for (; t < 600 && !done; t += DT) {
+      for (let k = at2; k < Math.min(P.length, at2 + 12); k++)
+        if (Math.hypot(P[k][0] - v.x, P[k][1] - v.z) < Math.hypot(P[at2][0] - v.x, P[at2][1] - v.z)) at2 = k;
+      const [x, z] = P[Math.min(P.length - 1, at2 + 6 + Math.round(v.fwd * 0.5))],
+        w = map.nearestRoad(v.x, v.z, 12, 4, v.y),
+        two = w && !w.q.r.o ? Math.min(2.2, w.q.r.w / 4) : 0,
+        h = Math.atan2(x - v.x, z - v.z),
+        k = Math.sin(((h - v.h + 9.42478) % 6.28319) - 3.14159) * 9 - two * 0.35;
+      let want = 11 - Math.min(7, Math.abs(k) * 0.9);
+      for (const c of T.cars) {
+        const dx = c.x - v.x,
+          dz = c.z - v.z,
+          f = dx * Math.sin(v.h) + dz * Math.cos(v.h),
+          s = Math.abs(dx * Math.cos(v.h) - dz * Math.sin(v.h));
+        if (f > 0 && f < 24 && s < 2 && Math.abs(c.y - v.y) < 2)
+          want = Math.min(want, Math.max(0, (f - 6) * 0.7));
+      }
+      stop = v.fwd < 0.5 ? stop + DT : 0;
+      if (stop > 10) want = 4; // uzoq tursa sekin suriladi
+      v.in.steer = Math.max(-1, Math.min(1, k * 0.35));
+      v.in.gas = v.fwd < want ? 0.7 : 0;
+      v.in.brake = v.fwd > want + 1.5 ? 0.8 : 0;
+      v.step(DT);
+      env.x = v.x;
+      env.z = v.z;
+      T.step(DT, t, env);
+      done = Math.hypot(v.x - B.x, v.z - B.z) < 12;
+    }
+    ok(`oqim ichida ${a} → ${b}`, done, `${R.len.toFixed(0)} m, ${t.toFixed(0)} s, ${hits} zarba`);
+  }
 }
 process.exit(bad ? 1 : 0);

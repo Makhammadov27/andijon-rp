@@ -7,6 +7,7 @@ import { RoadGraph, Rail } from './roadgraph.js';
 const wrap = (a) => ((((a + Math.PI) % 6.28319) + 6.28319) % 6.28319) - Math.PI;
 const V0 = [15.5, 13.5, 12, 8.5]; // yo'l turiga qarab odatdagi tezlik, m/s
 const HALF = 0.9; // mashina yarim kengligi, zaxirasi bilan
+const PATROL = PARKED.indexOf('malibu');
 const LOOK = 95; // oldindan rejalanadigan yo'l, m
 
 // Doira devor va ustunlarga tegmaydimi
@@ -264,6 +265,7 @@ export class Traffic {
     Object.assign(this, { S: streets, map: streets.map, rng, max, cars: [], n: 0, last: null });
     this.H = new Map();
     this.R = { spawn: 150, gone: 270, view: 215 };
+    this.patrols = 2;
     this.onMan = () => {};
   }
   // ---------- yo'l rejasi ----------
@@ -406,6 +408,7 @@ export class Traffic {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i],
         d = Math.hypot(c.x - x, c.z - z);
+      if (c.free) continue;
       if (d > gone || (c.dead && (d > view || !env.sees(c.x, c.z, 4)))) this.remove(i);
     }
     let left = fill ? 500 : 2;
@@ -429,8 +432,46 @@ export class Traffic {
         d = Math.hypot(r.X[k] - x, r.Z[k] - z);
       if (!fill && d < view && env.sees(r.X[k], r.Z[k], 6)) continue;
       if (d < 35 || d > gone - 8) continue;
-      this.spawn(r, k, parkedKind(this.rng() * 900, this.rng() * 900));
+      const cop = this.cars.filter((c) => c.police).length < this.patrols,
+        c = this.spawn(r, k, cop ? PATROL : parkedKind(this.rng() * 900, this.rng() * 900));
+      if (c && cop) {
+        c.police = true;
+        c.paint = 0xf4f4f0;
+      }
     }
+  }
+  // erkin yurgan patrul yana oqimga qo'shiladi
+  rejoin(c, r, k) {
+    const old = { rail: c.rail, plan: c.plan, stops: c.stops, zones: c.zones };
+    Object.assign(c, {
+      rail: new Rail(),
+      plan: [],
+      stops: [],
+      zones: [],
+      zi: 0,
+      li: 1,
+      s: k + 1,
+      next: null,
+      lane: 0,
+    });
+    Object.assign(c, { dx: 0, dz: 0, dh: 0, kx: 0, kz: 0, kh: 0, shift: 0, shiftTo: 0 });
+    this.push(c, r);
+    while (c.next && c.rail.end - c.s < LOOK) this.push(c, c.next);
+    c.rail.at(c.s, A);
+    c.rail.at(c.s + 1, B);
+    const dx = c.x - A.x,
+      dz = c.z - A.z,
+      dh = wrap(c.h - Math.atan2(B.x - A.x, B.z - A.z));
+    if (
+      Math.hypot(dx, dz) > 3.2 ||
+      Math.abs(dh) > 0.5 ||
+      c.zones.some((q) => q.a - 6 < c.s && q.b + 6 > c.s)
+    ) {
+      Object.assign(c, old);
+      return false;
+    }
+    Object.assign(c, { free: false, dx, dz, dh, wide: 4, stuck: 0, wait: 0, hold: 0, gap: undefined });
+    return true;
   }
   remove(i) {
     const c = this.cars[i];
@@ -543,9 +584,10 @@ export class Traffic {
     this.t = t;
     this.tick = (this.tick || 0) + 1;
     const { cars } = this;
-    for (const c of cars) this.look(c, t, dt, env);
+    for (const c of cars) if (!c.free) this.look(c, t, dt, env);
     // navbat: avval katta ko'chadagi va uzoq kutgani
     const Q = cars.filter((c) => {
+      if (c.free) return false;
       const d = c.go ? c.go.a - c.s : 99;
       if (!c.go || c.red || d > c.v * c.v * 0.22 + 14) return false;
       // oldida navbatda turgan bo'lsa, avval u o'tadi
@@ -791,9 +833,10 @@ export class Traffic {
       c.dz += c.kz * dt;
       c.dh += c.kh * dt;
       const m = Math.hypot(c.dx, c.dz);
-      if (m > 1.5) {
-        c.dx *= 1.5 / m;
-        c.dz *= 1.5 / m;
+      const R = c.wide || 1.5;
+      if (m > R) {
+        c.dx *= R / m;
+        c.dz *= R / m;
       }
       c.dh = Math.max(-0.5, Math.min(0.5, c.dh));
       const e = Math.exp(-dt * 4);
