@@ -184,6 +184,34 @@ ok(
   for (let i = 0; i < d.parked.length; i += 4) n += on(d.parked[i], d.parked[i + 1]);
   for (const b of rp.businesses) for (const p of b.parking) n += on(...p.p);
   ok('zina ustida mashina turmaydi', n === 0, n);
+  // har bir eshik oldidan piyoda ko'chaga chiqa oladi: qidiruv eng uzoq nuqtadan davom etadi
+  const qamalgan = rp.businesses.filter((b) => {
+    const [X, Z] = b.interaction.p,
+      p = { x: X, z: Z, y: map.ground(X, Z, 1.9) },
+      far = (q) => Math.hypot(q.x - X, q.z - Z),
+      seen = new Set(),
+      Q = [p];
+    pushOut(map, p, 0.32, 1.75);
+    while (Q.length && seen.size < 9000) {
+      let m = 0;
+      for (let i = 1; i < Q.length; i++) if (far(Q[i]) > far(Q[m])) m = i;
+      const [e] = Q.splice(m, 1);
+      if (far(e) > 40) return false;
+      for (let a = 0; a < 8; a++) {
+        const q = { ...e };
+        for (let k = 0; k < 4; k++) {
+          q.x += Math.cos((a * Math.PI) / 4) * 0.1;
+          q.z += Math.sin((a * Math.PI) / 4) * 0.1;
+          q.y = map.ground(q.x, q.z, q.y);
+          pushOut(map, q, 0.32, 1.75);
+        }
+        const key = Math.round(q.x / 0.35) + ',' + Math.round(q.z / 0.35);
+        if (!seen.has(key)) (seen.add(key), Q.push(q));
+      }
+    }
+    return true;
+  });
+  ok('hamma eshikdan ko‘chaga chiqsa bo‘ladi', !qamalgan.length, qamalgan.map((b) => b.id).join(' '));
   const K = rp.businesses.filter(oshxona);
   ok(
     'kuryer oshxonalari: EVOS, Oqtepa Lavash, Bananza',

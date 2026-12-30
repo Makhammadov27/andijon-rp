@@ -14,6 +14,8 @@ def Fr(b, i=None): return edges(P(b))[b['front'] if i is None else i]
 def post(f, s, o, r, h=9): x, z = f.xz(s, o); kit.COL.append(['c', x, z, r, h])
 def wallc(f, s0, o0, s1, o1, h, y0=-1): kit.COL.append(['w', *f.xz(s0, o0), *f.xz(s1, o1), y0, h])
 def boxc(f, s0, s1, o0, o1, h): [wallc(f, *q, h) for q in ((s0, o0, s1, o0), (s1, o0, s1, o1), (s1, o1, s0, o1), (s0, o1, s0, o0))]
+def portal(f, s0, s1, a, o, d, h): # ochiq peshtoq: a - arka oraliqlari, o - oldi, d - chuqurligi; ichiga kirib chiqsa bo'ladi
+    q = [s0]+[v for t in a for v in t]+[s1]; [boxc(f, q[i], q[i+1], 0, o, h) for i in range(0, len(q), 2)]; wallc(f, s0, o-d+.04, s1, o-d+.04, h)
 def flag(x, z, h=7): cyl(x, z, .06, 0, h, 6, 'metall', 0xd8dadc); f = F(x, z, (0, 1)); [rect(f, .06, 1.7, h-1.2+a, h-1.2+b, 0, 'yozuv', c) for a, b, c in ((0, .36, 0x1f9a4b), (.36, .4, 0xd8232a), (.4, .76, 0xffffff), (.76, .8, 0xd8232a), (.8, 1.15, 0x1a9ad6))] + [face('yozuv', 0x9fc9dc, f.p(1.7, h-1.2, -.01), f.p(.06, h-1.2, -.01), f.p(.06, h-.05, -.01), f.p(1.7, h-.05, -.01))]
 def lampost(x, z, h=3.4, col=0x2a2d30): cyl(x, z, .07, 0, h, 6, 'metall', col); ico(x, h+.22, z, .24, 'yozuv', 0xf6f2e4, 8)
 
@@ -54,7 +56,7 @@ def vokzal(b):
     box(f, c-9, c+9, 0, .16, .3, 5.2, 'granit', 0xa49a8c); box(f, c-9, c+9, 0, .08, 5.2, 5.7, 'granit', 0x8f8678); disc(f, c, 15.9, o+.05, .55, 0xf4f4ee, n=20, d=.12) if lv() < 1 else 0
     for s in (-60, -34, 34, 60): x, z = f.xz(c+s, 8); lampost(x, z, 3.6); kit.COL.append(['c', x, z, .1, 4])
     [flag(*f.xz(c+s, 11)) for s in (-6, 6)]; [post(f, c+s, 11, .08) for s in (-6, 6)]
-    boxc(f, g0, g1, -D, 0, 14); boxc(f, c-pw, c+pw, 0, o, H); kit.DECK.append([*f.xz(c-9, 2.75), *f.xz(c+9, 2.75), .16, .16, 5])
+    boxc(f, g0, g1, -D, 0, 14); portal(f, c-pw, c+pw, [(c-6.2, c+6.2)], o, 1.6, H); kit.DECK.append([*f.xz(c-9, 2.75), *f.xz(c+9, 2.75), .16, .16, 5])
 
 def horse(ox, y, oz, dx, dz, s): # otliq haykal: skelet + skin modifikatori
     n = math.hypot(dx, dz); dx, dz = dx/n, dz/n; W = lambda a, h, r: Vector((ox+dx*a*s-dz*r*s, -(oz+dz*a*s+dx*r*s), y+h*s))
@@ -183,7 +185,7 @@ def navruz(b):
         x = sum(v[0] for v in q)/4; z = sum(v[1] for v in q)/4; lathe(x, z, [(r*1.35, top+.1), (r*.75, top+1.5), (0, top+3)], 4 if lv() else 8, 'tom', 0x8c4a32)
     f = E[b['front']]; c = f.L/2; o = 2.4; W = 9
     for sgn in (0,): arch(f, c-W, c+W, 0, H+6, c-5.6, c+5.6, 0, 6.5, 'tosh', T, o, 1.4, 0x3b3a38, nx=5, rise=4.4, trim=0xcfae68)
-    [rect(f.side(c+d*W, 0, d), *((-o, 1) if d > 0 else (-1, o)), 0, H+6, 0, 'tosh', C) for d in (-1, 1)]; slab(rp(f, c-W, c+W, -1, o), H+6, 'tom', T); cornice(f.sub(0, o), c-W, c+W, H+5.4, .8, .7, 'tosh', T); text(f, c, H+2.6, 1.7, 'NAVRUZ MALL', 0x8a1f24, o+.06, .2, 16); boxc(f, c-W, c+W, 0, o, 12); face('tosh', C, f.p(c+W, H, -1), f.p(c-W, H, -1), f.p(c-W, H+6, -1), f.p(c+W, H+6, -1))
+    [rect(f.side(c+d*W, 0, d), *((-o, 1) if d > 0 else (-1, o)), 0, H+6, 0, 'tosh', C) for d in (-1, 1)]; slab(rp(f, c-W, c+W, -1, o), H+6, 'tom', T); cornice(f.sub(0, o), c-W, c+W, H+5.4, .8, .7, 'tosh', T); text(f, c, H+2.6, 1.7, 'NAVRUZ MALL', 0x8a1f24, o+.06, .2, 16); portal(f, c-W, c+W, [(c-5.6, c+5.6)], o, 1.4, 12); face('tosh', C, f.p(c+W, H, -1), f.p(c-W, H, -1), f.p(c-W, H+6, -1), f.p(c+W, H+6, -1))
     if b.get('big'): box(f, c-4.6, c+4.6, 7.2, 10.6, o-1.2, o-.8, 'yozuv', 0x173a68, True); text(f, c, 8.5, .9, 'XUSH KELIBSIZ', 0xffe9a8, o-.78, .03, 8)
     for i, g in enumerate(E):
         for j, (t, bg) in enumerate((('BURGER KING', 0xd62300), ('PAPA JOHNS', 0x0a6b3d), ('KFC', 0xc4122f), ('KIYIMLAR', 0x22252b), ('BOLALAR OLAMI', 0x1b77b8), ('SPORT', 0x1c1c1e))[i % 2*3:i % 2*3+3]):
@@ -216,7 +218,7 @@ def elite(b):
 def teatr(b):
     p = P(b); S = st(wall=0xd9dcdc, trim=0xf2f3f1, corn=0xf2f3f1, bay=5, w=2.2, wh=3, g=5, fr=0x2f6da3, seed=19, top='arch', eq=5, ch=.8, co=.6); H = 12.5; mass(p, 0, H, 2, S, front=-1); f = Fr(b); c = f.L/2; o = 3; W = 15; n = 5; w = 2*W/n
     for i in range(n): arch(f, c-W+i*w, c-W+(i+1)*w, 0, H+2.2, c-W+i*w+.7, c-W+(i+1)*w-.7, 0, 6.2, 'tosh', 0xe7e9e8, o, 1.5, 0x2f7fc0, 0x27536e, 3, rise=2.6, trim=0x3b86c4)
-    [rect(f.side(c+d*W, 0, d), *((-o, 1) if d > 0 else (-1, o)), 0, H+2.2, 0, 'tosh', 0xd9dcdc) for d in (-1, 1)]; roof(rp(f, c-W, c+W, -9, o), H+1.6, .6, 0xe7e9e8, eq=0); cornice(f.sub(0, o), c-W, c+W, H+1.5, .8, .6, 'tosh', 0xf6f7f5); text(f, c, H-.6, 1.15, "QO'G'IRCHOQ TEATRI", 0x1c5fa8, o+.05, .16, 27); boxc(f, c-W, c+W, 0, o, 12)
+    [rect(f.side(c+d*W, 0, d), *((-o, 1) if d > 0 else (-1, o)), 0, H+2.2, 0, 'tosh', 0xd9dcdc) for d in (-1, 1)]; roof(rp(f, c-W, c+W, -9, o), H+1.6, .6, 0xe7e9e8, eq=0); cornice(f.sub(0, o), c-W, c+W, H+1.5, .8, .6, 'tosh', 0xf6f7f5); text(f, c, H-.6, 1.15, "QO'G'IRCHOQ TEATRI", 0x1c5fa8, o+.05, .16, 27); portal(f, c-W, c+W, [(c-W+i*w+.7, c-W+(i+1)*w-.7) for i in range(n)], o, 1.5, 12)
     for i, s in enumerate((c-W-2.5, c+W+2.5)): text(f, s, 5.2, 2.6, '*', [0xd8232a, 0xf0b429][i], .1, .1)
     box(f, c-W, c+W, 0, .3, 0, o+1.6, 'granit', 0xa8a39a); kit.DECK.append([*f.xz(c-W, (o+1.6)/2), *f.xz(c+W, (o+1.6)/2), .3, .3, o+1.6]); box(f, c-W, c+W, 0, .15, o+1.6, o+2.1, 'granit', 0x928d84)
 

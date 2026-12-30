@@ -441,6 +441,8 @@ const BREND = {
 };
 // OSM'dagi takror yozuv o'rniga shu binodagi haqiqiy qo'shni
 const NOM = { n4418803891: 'Penta Zone Mini' };
+// eshigi uylar orasidagi yopiq hovliga tushib qolganlar: old tomonining yo'nalishi
+const ESHIK = { n4419062890: [-0.8, 0.6] };
 
 export function buildRP(C) {
   const {
@@ -886,7 +888,7 @@ export function buildRP(C) {
           e = k;
         }
       }
-      const F = SURAT[id]?.front || BR?.front,
+      const F = SURAT[id]?.front || BR?.front || ESHIK[q.osm],
         sc = (k) => k.nx * F[0] + k.nz * F[1] + (BR ? k.l * 1e-3 : 0);
       if (F) e = E.reduce((p, k) => (sc(k) > sc(p) ? k : p));
       t = ((q.x - e.a[0]) * (e.c[0] - e.a[0]) + (q.z - e.a[1]) * (e.c[1] - e.a[1])) / e.l / e.l;
@@ -1055,7 +1057,8 @@ export function buildRP(C) {
     return o;
   };
   // binolarning zinasi, supasi va ustunlari (oxirgi Blender yig'imidan): ustiga mashina qo'yilmaydi
-  const TUSIQ = new Grid(12);
+  const TUSIQ = new Grid(12),
+    DEVOR = [];
   let MAN = {};
   try {
     MAN = JSON.parse(readFileSync(new URL('../public/models/b/manifest.json', import.meta.url)));
@@ -1067,8 +1070,22 @@ export function buildRP(C) {
       if (Math.max(q[4], q[5]) >= 0.2 && Math.min(q[4], q[5]) < 1.4) add(q[0], q[1], q[2], q[3], q[6] / 2);
     for (const c of MAN[o.id]?.col || [])
       if (c[0] === 'c') add(c[1], c[2], c[1], c[2], c[3]);
-      else if (c[5] < 1.2) add(c[1], c[2], c[3], c[4], 0);
+      else {
+        if (c[5] < 1.2) add(c[1], c[2], c[3], c[4], 0);
+        if (c[6] > 1.2) DEVOR.push([o.x + c[1], o.z + c[2], o.x + c[3], o.z + c[4]]);
+      }
   }
+  // eshik oldi nuqtasi oldinga turtib chiqqan peshtoq yoki ayvonning ichida qolmasin: qancha surish kerak
+  const oldi = (E, n) => {
+    const W = DEVOR.filter((w) => segDist(...E, ...w) < 12),
+      p = (o) => [E[0] + n[0] * o, E[1] + n[1] * o];
+    for (let k = 0; k < 7; k += 0.25) {
+      let ok = true;
+      for (let o = 1.5 + k; ok && o < 9; o += 0.2) ok = W.every((w) => segDist(...p(o), ...w) > 0.42);
+      if (ok) return k;
+    }
+    return 0;
+  };
   const onStair = (x, z, g = 0.7) => {
     for (const q of TUSIQ.near(x, z, 26)) if (segDist(x, z, q[0], q[1], q[2], q[3]) < q[4] + g) return true;
     return false;
@@ -1102,10 +1119,11 @@ export function buildRP(C) {
     const at = (o, s = 0) => [r2(E[0] + n[0] * o - n[1] * s), r2(E[1] + n[1] * o + n[0] * s)],
       h = r3(Math.atan2(n[0], n[1]));
     // parking: avval bino oldida tik, bo'lmasa yo'l chetida
-    const P = [];
+    const P = [],
+      K = oldi(E, n);
     const gap = q.b?.brend || MAN[q.lm]?.deck.some((d) => d[4] >= 0.2 || d[5] >= 0.2); // eshik oldi ochiq tursin
     const want = /savdo|bozor|vokzal|supermarket|mehmonxona|avtosalon|restoran/.test(q.t) ? 6 : 3;
-    for (let o = 3.6; o <= 20 && P.length < want; o += 1.4) {
+    for (let o = 3.6 + K; o <= 20 + K && P.length < want; o += 1.4) {
       const row = [];
       for (let k = 0; k < 24 && row.length < want; k++) {
         const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2.7 + 3.2,
@@ -1136,7 +1154,7 @@ export function buildRP(C) {
       }
     for (const p of P) if (!p[3]) park.push(...p.slice(0, 3));
     // yetkazib berish nuqtasi: yon yoki orqa qirra
-    let D = at(1.6, Math.min(q.w || 6, 9) * 0.45);
+    let D = at(1.6 + K, Math.min(q.w || 6, 9) * 0.45);
     if (q.b) {
       const k = edges(q.b)
         .filter((k) => k !== e && k.free && k.l > 2.5)
@@ -1265,10 +1283,10 @@ export function buildRP(C) {
       osm: q.osm,
       model: q.lm || null,
       entrance: { p: at(0.1), h },
-      interaction: { p: at(1.5), r: 2.2 },
+      interaction: { p: at(1.5 + K), r: 2.2 },
       parking: P.map((p) => ({ p: [p[0], p[1]], h: p[2], street: !!p[3] })),
       delivery: { p: D },
-      npc: { p: at(2.6, 2.4), h },
+      npc: { p: at(2.6 + K, 2.4), h },
       access: acc,
       ownership: {
         owner: null,
@@ -1324,6 +1342,27 @@ export function buildRP(C) {
         r3(park[i + 2] + (rnd() < 0.5 ? Math.PI : 0)),
         Math.floor(rnd() * 100),
       ]);
+  // eshik oldini to'sib turgan mashina olib tashlanadi
+  for (let i = parked.length - 1; i >= 0; i--) {
+    const [x, z, h] = parked[i],
+      f = [Math.sin(h), Math.cos(h)];
+    for (const b of OUT) {
+      const p = b.interaction.p,
+        d = [Math.sin(b.entrance.h), Math.cos(b.entrance.h)];
+      if (Math.hypot(p[0] - x, p[1] - z) > 6) continue;
+      if (
+        [0, 0.7, 1.4].some((o) => {
+          const X = p[0] + d[0] * o - x,
+            Z = p[1] + d[1] * o - z;
+          return Math.abs(X * f[0] + Z * f[1]) < 2.9 && Math.abs(X * f[1] - Z * f[0]) < 1.4;
+        })
+      ) {
+        parked.splice(i, 1);
+        stat.eshik_oldi = (stat.eshik_oldi || 0) + 1;
+        break;
+      }
+    }
+  }
   seed = 1321707722; // parking soni o'zgarsa ham keyingi tasodiflar (bino uslubi, o'rindiq, daraxt) o'zgarmasin
 
   // ---------- 3. bino uslublari (fasad teksturasi) ----------
