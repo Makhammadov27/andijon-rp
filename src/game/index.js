@@ -508,6 +508,7 @@ export function createGame(h) {
     },
     // menyuda hamma mashina bepul tanlanadi, faqat yo'lovchi yoki yuk bor paytda almashmaydi
     carBusy: () => !!jobs.cur && jobs.cur.kind !== 'courier',
+    fine, // qism-harakat: piyoda urilganda
     carSet(id) {
       if (!state.cars[id]) state.addCar(id, { free: 1 });
       state.car = id;

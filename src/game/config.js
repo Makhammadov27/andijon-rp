@@ -53,7 +53,7 @@ export const BIZ = {
   sell: 0.7,
 };
 
-export const LAW = { speed: 70, radar: 150_000, red: 250_000, block: 1_000_000 };
+export const LAW = { speed: 70, radar: 150_000, red: 250_000, person: 400_000, block: 1_000_000 };
 export const DEATH = { share: 0.1, max: 2_000_000 };
 
 // eat: darhol yeyiladi, bag: sumkaga tushadi

@@ -6,6 +6,7 @@ import { Law } from '../src/game/law.js';
 import { Signals } from '../src/street.js';
 import { CARS, PARKED } from '../src/cars.js';
 import { Streets, Traffic, clear } from '../src/traffic.js';
+import { Walks, People } from '../src/people.js';
 let bad = 0;
 const ok = (n, c, i = '') => {
   console.log(c ? 'OK  ' : 'XATO', n, i);
@@ -138,5 +139,91 @@ for (const [id, mins] of [
     T.step(DT, t, env);
   }
   ok('orqadan urilsa zarba o‘tadi', best > 3 && best < 12, best.toFixed(1));
+}
+// ---------- piyodalar ----------
+{
+  const W = new Walks(map, S.Z);
+  for (const [id, mins] of [
+    ['bolalar-bogi', 6],
+    ['vokzal', 5],
+  ]) {
+    for (const q of S.Z) q.busy = 0;
+    const [x, z] = at(id),
+      T = new Traffic(S, { rng, max: 34 }),
+      P = new People(W, { rng, max: 40 }),
+      env = { x, z, sees: () => false, block: [], cars: T.cars },
+      R = { house: 0, road: 0, car: 0, cross: new Set(), few: 99, many: 0, still: 0 },
+      was = new Map();
+    for (let f = 0; f < mins * 1800; f++) {
+      const t = f * DT;
+      T.step(DT, t, env);
+      P.step(DT, t, env);
+      if (f % 10) continue;
+      R.few = Math.min(R.few, P.all.length);
+      R.many = Math.max(R.many, P.all.length);
+      for (const p of P.all) {
+        if (p.st === 'cross' && p.road) R.cross.add(p.id);
+        if (map.inside(p.x, p.z)) R.house++;
+        const q = map.nearestRoad(p.x, p.z, 9, 3, 0);
+        if (q && q.d < -0.3 && !p.road && p.st !== 'flee') R.road++;
+        const w = was.get(p.id);
+        if (!w || Math.hypot(w[0] - p.x, w[1] - p.z) > 0.8 || p.st === 'stand') was.set(p.id, [p.x, p.z, t]);
+        else if (p.st !== 'cross') R.still = Math.max(R.still, t - w[2]);
+        for (const c of T.cars) {
+          const dx = p.x - c.x,
+            dz = p.z - c.z,
+            a = dx * Math.sin(c.h) + dz * Math.cos(c.h),
+            b = dx * Math.cos(c.h) - dz * Math.sin(c.h);
+          if (c.y < 2 && a < c.spec.front && a > -c.spec.rear && Math.abs(b) < c.spec.W / 2) R.car++;
+        }
+      }
+    }
+    const n = `odamlar, ${id}:`;
+    ok(n + ' soni 30–50', R.few >= 30 && R.many <= 50, R.few + '–' + R.many);
+    ok(n + ' bino ichiga kirmaydi, yo‘lda yurmaydi', !R.house && !R.road, R.house + '/' + R.road);
+    ok(n + ' zebradan o‘tadi', R.cross.size > 2, R.cross.size + ' kishi');
+    ok(n + ' oqimdagi mashina urmaydi', !R.car, R.car);
+    ok(n + ' turib qolmaydi', R.still < 12, R.still.toFixed(0) + ' s');
+  }
+  // o'yinchi mashinasi
+  const [x, z] = at('vokzal'),
+    v = new Vehicle(map, CARS.nexia2),
+    drive = (speed, side, stop) => {
+      const P = new People(W, { rng, max: 40 }),
+        env = { x, z, sees: () => false, block: [], v, drive: true };
+      v.reset(x, z + 900, 0);
+      P.step(DT, 0, env);
+      const p = P.all.find((p) => p.st === 'walk'),
+        [ux, uz] = P.dir(p);
+      let hit = 0;
+      P.onHit = () => hit++;
+      v.reset(p.x - ux * 22 - uz * side, p.z - uz * 22 + ux * side, Math.atan2(ux, uz));
+      let ran = false,
+        fell = false;
+      for (let i = 0; i < 300; i++) {
+        const go = i * DT * speed < stop;
+        v.vx = go ? ux * speed : 0;
+        v.vz = go ? uz * speed : 0;
+        v.x += v.vx * DT;
+        v.z += v.vz * DT;
+        P.step(DT, i * DT, env);
+        ran ||= p.st === 'flee';
+        fell ||= p.st === 'lie';
+      }
+      return { hit, ran, fell, p };
+    };
+  let ran = 0,
+    fell = 0,
+    up = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = drive(9, 0.4, 40),
+      b = drive(26, 0, 60);
+    if (a.ran && !a.fell) ran++;
+    if (b.fell && b.hit === 1) fell++;
+    if (b.p.st !== 'lie' && !b.p.fall) up++;
+  }
+  ok('sekin mashinadan qochib qutuladi', ran >= 4, ran + '/6');
+  ok('juda tez kelgani yiqitadi, bir marta jarima', fell >= 1, fell + '/6');
+  ok('yiqilgan odam turib ketadi', up === 6, up + '/6');
 }
 process.exit(bad ? 1 : 0);

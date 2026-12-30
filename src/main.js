@@ -977,6 +977,8 @@ async function boot() {
     map,
     world,
     rp,
+    parts: A.man,
+    game,
     v,
     man,
     say,

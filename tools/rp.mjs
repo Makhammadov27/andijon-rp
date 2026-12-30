@@ -1468,7 +1468,13 @@ export function buildRP(C) {
       if (
         g > 13 ||
         onBridge(M[0], M[1], 1.5) ||
-        crossings.some((q) => Math.hypot(q[0] - M[0], q[1] - M[1]) < 4.5) ||
+        // zebra ro'parasida panjara ochiq: piyoda ikkala yarmini ham kesib o'tadi
+        crossings.some(([X, Z, h, w]) => {
+          const dx = M[0] - X,
+            dz = M[1] - Z,
+            a = Math.abs(dx * Math.sin(h) + dz * Math.cos(h));
+          return Math.hypot(dx, dz) < 4.5 || (a < 2.9 && Math.hypot(dx, dz) < w / 2 + g + 2);
+        }) ||
         inBuilding(M[0], M[1]) ||
         [...mg.near(M[0], M[1], 4)].some((q) => q[2] !== r && Math.hypot(q[0] - M[0], q[1] - M[1]) < 2.6)
       )
