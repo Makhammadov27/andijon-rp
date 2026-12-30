@@ -125,9 +125,9 @@ export class Nav {
     return null;
   }
   // walk: piyoda uchun bir tomonlama yo'l cheklovi yo'q. h: mashina yo'nalishi, orqaga burilish oxirgi chora. Qaytaradi: { p: [x,z,...], len } yoki null
-  route(ax, az, bx, bz, { walk = false, y = null, h = null } = {}) {
+  route(ax, az, bx, bz, { walk = false, y = null, by = 0, h = null } = {}) {
     const A = this.snap(ax, az, y),
-      B = this.snap(bx, bz, 0);
+      B = this.snap(bx, bz, by || 0);
     if (!A || !B) return null;
     const n = (q, e) => this.ids.get(e ? q.q.bx + ',' + q.q.bz : q.q.ax + ',' + q.q.az),
       a0 = n(A, 0),

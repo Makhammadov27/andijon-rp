@@ -494,7 +494,9 @@ export class Traffic {
       if (d > gone || (c.dead && (d > view || !env.sees(c.x, c.z, 4)))) this.remove(i);
     }
     let left = fill ? 500 : 2;
-    while (this.cars.length < this.max && left-- > 0) {
+    // patrul kamaysa, oqim to'la bo'lsa ham o'rniga yangisi chiqadi
+    const few = () => this.cars.filter((c) => c.police).length < this.patrols;
+    while ((this.cars.length < this.max || few()) && left-- > 0) {
       const a = this.rng() * 6.283,
         R = fill ? 45 + this.rng() * (gone - 60) : spawn + this.rng() * (gone - 15 - spawn),
         X = x + Math.sin(a) * R,
@@ -514,7 +516,7 @@ export class Traffic {
         d = Math.hypot(r.X[k] - x, r.Z[k] - z);
       if (!fill && d < view && env.sees(r.X[k], r.Z[k], 6)) continue;
       if (d < 35 || d > gone - 8) continue;
-      const cop = this.cars.filter((c) => c.police).length < this.patrols,
+      const cop = few(),
         big = !cop && r.wide && this.large(),
         c = this.spawn(
           r,

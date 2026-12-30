@@ -323,7 +323,7 @@ seed = SEED * 7919 + 6;
     q.env.x = q.v.x;
     q.env.z = q.v.z;
     q.T.step(DT, q.R.t, q.env);
-    q.P.step(DT, you(q.v, o), fines);
+    q.P.step(DT, you(q.v, o), fines, q.env);
     q.P.calm(DT, q.env);
     q.R.t += DT;
     for (const c of q.P.cars) if (c.free && c.y < 2 && map.inside(c.x, c.z)) q.R.house++;
@@ -339,11 +339,15 @@ seed = SEED * 7919 + 6;
       c.Z[30] + (c.X[31] - c.X[30]) * c.lanes.at(-1)[30],
       c.h0,
     );
-    for (let i = 0; i < 600; i++) tick(q, 0);
+    let two = 0;
+    for (let i = 0; i < 600; i++) {
+      tick(q, 0);
+      if (q.P.cars.length === 2) two++;
+    }
     ok(
       `patrul, ${id}: jarimasiz tegmaydi, 2 ta mashina yuradi`,
-      !q.R.start && q.P.cars.length === 2,
-      q.P.cars.length,
+      !q.R.start && two > 480,
+      ((two / 600) * 100).toFixed(0) + '% vaqt',
     );
     const t0 = q.R.t;
     q.v.in.hand = 1;

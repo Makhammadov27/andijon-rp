@@ -80,7 +80,7 @@ export function createLife({
       walk: act === 'walk',
       hidden: !!world.room || act === 'drone',
     });
-    police.step(dt, you, game.state.fines);
+    police.step(dt, you, game.state.fines, env);
     police.calm(dt, env);
     const C = police.chase;
     let d = 1e9;

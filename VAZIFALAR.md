@@ -25,7 +25,7 @@ Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 
 | Yana mashina qo'shish | hozir 17 ta bor. Modeli `blender/mashinalar.py` bilan yasaladi, keyin `src/cars.js` va `src/game/config.js` dagi `GARAGE` ga kiritiladi |
 | Elektromobil | zaryadlash ishlaydi: BYD Chazor va Seal 6 gibrid. To'liq elektromobil qo'shilganda `config.js` dagi `PLUG` ga id sini yozish kifoya (`yuanup` va `songplus` yozib qo'yilgan) |
 | Avtobus va yuk mashinasi modeli | hozir oddiy model `src/katta-view.js` da. `kocha.glb` ga `avtobus_yaqin_paint` kabi qismlar qo'shilsa, o'sha chiqadi |
-| Patrul va piyodalar sinovi | `SEED=2 node tools/test-traffic.mjs` kabi boshqa tasodifiy boshlanishda patrul ba'zan o'yinchini yo'qotib qo'yadi |
+| Piyodalar sinovi | `SEED=3 node tools/test-traffic.mjs` kabi ba'zi boshlanishda vokzal oldida hech kim zebradan o'tmaydi |
 | Ovozlarni quloqda baholash | sirena, yomg'ir va o'tayotgan mashinalar balandligi `src/police.js` va `src/ambient.js` da |
 | `main` ga qo'shish | `oyin-logikasi` dan `main` ga PR ochiladi |
 
