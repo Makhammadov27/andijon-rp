@@ -197,6 +197,29 @@ def labo(m, o, c, uv):
     if m == 'mirrors': return 'chrome'
     if m in ('ext_plastic', 'Black_plastic_PL', 'insta_black', 'Carbon_Fiber_Procedural', 'Metal_Mesh_Grill', 'Iron_Clean_Distorted'): return 'black'
     return 'mat'
+def avtobus(m, o, c, uv):
+    ol = o.lower()
+    if 'material.056' in ol or 'material.080' in ol: return DEL
+    if m == 'Material' and 'material.0' not in ol: return 'glass'
+    if 'material.020' in ol or 'material.005' in ol: return 'head'
+    if 'material.036' in ol: return 'rubber'
+    if 'material.033' in ol or 'material.057' in ol: return 'alloy'
+    if 'material.037' in ol or 'material.034' in ol: return 'disc'
+    if 'material.046' in ol: return 'tail'
+    if m == 'Base_Color' or 'material.016' in ol: return 'paint'
+    if m == 'Badge_Color': return 'chrome'
+    if m in ('Black_Paint_Inside', 'Door_Border', 'Spilter', 'Steering_Wheel') or 'material.004' in ol or 'material.015' in ol or 'material.026' in ol or 'material.045' in ol or 'material.042' in ol: return 'black'
+    return np.where((c[:, 0] > .25) & (c[:, 0] > 2.2*np.maximum(c[:, 1], c[:, 2])), I['tail'], I['mat'])
+def isuzu(m, o, c, uv):
+    if m in ('Paint5Mtl', 'Paint6Mtl', 'Paint1Mtl'): return 'paint'
+    if m == 'Plate1Mtl': return DEL
+    if m == 'LMirrorGlass1Mtl': return 'glass'
+    if m in ('Meshpart79Mtl', 'Meshpart83Mtl'): return 'amber'
+    if m == 'Meshpart19Mtl': return 'head'
+    if m in ('Meshpart31Mtl', 'Meshpart32Mtl'): return 'tail'
+    if m in ('Meshpart37Mtl', 'Meshpart30Mtl'): return 'alloy'
+    if m in ('Meshpart2Mtl', 'Meshpart3Mtl', 'Meshpart1Mtl', 'Meshpart13Mtl', 'Meshpart49Mtl', 'Meshpart70Mtl', 'Meshpart61Mtl', 'Meshpart17Mtl', 'LMirrorStalk1Mtl', 'Part1Mtl', 'Part7Mtl'): return 'black'
+    return 'mat'
 def gentra(m, o, c, uv):
     if m == 'carpaint': return 'paint'
     if m in ('LicPlate_black', 'LicPlate_white', 'LicPlate_yellow', 'LicPlate_blue'): return DEL
@@ -234,6 +257,8 @@ CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'lacetti': dict(src='lacetti_uzb.glb', f=lacetti, L=4.515, body=42000, plate=(.44, .78), wdmin=.1),
  'labo': dict(src='suzuki_carry_kei_truck_1993.glb', f=labo, L=3.30, body=42000, dmin=.42, plate=(.42, None)),
  'songplus': dict(src='2022_byd_song_plus_ev.glb', f=songplus, L=4.71, body=42000, plate=(.44, .78)),
+ 'avtobus': dict(src='man_lions_city_12g_efficiencyhybrid.glb', f=avtobus, L=12.0, body=42000, nolod=True, wmin=.18, wrat=.75, dmin=.75, dmax=1.25, wdmax=.7, wh_in=.45, wh_out=.25, wout=True, plate=(None, .65), skip=lambda o, v: v[:, 2].min() < 0.9 or v[:, 2].max() > 2.0),
+ 'isuzu': dict(src='isuzu_elf_series.glb', f=isuzu, L=6.0, body=42000, nolod=True, wmin=.18, wrat=.75, dmin=.52, dmax=.95, wdmax=.65),
  'gentra': dict(src='ravon_gentra_2015_3ds.glb', f=gentra, L=4.52, body=42000),
 }
 

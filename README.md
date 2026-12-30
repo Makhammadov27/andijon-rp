@@ -93,6 +93,8 @@ Qilingan va qolgan ishlar: [VAZIFALAR.md](VAZIFALAR.md). Jamoada ishlash tartibi
 | Lacetti                                        | [Gentra](https://sketchfab.com/3d-models/gentra-99f158337e2741ac9af2848675f9128a), uzb_rx7                                                            | CC BY 4.0                                             |
 | Gentra                                         | [Ravon Gentra 2015](https://sketchfab.com/3d-models/ravon-gentra-2015-3ds-49263afd01b646fdba1536cc99e68709), zapkolenko07                             | CC BY 4.0                                             |
 | Matiz                                          | [Daewoo Matiz](https://sketchfab.com/3d-models/daewoo-matiz-4c13f142bf1141a8917f8bcea53068bc), nyranarod                                              | Sketchfab Standard                                    |
+| Avtobus                                        | [MAN Lion's City 12G (EfficiencyHybrid)](https://sketchfab.com/3d-models/man-lions-city-12g-efficiencyhybrid-f4910577387c491bb37832d4abb1b01e), KarpWorkz | CC BY 4.0                                             |
+| Isuzu                                          | [Isuzu Elf series](https://sketchfab.com/3d-models/isuzu-elf-series-070bc8b65a224ca89a03bb6d67e22edc), Romanov_13                                      | CC BY 4.0                                             |
 | Malibu, Onix, Nexia 2, Nexia 3, Kia K3, Kia K5 | faylda ko'rsatilmagan                                                                                                                                 | aniqlanmagan                                          |
 
 Modellar o'yin uchun yengillashtirilgan va qismlarga ajratilgan.
