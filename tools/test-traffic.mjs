@@ -193,13 +193,14 @@ for (const [id, mins] of [
   // o'yinchi mashinasi
   const [x, z] = at('vokzal'),
     v = new Vehicle(map, CARS.nexia2),
-    drive = (speed, side, stop) => {
+    drive = (speed, side, stop, react) => {
       const P = new People(W, { rng, max: 40 }),
         env = { x, z, sees: () => false, block: [], v, drive: true };
       v.reset(x, z + 900, 0);
       P.step(DT, 0, env);
       const p = P.all.find((p) => p.st === 'walk'),
         [ux, uz] = P.dir(p);
+      p.react = react; // biri sezgir, biri bexabar
       let hit = 0;
       P.onHit = () => hit++;
       v.reset(p.x - ux * 22 - uz * side, p.z - uz * 22 + ux * side, Math.atan2(ux, uz));
@@ -221,14 +222,14 @@ for (const [id, mins] of [
     fell = 0,
     up = 0;
   for (let i = 0; i < 6; i++) {
-    const a = drive(9, 0.4, 40),
-      b = drive(26, 0, 60);
+    const a = drive(9, 0.4, 40, 1),
+      b = drive(26, 0, 60, 0.12);
     if (a.ran && !a.fell) ran++;
     if (b.fell && b.hit === 1) fell++;
     if (b.p.st !== 'lie' && !b.p.fall) up++;
   }
   ok('sekin mashinadan qochib qutuladi', ran >= 4, ran + '/6');
-  ok('juda tez kelgani yiqitadi, bir marta jarima', fell >= 1, fell + '/6');
+  ok('juda tez kelgani yiqitadi, bir marta jarima', fell >= 3, fell + '/6');
   ok('yiqilgan odam turib ketadi', up === 6, up + '/6');
 }
 // ---------- patrul ----------
@@ -332,10 +333,10 @@ for (const [id, mins] of [
   };
   L.at(s, U);
   q.v.reset(U.x, U.z, 0);
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 4200; i++) {
     drive();
     tick(q, 1_200_000);
-    if (!q.P.chase || q.P.chase.t < 15) continue;
+    if (!q.P.chase || q.P.chase.t < 45) continue;
     n++;
     const d = Math.min(...q.P.cars.filter((c) => c.siren).map((c) => Math.hypot(c.x - q.v.x, c.z - q.v.z)));
     if (d < 60) near++;
