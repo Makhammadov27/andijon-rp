@@ -254,3 +254,150 @@ def kuranti(b):
         if lv() < 2: [box(q, math.sin(j*pi/6)*.68-.03, math.sin(j*pi/6)*.68+.03, 11.65+math.cos(j*pi/6)*.68-.07, 11.65+math.cos(j*pi/6)*.68+.07, .08, .1, 'metall', 0x222222) for j in range(12)]
         beam(q.p(0, 11.65, .12), q.p(.34, 11.95, .12), .08, 'metall', 0x1a1a1a); beam(q.p(0, 11.65, .13), q.p(-.12, 12.3, .13), .05, 'metall', 0x1a1a1a)
     slab(rp(F(0, 0, f.n), -1.25, 1.25, -1.25, 1.25), 15.2, 'tom', A); cyl(0, 0, .05, 15, 17.6, 6, 'metall', 0xd8dadc); boxc(f, -2, 2, -2, 2, 14)
+
+# ---------- EVOS va Penta Zone Mini: Lermontov ko'chasi panoramasi ----------
+def evos(b):
+    p = P(b); E = edges(p); f = Fr(b); L = f.L; H = b['h']; W, W2, OR, GR = 0xe9ebed, 0xc9cdd1, 0xe8521c, 0x0b8a50; n = len(p)
+    def panels(e, y0, y1, o, step=1.6): # alyukobond choklari
+        if lv() == 0: [box(e, e.L*j/m-.012, e.L*j/m+.012, y0, y1, o, o+.008, 'metall', k(W, .5)) for m in [max(1, round(e.L/step))] for j in range(1, m)]
+    def evosign(e, m, y, h, o): # E uchta chiziqdan iborat
+        a = m-h*1.92
+        for j, (w0, w1) in enumerate(((0, .98), (.12, .9), (0, .98))): box(e, a+w0*h, a+w1*h, y+j*h*.375, y+j*h*.375+h*.25, o, o+.16, 'yozuv', GR, bot=True)
+        text(e, m+h*.62, y, h, 'VOS', GR, o, .16, h*3.6, font='ariblk.ttf')
+    for i, e in enumerate(E):
+        if i == b['front']: continue
+        rect(e, 0, e.L, 0, H, 0, 'metall', W2); box(e, 0, e.L, 0, .4, 0, .06, 'granit', 0x6c6f73); box(e, 0, e.L, H-.85, H, 0, .5, 'metall', OR, bot=True); panels(e, .4, H-.85, 0, 2)
+    e = E[(b['front']+1) % n]; m = max(1, round(e.L/4)) # g'arbiy (chorraha) tomoni
+    glaze(e, 0, e.L, .4, 3.2, m*2, 0x3a3d40, 0x26353c); [box(e, max(0, e.L*j/m-.2), min(e.L, e.L*j/m+.2), 0, 3.3, 0, .2, 'metall', OR) for j in range(m+1)]
+    box(e, 0, e.L+1.1, 3.35, 4.2, 0, 1.1, 'metall', W, bot=True); box(e, 0, e.L, 4.2, H-.85, 0, .45, 'metall', W); glaze(e, .8, e.L-.8, 4.5, 6.4, m, 0x3a3d40, 0x33454f, o=.47); evosign(e, e.L-3.6, 6.85, .85, .5)
+    # old tomoni
+    N = 5; B = L/N; rect(f, 0, L, 0, 3.35, -.01, 'metall', W2)
+    for j in range(N):
+        a, c = j*B+.2, (j+1)*B-.2; m = (a+c)/2; dr = j in (1, 3)
+        rect(f, a, c, .15, 3.3, .02, 'yozuv', 0xb99c74 if j < 2 else 0xa08a78); glaze(f, a, c, .15, 3.3, 4, 0x2d3033, 0x2a3a41 if j < 2 else 0x4a4440, (2.7,), o=.05)
+        if j > 1 and lv() < 2: [face('yozuv', 0xd9c6b4, f.p(m+q*1.95-.22, .4, .075), f.p(m+q*1.95+.22, .4, .075), f.p(m+q*(1.95-.55)+.3, 3.2, .075), f.p(m+q*1.95-.3, 3.2, .075)) for q in (-1, 1)] # pardalar
+        if dr: box(f, m-1.15, m-1.05, .12, 2.7, .05, .16, 'metall', 0x1d1f21); box(f, m+1.05, m+1.15, .12, 2.7, .05, .16, 'metall', 0x1d1f21); door(f, m-1.05, m+1.05, .12, 2.65, 0x1d1f21, .3, .2, nx=2); j == 1 and rect(f, m-1.05, m+1.05, 2.72, 3.1, .14, 'yozuv', GR); j == 1 and text(f, m, 2.8, .22, 'EVOS', 0xffffff, .14, .02, font='ariblk.ttf')
+    for j in range(N+1): s = min(L-.2, max(.2, j*B)); box(f, s-.2, s+.2, 0, 3.35, 0, .3, 'metall', OR)
+    box(f, -.4, L+.4, 0, .14, 0, 1.2, 'granit', 0x9b9ea1); box(f, -1.1, L+.4, 3.35, 4.2, 0, 1.1, 'metall', W, bot=True); panels(f, 3.35, 4.2, 1.1); box(f, 0, L, 4.2, H, 0, .45, 'metall', W, bot=True); panels(f, 6.95, H, .45, 1.2)
+    if lv() < 2: [box(f, s-.1, s+.1, 3.33, 3.36, .5, .7, 'yozuv', 0xfff2cf, bot=True) for s in [1.2+2.1*i for i in range(int((L-1)/2.1)+1)]]
+    # bannerlar
+    for a, c, T, img in ((.7, L*.5-.12, ('Quvnoq', 'lahzalar', 'shu yerda!'), 1), (L*.5+.12, L-.5, ('Har kuni', 'yangi', 'sarguzasht!'), 2)):
+        box(f, a, c, 4.35, 6.35, .45, .53, 'yozuv', 0xd9261c); w = c-a
+        if lv() > 1: continue
+        [text(f, a+1.75, 5.52-i*.5, .34, t, 0xffffff, .53, .01, 2.9, font='ariblk.ttf') for i, t in enumerate(T)]; text(f, a+1.2, 6.05, .17, 'PENTA ZONE', 0xffffff, .53, .01)
+        m = a+w*.56; face('yozuv', 0xf6a51c, *[f.p(m+math.cos(2*pi*i/18)*2.05, 5.33+math.sin(2*pi*i/18)*.88, .535) for i in range(18)])
+        for dx, dy, r, q in ((-.9, .2, .34, 0x2f7fd0), (-.35, -.3, .4, 0xf4e1c8), (.15, .3, .38, 0x35a853), (.65, -.25, .42, 0xf4e1c8), (1.15, .2, .34, 0xffd23e), (-.1, .02, .22, 0xd9261c), (.5, .35, .2, 0x8b4fc0)): disc(f, m+dx, 5.33+dy, .54+abs(dx)*.003, r, q, 'yozuv', 12)
+        if img == 2: [text(f, c-1.35, 5.52-i*.5, .3, t, 0xffffff, .53, .01, 2.1, font='ariblk.ttf') for i, t in enumerate(("O'yin.", 'Kulgi.', "Do'stlik!"))]
+    # to'lqin: chapda ingichka, o'ngda keng to'q sariq maydon
+    q = lambda s: (lambda t: t*t*(3-2*t))(max(0, min(1, (s-L*.44)/(L*.22)))); m = [26, 12, 6][lv()]; yb = lambda s: H-.75-q(s)*1.45; yt = lambda s: H+.02+q(s)*.35+.12*math.sin(q(s)*pi); o = .62
+    X = [-.05+(L+.1)*i/m for i in range(m+1)]; gy = lambda s: 6.42+.5*(1-q(s))
+    for a, c in zip(X, X[1:]):
+        face('metall', OR, f.p(a, yb(a), o), f.p(c, yb(c), o), f.p(c, yt(c), o), f.p(a, yt(a), o)); face('metall', k(OR, .6), f.p(a, yb(a), .45), f.p(c, yb(c), .45), f.p(c, yb(c), o), f.p(a, yb(a), o)); face('metall', OR, f.p(a, yt(a), o), f.p(c, yt(c), o), f.p(c, yt(c), -.3), f.p(a, yt(a), -.3)); face('metall', k(OR, .8), f.p(c, H-.4, -.3), f.p(a, H-.4, -.3), f.p(a, yt(a), -.3), f.p(c, yt(c), -.3))
+        gy(a) > 6.44 and face('oyna', 0x3c5a70, f.p(a, 6.4, .47), f.p(c, 6.4, .47), f.p(c, gy(c), .47), f.p(a, gy(a), .47))
+    for s, d in ((-.05, -1), (L+.05, 1)): g = f.side(s, 0, d); rect(g, *((-o, .3) if d > 0 else (-.3, o)), yb(s), yt(s), 0, 'metall', OR)
+    evosign(f, 4.1, 7, .95, .47); r = L*.8; text(f, r-1.95, 7.85, .7, 'PENTA', 0xf7f8f9, o, .14, font='ariblk.ttf'); text(f, r+2.05, 7.85, .7, 'ZONE', 0xf7f8f9, o, .14, font='ariblk.ttf'); text(f, r+.4, 7.0, .62, 'MINI', 0xf7f8f9, o, .14, font='ariblk.ttf')
+    if lv() < 2: face('yozuv', 0x7fb2dd, *[f.p(r+.1+x*.62, 8.15+y*.75, o+.17) for x, y in ((-.75, -.1), (.55, -.05), (.95, .3), (.35, .55), (.2, 1), (-.15, .6), (-.6, .4))])
+    roof(p, H-.3, .3, W, 0x9b9fa3, 'metall', 6, b['seed'])
+
+# ---------- Bananza: Toshkent ko'chasi panoramasi va kechki suratlar. Moviy uy + oldidagi uzun kafe ----------
+def bananza(b):
+    p = P(b); i = b['front']; n = len(p); f = Fr(b); L = f.L; D = b['old'][0]; c = L/2; H = b['h']; Y = 4.35
+    Q = [v for j, v in enumerate(p) if (j-i) % n not in (n-1, 0, 1, 2)]; SK, TL, OG, WH, RD = 0x62b2d6, 0x16828e, 0xd8784a, 0xefebe1, 0xd9261c
+    # uy
+    for e in edges(Q):
+        fr = e.n[0]*f.n[0]+e.n[1]*f.n[1] > .9; N = max(1, round(e.L/3.3)); B = e.L/N; W = []; y0 = Y if fr else 0; end = e.L < 20
+        for a in range(N):
+            for z in range(4):
+                y = 1.1+z*2.95
+                if y > y0 and not (end and a in (0, N-1)): W.append((a*B+B/2-.62, a*B+B/2+.62, y, y+1.5, a, z))
+        if lv() < 2: holes(e, 0, e.L, y0, H, [w[:4] for w in W], 'tosh', TL, 0, .16, 0xe6e8e6)
+        else: rect(e, 0, e.L, y0, H, 0, 'tosh', TL)
+        for a, d, y, z, j, fl in W: pane(e, a, d, y, z, 0xf2f3f2, 2, d=.16); lv() or (a > 1 and (j*7+fl*3) % 11 == 0 and ac(e, a-.65, y-.2))
+        if lv() < 2:
+            for a in range(N): # moviy va to'q sariq maydonlar
+                for z in range(4):
+                    y = 1.1+z*2.95
+                    if y+1.5 < y0: continue
+                    q = OG if (a*5+z*3) % 13 in (0, 1) or (a % 6 == 4 and z > 1) else SK; x = a*B; m = max(y0, y-.62)
+                    if a % 6 == 5: continue
+                    if any(w[4] == a and w[5] == z for w in W): [rect(e, *r, .015, 'tosh', q) for r in ((x+.12, x+B/2-.62, m, y+1.95), (x+B/2+.62, x+B-.12, m, y+1.95), (x+B/2-.62, x+B/2+.62, y+1.5, y+1.95), (x+B/2-.62, x+B/2+.62, m, y)) if r[3] > r[2]]
+                    else: rect(e, x+.12, x+B-.12, m, y+1.95, .015, 'tosh', q)
+        cornice(e, 0, e.L, H-.35, .35, .35, 'tosh', 0x0f6b76)
+        if fr and lv() < 2: [box(e, s-.16, s+.16, Y, H, .02, .3, 'metall', 0xb9bdc1) for s in (e.L*.2, e.L*.74)]
+    slab(inset(Q, .25), H+.02, 'tom', 0x8d8a84); e = max((e for e in edges(Q)), key=lambda e: e.n[0]*f.n[0]+e.n[1]*f.n[1])
+    for s0, s1 in ((1, e.L*.36), (e.L*.62, e.L-1)): # tomdagi qiya shiyponlar
+        a, z = [e.p(s, H+1.1, .7) for s in (s0, s1)]; d, g = [e.p(s, H+2.7, -8) for s in (s0, s1)]; face('metall', 0x6b5447, a, z, g, d); face('metall', 0x4d3c33, z, a, d, g); [beam(e.p(s, H, -.4), e.p(s, H+1.25, -.4), .1, 'metall', 0x4d3c33) for s in (s0+.2, (s0+s1)/2, s1-.2)]; [beam(e.p(s, H, -7.6), e.p(s, H+2.6, -7.6), .1, 'metall', 0x4d3c33) for s in (s0+.2, (s0+s1)/2, s1-.2)]
+    # kafe: qora romli vitrina, iliq yorug', oq peshtoq
+    mx = L-13.5; BK = 0x1c1b1b
+    for d, s in ((-1, 0), (1, L)): g = f.side(s, 0, d); a, z = (-D, 0) if d < 0 else (0, D); rect(g, a, z, 0, Y, 0, 'metall', 0x3a3230); glaze(g, a+.3, z-.3, .9, 3.1, 4, BK, 0x26302f, o=.03)
+    rect(f, 0, L, 0, 3.4, 0, 'metall', 0x2a2422)
+    for a, z in ((.2, c-1.7), (c+1.7, mx-.3)):
+        rect(f, a, z, 1, 2.45, .015, 'yozuv', 0x8f6a42); m = round((z-a)/2.3); glaze(f, a, z, .95, 3.2, m, BK, 0x231f1c, (2.5,), o=.04)
+        for j in range(m):
+            s = a+(z-a)*(j+.5)/m; w = (z-a)/m*.42
+            box(f, s-w, s+w, .12, .9, .02, .1, 'yogoch', 0x4a2f1e if j % 3 else 0xb98f5a)
+            if lv() == 0:
+                if j % 3: [box(f, s-w+q*2*w/7, s-w+q*2*w/7+.05, .16, .86, .1, .13, 'yogoch', 0x2b1b12) for q in range(1, 7)]
+                rect(f, s-.42, s+.42, 1.02, 1.5, .06, 'yozuv', [0xd8a23a, 0xc4381f, 0x6f8f3a][j % 3]); [disc(f, s+q, 2.05, .062, .1, 0xffd99a, 'yozuv', 8) for q in (-.45, .45)]
+    for j, s in enumerate((c-5.6, c-4.35, c-3.1, c+3.1, c+4.35, c+5.6)): # menyu suratlari
+        box(f, s-.56, s+.56, 2.48, 3.22, .06, .12, 'yozuv', 0xe9ded0 if j % 2 else 0xc22a1e); lv() or [disc(f, s+q*.27, 2.85+.06*q, .125, .2, [0x8a4a1f, 0xd9962c, 0x5f7f2e][(j+q) % 3], 'yozuv', 10) for q in (-1, 0, 1)]
+    box(f, c-1.7, c-1.4, 0, 3.3, 0, .3, 'metall', 0x5a2019); box(f, c+1.4, c+1.7, 0, 3.3, 0, .3, 'metall', 0x5a2019); door(f, c-1.4, c+1.4, .12, 2.6, 0x2b2b2c, .3, .2, nx=2, gl=0x5a4a38); rect(f, c-1.4, c+1.4, 2.62, 3.2, .1, 'metall', 0x141212); text(f, c, 2.78, .26, 'XUSH KELIBSIZ', 0xff3326, .1, .02, 2.5)
+    # Mixup burchagi: ochiq peshtaxta, tepasida ekranlar
+    rect(f, mx, L-.3, 1.2, 3.2, .02, 'yozuv', 0xf1ede0); box(f, mx, L-.3, 0, 1.12, 0, .35, 'metall', 0x33373b); box(f, mx-.1, L-.2, 1.12, 1.22, 0, .5, 'granit', 0x202224, bot=True)
+    if lv() == 0: [box(f, s, s+.06, .1, 1.1, .35, .38, 'metall', 0x24272a) for s in [mx+.12+.22*j for j in range(int((L-.5-mx)/.22))]]; [box(f, s-.03, s+.03, 1.22, 2.5, .03, .1, 'metall', 0xb9bec2) for s in (mx+3, mx+5.8, mx+9.4)]; [box(f, a, z, 1.3, y, .03, .12, 'metall', q) for a, z, y, q in ((mx+.5, mx+1.7, 2.3, 0xc9ced2), (mx+3.4, mx+4.4, 1.9, 0xaeb4b9), (mx+6.2, mx+8.9, 1.75, 0xc9ced2), (mx+9.8, mx+11.6, 2.1, 0xaeb4b9))]
+    for j in range(7 if lv() < 2 else 0): s = mx+1.1+j*1.82; box(f, s-.86, s+.86, 2.45, 3.18, .2, .28, 'yozuv', 0x201c1b); [disc(f, s+q*.5, 2.86, .285, .19, [0xd9962c, 0xb5461f, 0xe9d9b0][(j+q) % 3], 'yozuv', 10) for q in (-1, 0, 1)]
+    def mixup(m, y, h, o): # sariq ikki yoy, qizil hoshiya
+        if lv() > 1: return
+        for q in (-1, 1):
+            for w, z, qq in ((.2, 0, RD), (.11, .03, 0xffc21a)):
+                A = [(m+q*h*.36+math.cos(pi*t/10)*h*.34, y+math.sin(pi*t/10)*h*1.25) for t in range(11)]
+                for a, d in zip(A, A[1:]): beam(f.p(a[0], a[1], o+z+.06), f.p(d[0], d[1], o+z+.06), w*h, 'yozuv', qq)
+        text(f, m+h*1.28, y, h*.8, 'ix', 0xf0861a, o, .1, font='ARLRDBD.TTF'); text(f, m+h*2.42, y, h*.8, 'up', RD, o, .1, font='ARLRDBD.TTF')
+    # peshtoq
+    box(f, -.8, L+.8, 3.35, Y, -.4, 1.5, 'metall', WH, bot=False); face('yogoch', 0x4a3021, *[f.p(s, 3.34, o) for s, o in ((-.8, 0), (L+.8, 0), (L+.8, 1.5), (-.8, 1.5))]); box(f, -.8, L+.8, 4.02, 4.14, 1.5, 1.53, 'metall', RD); box(f, -.8, L+.8, 3.35, 3.44, 1.5, 1.53, 'metall', 0x3a2a22)
+    slab(rp(f, -.8, L+.8, -D, 1.5), Y+.01, 'tom', 0xc9c4b8); [rect(f.side(s, 0, d), *((-D, 0) if d < 0 else (0, D)), 3.35, Y, .02, 'metall', WH) for s, d in ((0, -1), (L, 1))]
+    if lv() == 0: [box(f, s-.05, s+.05, 3.27, 3.34, 1.3, 1.4, 'yozuv', 0xffe3a6, bot=True) for s in [j*.9 for j in range(int(L/.9)+1)]]
+    box(f, c-4.3, c+4.3, 3.2, 5.25, .9, 1.75, 'metall', RD, True, True); box(f, c-4.2, c+4.2, 3.3, 5.15, 1.75, 1.8, 'metall', 0xf4f1ea); text(f, c-1.25, 3.86, .98, 'Bananza', RD, 1.8, .1, 5.2, font='ARLRDBD.TTF')
+    s, y, r = c+2.75, 3.75, 1.12 # belgi: quyoshsimon yarim doira va oq yoylar
+    if lv() < 2:
+        h = lambda r, q, o, a0=0, a1=pi, dx=0: face('yozuv', q, *[f.p(s+dx+math.cos(a0+(a1-a0)*t/16)*r, y+math.sin(a0+(a1-a0)*t/16)*r*1.08, o) for t in range(17)])
+        h(r, 0xe8421c, 1.82); h(r*.7, 0xf4f1ea, 1.825, dx=.12); h(r*.6, 0xf28a1e, 1.83, dx=.12); h(r*.3, 0xf4f1ea, 1.835, dx=.2); [face('yozuv', 0xe8421c, *[f.p(s+.12+math.cos(a+e)*q, y+math.sin(a+e)*q*1.08, 1.84) for q, e in ((r*.3, .05), (r*.3, -.05), (r*.6, -.1), (r*.6, .1))]) for a in (.7, 1.3, 1.9, 2.5)]
+    text(f, 9, 3.52, .42, 'Bananza', RD, 1.53, .06, font='ARLRDBD.TTF'); text(f, 12.4, 3.52, .36, 'CAFE & SWEETS', RD, 1.53, .06)
+    m = L-10; mixup(m, Y+.05, 1, 1.25); text(f, m+4.4, Y+.08, .5, 'by', RD, 1.25, .1, font='ARLRDBD.TTF'); text(f, m+7.1, Y+.05, .82, 'Bananza', RD, 1.25, .1, 4.4, font='ARLRDBD.TTF'); box(f, mx, L-.3, Y, Y+.06, 1.2, 1.35, 'metall', 0x8a8d90); mixup(L-7.6, .38, .5, .4)
+    # oldidagi g'ishtin ustunchalar, oq shar chiroqlar, panjara va gultuvaklar
+    box(f, -.4, L+.4, 0, .1, 0, 1.7, 'granit', 0xa08a78); S = [1.2+(c-4.4)*j/4 for j in range(5)]; S = S+[L-s for s in S[::-1]]
+    for s in S: box(f, s-.24, s+.24, 0, 1, 2.1, 2.58, 'gisht', 0x9a4636, True); box(f, s-.3, s+.3, 1, 1.1, 2.04, 2.64, 'tosh', 0xd8cfc0, True); ico(*[f.p(s, 1.3, 2.34)[q] for q in (0, 1, 2)], .22, 'yozuv', 0xfbf6e6, 8)
+    for a, z in zip(S, S[1:]):
+        if a < c < z: continue
+        rail(f, a+.24, z-.24, .08, .75, 2.34, 0x1b1c1d, .2); kit.COL.append(['w', *f.xz(a, 2.34), *f.xz(z, 2.34), -1, 1]); lv() < 2 and flowers(f, a+.9, z-.9, 1.55, 0x4a7a34, 0, .42)
+    q = F(*f.xz(c-7.2, 2.34), f.n); x, z = q.xz(0); cyl(x, z, .05, 0, 2.3, 6, 'metall', 0xd8dadc); lathe(x, z, [(.02, 2.15), (.3, 3.05), (.36, 3.1)], 12, 'yogoch', 0xd09a52); lathe(x, z, [(.4, 3.1), (.42, 3.3), (.3, 3.42), (.34, 3.55), (.2, 3.7), (.22, 3.8), (0, 4.1)], 12, 'yozuv', 0xf8f6f0) # muzqaymoq
+
+# ---------- Oqtepa Lavash: Bobur shoh ko'chasi 8, Makro yonida (ochilish kuni surati) ----------
+def oqtepa(b):
+    p = P(b); f = Fr(b); L = f.L; H = b['h']; BR, DK, RD, YL = 0xb59a72, 0x2b2c31, 0xc2141d, 0xf8b916
+    for i, e in enumerate(edges(p)):
+        if i == b['front']: continue
+        rect(e, 0, e.L, 0, H-.4, 0, 'gisht', BR); box(e, 0, e.L, 0, .5, 0, .06, 'granit', 0x6c655c); cornice(e, 0, e.L, H-.7, .3, .2, 'gisht', 0x8a6a4a)
+        if e.L > 20: n = round(e.L/3.4); [(pane(e, (j+.12)*e.L/n, (j+.88)*e.L/n, .5, 2.7, 0x4a4038, 2), awning(e, (j+.08)*e.L/n, (j+.92)*e.L/n, 3.3, .9, .35, 0x7a3326)) for j in range(n) if abs((j+.5)*e.L/n-e.L*.15) > 0 and j not in (0, 1, 2)]
+    roof(p, H-.4, .35, BR, 0x8f8a82, 'gisht', 3, b['seed'])
+    # vitrina
+    rect(f, 0, L, 0, 3.6, 0, 'tosh', 0xe9e4da); X = [(0, .55), (5.35, 5.95), (9.75, 10.3), (12.7, 13.2), (L-.5, L)]; FR = 0x7b6a5c
+    for a, c in X: box(f, a, c, 0, 3.55, 0, .3, 'metall', RD)
+    for a, c, m in ((.55, 5.35, 4), (5.95, 9.75, 3)): # yorug' oshxona ko'rinib turadigan oyna
+        rect(f, a, c, 1, 3.3, .02, 'yozuv', 0xf6efdf); box(f, a, c, .1, .95, 0, .14, 'metall', RD if a > 1 else 0x3a3d42)
+        if lv() == 0: [box(f, a+(c-a)*q, a+(c-a)*(q+.2), 1, y, .03, .06, 'metall', z) for q, y, z in ((.04, 2.1, 0xc4c9cd), (.3, 1.7, 0xaeb4b9), (.52, 1.9, 0xc4c9cd), (.76, 2.2, 0x9aa0a5))]
+        for j in range(3): s = a+(c-a)*(j+.5)/3; box(f, s-(c-a)/6+.06, s+(c-a)/6-.06, 2.6, 3.25, .05, .1, 'yozuv', [0xf8b916, 0x1f1d1d, 0xf8b916][j]); lv() or [disc(f, s+q*.33, 2.93, .105, .2, [0xb5461f, 0xe9d9b0, 0x6f8f3a][(j+q) % 3], 'yozuv', 10) for q in (-1, 0, 1)]
+        if lv() < 2: [box(f, s-.04, s+.04, .95, 3.4, .1, .2, 'metall', FR) for s in [a+(c-a)*j/m for j in range(1, m)]]; [box(f, a, c, y, y+.09, .1, .2, 'metall', FR) for y in (.95, 3.33)]
+    door(f, 10.3, 12.7, .12, 2.75, FR, .3, .2, nx=2, gl=0x6d6250); box(f, 10.3, 12.7, 2.75, 2.87, .05, .25, 'metall', FR); rect(f, 10.3, 12.7, 2.87, 3.5, .06, 'oyna', 0x5a5348)
+    rect(f, 13.2, L-.5, 0, 3.55, .02, 'metall', RD); m = (13.2+L-.5)/2; box(f, m-1, m+1, .9, 3, .04, .1, 'yozuv', YL)
+    if lv() < 2: text(f, m, 2.62, .24, 'ISSIQ LAVASH', 0x9c0f16, .1, .01, 1.8, font='ariblk.ttf'); face('yozuv', 0xe9cf9f, *[f.p(m+x, 1.72+y, .105) for x, y in ((-.7, -.45), (-.45, -.6), (.75, .25), (.6, .55), (.35, .6))]); [disc(f, m+.5+x, 2.05+y, .11, .13, q, 'yozuv', 8) for x, y, q in ((0, .12, 0x6f8f3a), (.16, -.02, 0xc4381f), (-.12, .02, 0x8a4a1f))]
+    # peshtoq
+    box(f, -.3, L+.3, 3.55, 5.55, -.3, 1, 'metall', DK, True, True); lv() or [box(f, s, s+.03, 3.6, 5.5, 1, 1.012, 'metall', 0x1c1d21) for s in [.55*j for j in range(int(L/.55)+1)]]
+    box(f, -.3, L+.3, 3.5, 3.56, .9, 1, 'yozuv', 0xfff1d0, bot=True); text(f, 6.5, 4.05, 1.02, 'OQTEPA LAVASH', 0xffffff, 1.02, .14, 10.4, font='ariblk.ttf')
+    for r in (1.55, 1.08, .61): # uch sariq yoy
+        N = [18, 9, 5][lv()]; A = [math.radians(-38+188*t/N) for t in range(N+1)]; g = lambda a, q, o: f.p(13.9+math.cos(a)*q, 4.55+math.sin(a)*q, o)
+        for a, c in zip(A, A[1:]): face('yozuv', YL, g(a, r-.26, 1.18), g(a, r, 1.18), g(c, r, 1.18), g(c, r-.26, 1.18)); face('metall', k(YL, .5), g(a, r, 1.02), g(c, r, 1.02), g(c, r, 1.18), g(a, r, 1.18)); face('metall', k(YL, .5), g(c, r-.26, 1.02), g(a, r-.26, 1.02), g(a, r-.26, 1.18), g(c, r-.26, 1.18)); r > 1.5 and face('metall', 0x6a5a20, g(c, r-.26, 1.0), g(c, r, 1.0), g(a, r, 1.0), g(a, r-.26, 1.0))
+    box(f, -.3, L+.3, 0, .12, 0, 1.3, 'granit', 0x8d8a86)
+    for s, q in ((2.6, RD), (6.6, YL)): # soyabonli stollar
+        x, z = f.xz(s, 3); cyl(x, z, .035, 0, 2.5, 6, 'metall', 0xe4e4e2); lathe(x, z, [(1.35, 2.15), (0, 2.75)], 8, 'yozuv', q); lathe(x, z, [(0, 2.7), (1.35, 2.14)], 8, 'yozuv', k(q, .6)); lathe(x, z, [(.5, .72), (.5, .76), (0, .76)], 12, 'metall', 0xf0eee8); post(f, s, 3, .5, 1)
+        for d in (-.85, .85): box(F(*f.xz(s+d, 3), f.n), -.2, .2, .42, .46, -.2, .2, 'metall', q, True, True); box(F(*f.xz(s+d*1.2, 3), f.n), -.03, .03, .46, .9, -.2, .2, 'metall', q, True); [cyl(*f.xz(s+d+a, 3+c), .02, 0, .42, 6, 'metall', 0x9a9da0) for a in (-.17, .17) for c in (-.17, .17)]

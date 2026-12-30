@@ -2,7 +2,7 @@
 
 Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun ishlatilgan, loyihaga ko'chirilmagan.
 
-## Suratlar asosida (21 ta)
+## Suratlar asosida (23 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -27,8 +27,10 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Yer usti piyodalar o'tish yo'li | `yer-usti-otish.glb` | 5556 / 3792 / 1178 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.353502,40.758714&l=stv,sta) |
 | O'zbekiston to'yxonasi | `restoran-1.glb` | 5141 / 2981 / 590 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.355728,40.748752&l=stv,sta) |
 | Toshkent mehmonxonasi | `mehmonxona-13.glb` | 5048 / 2631 / 830 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.375787,40.754963&l=stv,sta) |
+| EVOS | `fastfud-1.glb` | 5491 / 3955 / 475 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.346545,40.749034&l=stv,sta) |
+| Bananza | `kafe-12.glb` | 19759 / 9600 / 1576 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.364049,40.748117&l=stv,sta) |
 
-## Qisman suratlar asosida (18 ta)
+## Qisman suratlar asosida (19 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -50,6 +52,7 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-3.glb` | 3299 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-4.glb` | 3295 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-5.glb` | 3297 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
+| Oqtepa Lavash | `fastfud-13.glb` | 3044 / 1644 / 906 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.358725,40.751789&l=stv,sta) |
 
 ## TAXMINIY (61 ta)
 

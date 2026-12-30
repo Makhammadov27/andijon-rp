@@ -28,6 +28,35 @@ export class Grid {
   }
 }
 
+// Zina va supalarga mashina chiqmaydi. To'siq 0.25 m: mashina (y1 - 0.2) unga uriladi, piyoda (y1 - 0.3) o'tib ketadi
+const CAR_ONLY = 0.25;
+export function deckEdges({ ax, az, bx, bz, h0, h1, w }) {
+  const lo = Math.min(h0, h1),
+    hi = Math.max(h0, h1);
+  if (hi < 0.2 || lo > 1.4) return []; // yo'lka qirrasi yoki tagidan o'tiladigan ko'prik
+  // baland rampaning faqat pastki qismi
+  let p = [ax, az],
+    q = [bx, bz];
+  if (hi > 2.2) {
+    const t = (1.4 - lo) / (hi - lo),
+      [a, b] = h0 < h1 ? [p, q] : [q, p];
+    p = a;
+    q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  const dx = q[0] - p[0],
+    dz = q[1] - p[1],
+    l = Math.hypot(dx, dz) || 1,
+    ux = (-dz / l) * (w / 2),
+    uz = (dx / l) * (w / 2),
+    k = [
+      [p[0] + ux, p[1] + uz],
+      [q[0] + ux, q[1] + uz],
+      [q[0] - ux, q[1] - uz],
+      [p[0] - ux, p[1] - uz],
+    ];
+  return k.map((c, i) => [...c, ...k[(i + 1) % 4]]);
+}
+
 export class CityMap {
   constructor(d, rp = null, man = {}) {
     this.d = d;
@@ -132,6 +161,7 @@ export class CityMap {
             Math.max(e.ax, e.bx) + w,
             Math.max(e.az, e.bz) + w,
           );
+          for (const c of deckEdges(e)) wall(...c, -1, CAR_ONLY, false); // qism-shahar
         }
       }
       for (const m of rp.medians)

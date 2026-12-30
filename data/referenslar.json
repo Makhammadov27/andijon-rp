@@ -1598,5 +1598,53 @@
   ],
   "lat": 40.758359,
   "lon": 72.347175
+ },
+ {
+  "id": "fastfud-1",
+  "nom": "EVOS",
+  "turi": "fastfud",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.346545,40.749034&l=stv,sta",
+  "model": "public/models/b/fastfud-1.glb",
+  "uchburchak": [
+   5491,
+   3955,
+   475
+  ],
+  "lat": 40.749249,
+  "lon": 72.346632
+ },
+ {
+  "id": "kafe-12",
+  "nom": "Bananza",
+  "turi": "kafe",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.364049,40.748117&l=stv,sta",
+  "model": "public/models/b/kafe-12.glb",
+  "uchburchak": [
+   19759,
+   9600,
+   1576
+  ],
+  "lat": 40.747816,
+  "lon": 72.364044
+ },
+ {
+  "id": "fastfud-13",
+  "nom": "Oqtepa Lavash",
+  "turi": "fastfud",
+  "holat": "qisman",
+  "izoh": "Peshtoqi suratdan, yon va orqa tomoni taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.358725,40.751789&l=stv,sta",
+  "model": "public/models/b/fastfud-13.glb",
+  "uchburchak": [
+   3044,
+   1644,
+   906
+  ],
+  "lat": 40.751469,
+  "lon": 72.358452
  }
 ]

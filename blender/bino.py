@@ -3,7 +3,7 @@
 import bpy, os, sys, json, math, random
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'blender'))
 import kit; from kit import *
-from surat import hokimlik, masjid, hyundai, ozbekiston, choyxona, gumbaz, latin, royal, toshkent, kuranti
+from surat import hokimlik, masjid, hyundai, ozbekiston, choyxona, gumbaz, latin, royal, toshkent, kuranti, evos, bananza, oqtepa
 from mathutils import Vector
 OUT = os.path.join(ROOT, 'public', 'models', 'b'); os.makedirs(OUT, exist_ok=True)
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []

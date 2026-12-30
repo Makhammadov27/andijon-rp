@@ -45,6 +45,12 @@ const PROD = {
   kiyim: [0x27405f, 0x8c2f39, 0xe7e2d6, 0x3e5a46, 0x1d1f22, 0xc79a5b, 0x7d8a96],
   mebel: [0x8a5a32, 0xb98a58, 0x5f3d22],
 };
+// Tanish oshxonalarning rangi: [peshtaxta, stullar, xodim ko'ylagi, devordagi yo'l, taxta]
+const BREND = [
+  [/^evos$/i, [0x0b7a45, 0x0b7a45, 0x0b7a45, 0x0b8a50, 0x0f3d28]],
+  [/^oqtepa lavash$/i, [0xb5121b, 0xe0a010, 0xb5121b, 0xf0b016, 0x2b2c31]],
+  [/^bananza$/i, [0xd9481c, 0xd9481c, 0xe8641c, 0xd9261c, 0x2a1a14]],
+];
 const FOOD = [0xd23b32, 0xf0b429, 0x2c78c4, 0x3a9d5d, 0xf4f1e8, 0xe87a2b, 0x7a4fa3, 0xe9d9a8];
 
 const cache = {};
@@ -236,7 +242,11 @@ const MAKE = {
     k.people = [[-0.3, -1.85, 0, 0x2f4f7a], ...(hash(seed) < 0.6 ? [[-3.4, 1.1, -1.4, 0x7a2f33]] : [])];
   },
   kafe(k, S, b, seed) {
-    k.counter(4, -1.35, 0x6b4327);
+    const [cc, ch, cs, cw, cb] = BREND.find((q) => q[0].test(b.name))?.[1] || [
+      0x6b4327, 0x7a4a2a, 0x3b5a44, 0, 0x1f2a24,
+    ];
+    if (cw) k.box(S.w * 2 - 0.1, 0.16, 0.03, 0, 1.72, -S.b + 0.04, cw);
+    k.counter(4, -1.35, cc);
     k.till(1.3, -1.35);
     k.box(0.6, 0.46, 0.42, -1.3, 1.04, -1.4, 0xb9bec2);
     k.box(0.5, 0.1, 0.44, -1.3, 1.1, -1.38, 0x1b1d20);
@@ -245,7 +255,7 @@ const MAKE = {
       k.cyl(0.06, 0.07, -0.42 + i * 0.17, 1.38, -1.42, i % 2 ? 0xc98b45 : 0xe8c58a, 8);
     // menyu taxtasi va javonlar
     for (const x of [-1.5, 0, 1.5]) {
-      k.box(1.35, 0.8, 0.05, x, 2.05, -S.b + 0.06, 0x1f2a24);
+      k.box(1.35, 0.8, 0.05, x, 2.05, -S.b + 0.06, cb);
       for (let i = 0; i < 5; i++)
         k.box(0.5 + hash(i + x) * 0.5, 0.035, 0.02, x - 0.05, 2.66 - i * 0.12, -S.b + 0.1, 0xe9e4d4, 0, true);
     }
@@ -264,8 +274,8 @@ const MAKE = {
       k.cyl(0.44, 0.04, x, 0.72, z, 0xa87646, 20);
       k.cyl(0.04, 0.72, x, 0, z, 0x26221e, 8);
       k.cyl(0.24, 0.03, x, 0, z, 0x26221e, 14);
-      k.chair(x - 0.68, z, Math.PI / 2, 0x7a4a2a);
-      k.chair(x + 0.68, z, -Math.PI / 2, 0x7a4a2a);
+      k.chair(x - 0.68, z, Math.PI / 2, ch);
+      k.chair(x + 0.68, z, -Math.PI / 2, ch);
       k.cyl(0.04, 0.08, x + 0.12, 0.76, z + 0.1, 0xf6f3ea, 8);
       k.cyl(0.1, 0.015, x - 0.14, 0.76, z - 0.05, 0xf6f3ea, 12);
       k.lamp(x, S.h - 0.8, z);
@@ -274,7 +284,7 @@ const MAKE = {
     k.plant(-S.w + 0.4, -1.4, 1.3);
     k.plant(S.w - 0.4, -1.4, 1.3);
     k.people = [
-      [0.4, -1.95, 0, 0x3b5a44],
+      [0.4, -1.95, 0, cs],
       [-3.5, 1.35, 0.4, 0x7a2f33],
       ...(hash(seed) < 0.6 ? [[4.4, 1.35, -2.4, 0x8a8f96]] : []),
     ];
