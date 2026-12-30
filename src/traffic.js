@@ -1,0 +1,885 @@
+// Ko'chadagi mashinalar oqimi: yo'l tanlash, svetofor, chorrahada navbat, oldidagini kuzatish.
+// Bu faylda faqat mantiq. Chizish: src/traffic-view.js
+import { CARS, PARKED, parkedKind } from './cars.js';
+import { Law } from './game/law.js';
+import { RoadGraph, Rail } from './roadgraph.js';
+
+const wrap = (a) => ((((a + Math.PI) % 6.28319) + 6.28319) % 6.28319) - Math.PI;
+const V0 = [15.5, 13.5, 12, 8.5]; // yo'l turiga qarab odatdagi tezlik, m/s
+const HALF = 0.9; // mashina yarim kengligi, zaxirasi bilan
+const LOOK = 95; // oldindan rejalanadigan yo'l, m
+
+// Doira devor va ustunlarga tegmaydimi
+export function clear(map, x, z, y, r) {
+  let ok = true;
+  map.walls.each(x, z, r, (w) => {
+    if (!ok || y > w.y1 - 0.2 || y + 1.3 < w.y0) return;
+    const dx = w.bx - w.ax,
+      dz = w.bz - w.az,
+      t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - w.ax - dx * t, z - w.az - dz * t) < r) ok = false;
+  });
+  if (ok && y < 3)
+    map.posts.each(x, z, r + 1, (p) => {
+      if (Math.hypot(x - p.x, z - p.z) < p.r + r) ok = false;
+    });
+  return ok;
+}
+
+// Oqim yuradigan yo'llar: polosalar, svetofor chiziqlari, zebralar, chorrahalar
+export class Streets {
+  constructor(map, rp, signals) {
+    this.map = map;
+    this.signals = signals;
+    const G = (this.G = new RoadGraph(map));
+    for (const r of G.runs) r.lanes = this.lanes(r);
+    const ok = G.runs.filter((r) => r.lanes.length);
+    for (const r of ok)
+      r.next = G.out[r.b].filter(
+        (q) => q.lanes.length && q.b !== r.a && Math.abs(wrap(q.h0 - r.h1)) < 2.5 && this.turnOk(r, q),
+      );
+    // faqat aylanib yuraverish mumkin bo'lgan bo'laklar qoladi
+    const at = new Map(ok.map((r, i) => [r, i])),
+      E = ok.flatMap((r) => r.next.map((q) => ({ a: at.get(r), b: at.get(q) }))),
+      live = new Set();
+    for (const e of RoadGraph.core(E, ok.length)) live.add(ok[e.a]).add(ok[e.b]);
+    this.runs = [...live];
+    for (const r of this.runs) {
+      r.on = true;
+      r.next = r.next.filter((q) => live.has(q));
+      r.stops = [];
+    }
+    this.sigs = new Law(map, { junctions: [], signals: rp.signals }, signals).S;
+    this.lights(rp);
+    this.zebras(map.d.crossings || []);
+    this.zones();
+    this.waits();
+  }
+  // Har polosa uchun o'qdan siljish (metrma-metr): turgan mashina bo'lsa chetlab o'tadi
+  lanes(r) {
+    const w = r.W[0],
+      out = [];
+    if (r.c > 3 || w < 5) return out;
+    const n = r.o ? Math.max(1, Math.min(3, r.l)) : Math.max(1, Math.floor(r.l / 2)),
+      half = w / 2;
+    for (let k = 0; k < n; k++) {
+      const want = r.o ? w * ((k + 0.5) / n - 0.5) : (half * (k + 0.5)) / n,
+        lo = r.o ? want - 1.3 : Math.max(1, want - 1.6),
+        off = new Float32Array(r.n);
+      let good = true;
+      for (let i = 0; i < r.n && good; i++) {
+        const a = Math.max(0, i - 1),
+          b = Math.min(r.n - 1, i + 1),
+          l = Math.hypot(r.X[b] - r.X[a], r.Z[b] - r.Z[a]) || 1,
+          ux = (r.X[b] - r.X[a]) / l,
+          uz = (r.Z[b] - r.Z[a]) / l;
+        good = false;
+        for (let o = Math.max(want, lo); o >= lo - 1e-6; o -= 0.2)
+          if (clear(this.map, r.X[i] - uz * o, r.Z[i] + ux * o, r.Y[i], HALF)) {
+            off[i] = o;
+            good = true;
+            break;
+          }
+        // chorraha ichidagi ustun burilishda tekshiriladi
+        if (!good && (i < 5 || i > r.n - 6)) {
+          off[i] = want;
+          good = true;
+        }
+      }
+      if (!good) continue;
+      // chetlash oldindan boshlanadi: eng kichigi atrofga yoyiladi
+      const m = off.map((_, i) => {
+        let q = 99;
+        for (let j = Math.max(0, i - 7); j <= Math.min(r.n - 1, i + 7); j++) q = Math.min(q, off[j]);
+        return q;
+      });
+      // keyin ravon qilinadi; ravoni tegib qolsa, polosa yopiladi
+      const e = m.map((_, i) => {
+        let q = 0;
+        for (let j = -5; j <= 5; j++) q += m[Math.max(0, Math.min(r.n - 1, i + j))];
+        return q / 11;
+      });
+      // (mashina burilishni o'qlari orasidagi vatar bo'ylab kesib o'tadi)
+      const q = (i) => {
+        const l = Math.hypot(r.X[i + 1] - r.X[i - 1], r.Z[i + 1] - r.Z[i - 1]) || 1;
+        return [
+          r.X[i] - ((r.Z[i + 1] - r.Z[i - 1]) / l) * e[i],
+          r.Z[i] + ((r.X[i + 1] - r.X[i - 1]) / l) * e[i],
+        ];
+      };
+      for (let i = 6; i < r.n - 6 && good; i++) {
+        const [ax, az] = q(i - 2),
+          [bx, bz] = q(i + 2);
+        good =
+          clear(this.map, ...q(i), r.Y[i], 0.85) &&
+          clear(this.map, (ax + bx) / 2, (az + bz) / 2, r.Y[i], 0.85);
+      }
+      if (good) out.push(e);
+    }
+    return out;
+  }
+  // Burilishda mashina ajratgich, ustun yoki burchakdagi uyga tegmaydimi
+  turnOk(a, b) {
+    const R = new Rail(),
+      cut = (r, o, i0, i1) => ({
+        n: i1 - i0,
+        X: r.X.subarray(i0, i1),
+        Z: r.Z.subarray(i0, i1),
+        Y: r.Y.subarray(i0, i1),
+        o: o.subarray(i0, i1),
+      }),
+      A = cut(a, a.lanes[wrap(b.h0 - a.h1) < -0.5 ? a.lanes.length - 1 : 0], Math.max(0, a.n - 26), a.n),
+      B = cut(b, b.lanes[wrap(b.h0 - a.h1) > 0.5 ? 0 : b.lanes.length - 1], 0, Math.min(b.n, 26));
+    R.add(A, A.o);
+    R.add(B, B.o);
+    R.fill(true);
+    for (let i = 4; i < R.x.length - 4; i++) if (!clear(this.map, R.x[i], R.z[i], R.y[i], 0.84)) return false;
+    return true;
+  }
+  lights(rp) {
+    for (let i = 0; i < rp.signals.length; i += 4) {
+      const [x, z, h, j] = rp.signals.slice(i, i + 4),
+        fx = Math.sin(h),
+        fz = Math.cos(h);
+      for (const r of this.runs) {
+        const o = r.lanes[0][0];
+        let was = null;
+        for (let k = 0; k < r.n; k++) {
+          const dx = r.X[k] - x,
+            dz = r.Z[k] - z;
+          if (Math.abs(dx) > 40 || Math.abs(dz) > 40) {
+            was = null;
+            continue;
+          }
+          const a = dx * fx + dz * fz;
+          if (was !== null && was > 0 && a <= 0) {
+            const q = Math.max(1, k),
+              l = Math.hypot(r.X[q] - r.X[q - 1], r.Z[q] - r.Z[q - 1]) || 1,
+              ux = (r.X[q] - r.X[q - 1]) / l,
+              uz = (r.Z[q] - r.Z[q - 1]) / l,
+              s = -(dx - uz * o) * fz + (dz + ux * o) * fx;
+            if (ux * fx + uz * fz < -0.82 && s > 0 && s < (r.o ? r.W[k] + 2 : r.W[k] / 2 + 1.8))
+              r.stops.push({ s: k - 1.5, sig: j });
+          }
+          was = a;
+        }
+      }
+    }
+  }
+  zebras(C) {
+    this.Z = C.map(([x, z, h, w], id) => ({ id, x, z, h, w, busy: 0 }));
+    for (const r of this.runs)
+      for (const q of this.Z) {
+        let bd = r.W[0] / 2,
+          at = -1;
+        for (let k = 0; k < r.n; k++) {
+          const d = Math.hypot(r.X[k] - q.x, r.Z[k] - q.z);
+          if (d < bd) {
+            bd = d;
+            at = k;
+          }
+        }
+        if (at >= 0) r.stops.push({ s: at - 3.2, zebra: q });
+      }
+    for (const r of this.runs) r.stops.sort((a, b) => a.s - b.s);
+  }
+  // Chorrahalar: yaqin turgan tugunlar bitta hududga birlashadi
+  zones() {
+    const U = new Map();
+    for (const r of this.runs)
+      for (const [a, b] of [
+        [r.a, r.b],
+        [r.b, r.a],
+      ]) {
+        const u = U.get(a) || { n: new Set(), w: 0 };
+        u.n.add(b);
+        u.w = Math.max(u.w, r.W[0]);
+        U.set(a, u);
+      }
+    const L = [];
+    for (const [i, u] of U)
+      if (u.n.size > 2) L.push({ x: this.G.N[i].x, z: this.G.N[i].z, r: u.w / 2 + 4.5, up: L.length });
+    const root = (i) => (L[i].up === i ? i : (L[i].up = root(L[i].up)));
+    for (let i = 0; i < L.length; i++)
+      for (let j = 0; j < i; j++)
+        if (Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z) < L[i].r + L[j].r + 3) L[root(i)].up = root(j);
+    this.zg = new Map(); // katak -> doiralar
+    L.forEach((c, i) => {
+      c.id = root(i);
+      for (let a = Math.floor((c.x - c.r) / 20); a <= Math.floor((c.x + c.r) / 20); a++)
+        for (let b = Math.floor((c.z - c.r) / 20); b <= Math.floor((c.z + c.r) / 20); b++) {
+          const k = a * 10007 + b,
+            q = this.zg.get(k);
+          q ? q.push(c) : this.zg.set(k, [c]);
+        }
+    });
+  }
+  // Chorraha oldida kutadigan joy: burni qo'shni ko'cha polosasiga chiqib turmasin
+  waits() {
+    const at = (r, k, o) => {
+      const a = Math.max(0, k - 1),
+        b = Math.min(r.n - 1, k + 1),
+        l = Math.hypot(r.X[b] - r.X[a], r.Z[b] - r.Z[a]) || 1;
+      return [r.X[k] - ((r.Z[b] - r.Z[a]) / l) * o[k], r.Z[k] + ((r.X[b] - r.X[a]) / l) * o[k]];
+    };
+    for (const r of this.runs) {
+      if (r.n < 22) continue;
+      let s = r.n - 1;
+      while (s > 0 && r.lanes.some((o) => this.zoneAt(...at(r, s, o), r.Y[s]) >= 0)) s--;
+      if (s === r.n - 1) continue;
+      for (const p of r.stops) if (p.sig !== undefined && p.s > s - 20) s = Math.min(s, Math.floor(p.s));
+      const low = Math.max(9, s - 16),
+        busy = (k) =>
+          r.lanes.some((o) => {
+            const [x, z] = at(r, k, o);
+            let hit = false;
+            this.G.near(x, z, 0, 9, (q, i) => {
+              if (hit || !q.on || q === r || q.rev === r || r.rev === q || Math.abs(q.Y[i] - r.Y[k]) > 2)
+                return;
+              hit = q.lanes.some((w) => {
+                const [X, Z] = at(q, i, w);
+                return (X - x) ** 2 + (Z - z) ** 2 < 5.8;
+              });
+            });
+            return hit;
+          });
+      while (s > low && busy(s)) s--;
+      r.hold = s;
+      for (const p of r.stops) if (p.sig !== undefined && p.s > s && p.s < s + 20) p.s = s;
+    }
+  }
+  zoneAt(x, z, y) {
+    if (y > 2) return -1;
+    for (const c of this.zg.get(Math.floor(x / 20) * 10007 + Math.floor(z / 20)) || [])
+      if (Math.hypot(c.x - x, c.z - z) < c.r) return c.id;
+    return -1;
+  }
+}
+
+const A = {},
+  B = {};
+export class Traffic {
+  // onHit(kuch, mashina): o'yinchi mashinasi urildi; onMan(tezlik): piyoda o'yinchiga tegdi
+  constructor(streets, { rng = Math.random, max = 34 } = {}) {
+    Object.assign(this, { S: streets, map: streets.map, rng, max, cars: [], n: 0, last: null });
+    this.H = new Map();
+    this.R = { spawn: 150, gone: 270, view: 215 };
+    this.onMan = () => {};
+  }
+  // ---------- yo'l rejasi ----------
+  // k: turgan polosasi. Chetki polosadan o'ngga, ichkisidan chapga buriladi
+  choose(r, k) {
+    let sum = 0;
+    const n = r.lanes.length,
+      W = r.next.map((q) => {
+        const e = wrap(q.h0 - r.h1),
+          d = Math.abs(e),
+          bad = (e < -0.5 && k < n - 1) || (e > 0.5 && k > 0),
+          w = [7, 6, 5, 1.6][q.c] * (d < 0.5 ? 2.2 : d > 2.2 ? 0.1 : 1) * (bad ? 1e-4 : 1);
+        sum += w;
+        return w;
+      });
+    let u = this.rng() * sum;
+    for (let i = 0; i < W.length; i++) if ((u -= W[i]) <= 0) return r.next[i];
+    return r.next.at(-1) || null;
+  }
+  push(c, r) {
+    const n = r.lanes.length,
+      was = c.plan.at(-1)?.r,
+      e = was ? wrap(r.h0 - was.h1) : 0,
+      lane = (c.lane = !was
+        ? Math.floor(this.rng() * n)
+        : e < -0.5
+          ? n - 1
+          : e > 0.5
+            ? 0
+            : Math.min(n - 1, c.lane)),
+      q = this.choose(r, lane),
+      s0 = c.rail.raw ? c.rail.raw - 1 : 0;
+    c.rail.add(r, r.lanes[lane]);
+    c.plan.push({ r, s: s0 });
+    for (const p of r.stops) if (p.zebra && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, zebra: p.zebra });
+    this.lamps(c);
+    c.next = q;
+    // chorraha hududlari; to'xtash chizig'i hudud ichida bo'lsa, hudud chiziqdan boshlanadi
+    for (; c.zi <= c.rail.end; c.zi++) {
+      const i = c.zi - c.rail.base,
+        id = this.S.zoneAt(c.rail.x[i], c.rail.z[i], c.rail.y[i]),
+        l = c.zones.at(-1);
+      if (id < 0) continue;
+      if (l && l.id === id && c.zi - l.b < 8) l.b = c.zi;
+      else c.zones.push({ id, a: c.zi, b: c.zi, r, ok: false });
+    }
+    for (const q of c.zones)
+      if (!q.ok)
+        for (const p of c.plan)
+          if (p.r.hold && q.a > p.s + p.r.hold && q.a < p.s + p.r.n + 12) q.a = Math.ceil(p.s + p.r.hold) + 1;
+    for (const q of c.zones)
+      if (!q.ok)
+        for (const p of c.stops) if (p.s > q.a - 1 && p.s < q.a + 16 && p.s < q.b) q.a = Math.ceil(p.s + 1);
+  }
+  // haqiqiy yo'l qaysi svetofor chizig'ini kesadi (qoida law.js dagi bilan bir xil)
+  lamps(c) {
+    const R = c.rail,
+      from = c.li ?? 1;
+    for (let i = Math.max(from, R.base + 1); i < R.end; i++) {
+      const k = i - R.base,
+        x = R.x[k],
+        z = R.z[k],
+        px = R.x[k - 1],
+        pz = R.z[k - 1];
+      if (R.y[k] > 2) continue;
+      for (const g of this.S.sigs) {
+        const a = (x - g.x) * g.fx + (z - g.z) * g.fz;
+        if (a > 0 || a < -3 || (px - g.x) * g.fx + (pz - g.z) * g.fz <= 0) continue;
+        const l = -(x - g.x) * g.fz + (z - g.z) * g.fx;
+        if (
+          l < -0.5 ||
+          l > g.w + 0.5 ||
+          (x - px) * g.fx + (z - pz) * g.fz > -0.75 * Math.hypot(x - px, z - pz)
+        )
+          continue;
+        let at = i - 1.5;
+        for (const p of c.plan)
+          if (p.r.hold && at > p.s + p.r.hold && at < p.s + p.r.hold + 20) at = p.s + p.r.hold;
+        if (i > c.s + 2) c.stops.push({ s: at, line: i - 1.5, sig: g.j });
+      }
+    }
+    c.li = R.end;
+    c.stops.sort((p, q) => p.s - q.s);
+  }
+  spawn(r, k, kind) {
+    const spec = CARS[PARKED[kind]],
+      c = {
+        id: this.n++,
+        kind,
+        spec,
+        rail: new Rail(),
+        plan: [],
+        stops: [],
+        zones: [],
+        zi: 0,
+        s: k,
+        v: 0,
+        lane: 0,
+        color: Math.floor(this.rng() * 100),
+        mood: 0.88 + this.rng() * 0.24,
+        wait: 0,
+        stuck: 0,
+        shift: 0,
+        shiftTo: 0,
+        dx: 0,
+        dz: 0,
+        dh: 0,
+        kx: 0,
+        kz: 0,
+        kh: 0,
+        hold: 0,
+        brake: false,
+        spin: 0,
+        x: 0,
+        y: 0,
+        z: 0,
+        h: 0,
+        pitch: 0,
+      };
+    this.push(c, r);
+    while (c.next && c.rail.end - c.s < LOOK) this.push(c, c.next);
+    // chorraha ichida paydo bo'lmasin
+    if (c.zones.some((q) => q.a - 6 < k && q.b + 6 > k)) return null;
+    if (c.stops.some((p) => p.s > k - 2 && p.s < k + 35)) return null;
+    c.v = this.speed(c, k) * 0.7;
+    this.pose(c);
+    if (this.cars.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 13 && Math.abs(q.y - c.y) < 3)) return null;
+    this.cars.push(c);
+    return c;
+  }
+  speed(c, s) {
+    let r = c.plan[0].r;
+    for (const p of c.plan) if (p.s <= s) r = p.r;
+    return V0[r.c] * c.mood;
+  }
+  // o'yinchi atrofini to'ldirish. fill: hammasi birdan (o'yin boshi, ko'chib o'tish)
+  populate(env, fill) {
+    const { x, z } = env,
+      { spawn, gone, view } = this.R;
+    for (let i = this.cars.length - 1; i >= 0; i--) {
+      const c = this.cars[i],
+        d = Math.hypot(c.x - x, c.z - z);
+      if (d > gone || (c.dead && (d > view || !env.sees(c.x, c.z, 4)))) this.remove(i);
+    }
+    let left = fill ? 500 : 2;
+    while (this.cars.length < this.max && left-- > 0) {
+      const a = this.rng() * 6.283,
+        R = fill ? 45 + this.rng() * (gone - 60) : spawn + this.rng() * (gone - 15 - spawn),
+        X = x + Math.sin(a) * R,
+        Z = z + Math.cos(a) * R;
+      let best = null,
+        bd = 30;
+      this.S.G.near(X, Z, 0, 30, (r, k, d) => {
+        // katta ko'chada mashina ko'proq
+        const e = d + r.c * 5 + this.rng() * 14;
+        if (r.on && k > 10 && k < r.n - 10 && e < bd) {
+          bd = e;
+          best = [r, k];
+        }
+      });
+      if (!best) continue;
+      const [r, k] = best,
+        d = Math.hypot(r.X[k] - x, r.Z[k] - z);
+      if (!fill && d < view && env.sees(r.X[k], r.Z[k], 6)) continue;
+      if (d < 35 || d > gone - 8) continue;
+      this.spawn(r, k, parkedKind(this.rng() * 900, this.rng() * 900));
+    }
+  }
+  remove(i) {
+    const c = this.cars[i];
+    for (const q of c.zones) this.free(c, q);
+    this.cars.splice(i, 1);
+  }
+  free(c, q) {
+    if (!q.ok) return;
+    const H = this.held(q.id),
+      k = H.findIndex((e) => e.q === q);
+    if (k >= 0) H.splice(k, 1);
+    q.ok = false;
+  }
+  // ---------- chorraha ----------
+  // hozir shu hududdan o'tayotganlar
+  held(id) {
+    let q = this.H.get(id);
+    if (!q) this.H.set(id, (q = []));
+    return q;
+  }
+  // ikki mashinaning hudud ichidagi yo'li kesishadimi
+  cross(c, q, o, p) {
+    const a0 = Math.max(q.a, c.s - c.spec.rear),
+      b0 = Math.max(p.a, o.s - o.spec.rear);
+    for (let i = Math.ceil(a0); i <= q.b + 1; i += 1.5) {
+      c.rail.at(i, A);
+      for (let j = Math.ceil(b0); j <= p.b + 1; j += 1.5) {
+        o.rail.at(j, B);
+        if ((A.x - B.x) ** 2 + (A.z - B.z) ** 2 < 5.3) return true;
+      }
+    }
+    return false;
+  }
+  ask(c, q) {
+    // orasiga mashina sig'maydigan ketma-ket chorrahalar birga band qilinadi, bo'lmasa bir-birini kutib qolinadi
+    const all = [q];
+    for (const p of c.zones)
+      if (p.a > q.a && !p.ok && p.a - all.at(-1).b < c.spec.L + 4 && all.length < 4) all.push(p);
+    if (!all.every((p) => this.may(c, p, p === all.at(-1)))) return false;
+    for (const p of all) {
+      p.ok = true;
+      this.held(p.id).push({ c, q: p });
+    }
+    return true;
+  }
+  may(c, q, last) {
+    c.full = false;
+    const H = this.held(q.id);
+    for (const h of H) {
+      if (h.c === c) continue;
+      // bir tomondan kelganlar bir-birini oddiy kuzatadi
+      if (h.q.r === q.r && h.c.s < h.q.b + 4) continue;
+      if (this.cross(c, q, h.c, h.q)) return false;
+    }
+    // chiqishda joy bo'lmasa kirilmaydi: keyingi to'xtash joyigacha hamma sig'ishi kerak
+    if (last && !this.room(c, q)) {
+      c.full = true;
+      return false;
+    }
+    // uzoq kutganning yo'lini yangi kelgan to'smaydi
+    for (const o of this.cars)
+      if (
+        o !== c &&
+        o.asks &&
+        o.wait > 7 &&
+        !o.full &&
+        o.wait > c.wait &&
+        !o.red &&
+        o.go?.id === q.id &&
+        !o.go.ok &&
+        o.go.r !== q.r
+      )
+        if (this.cross(c, q, o, o.go)) return false;
+    // kichik ko'chadan chiqayotgan kattadagiga yo'l beradi
+    if (c.wait < 9)
+      for (const o of this.cars) {
+        if (o === c || !o.go || o.go.id !== q.id || o.go.ok || o.go.r === q.r || o.red) continue;
+        const near = o.go.a - o.s;
+        if (o.go.r.c < q.r.c && near < o.v * 3 + 6 && o.v > 2 && this.cross(c, q, o, o.go)) return false;
+      }
+    return true;
+  }
+  room(c, q) {
+    let end = q.b + 45;
+    for (const p of c.zones) if (p.a > q.b && !p.ok) end = Math.min(end, p.a);
+    for (const p of c.stops)
+      if (p.s > q.b && p.sig !== undefined && this.S.signals.phase(p.sig, this.t) !== 2)
+        end = Math.min(end, p.s);
+    let free = end - q.b - c.spec.L - 0.8;
+    if (free < 0) return end > q.b + 40;
+    for (const o of this.cars) {
+      if (o === c || Math.abs(o.y - c.y) > 2 || Math.hypot(o.x - c.x, o.z - c.z) > end - c.s + 6) continue;
+      for (let i = Math.max(c.s + 3, q.a - 2); i <= end; i += 1.5) {
+        c.rail.at(i, A);
+        if ((A.x - o.x) ** 2 + (A.z - o.z) ** 2 > 3) continue;
+        // yaqin orada to'xtash joyi bo'lmasa, yurib ketayotgani xalaqit bermaydi
+        if (end < q.b + 40 || o.v < 1.2) free -= end < q.b + 40 ? o.spec.L + 1.8 : i < q.b + 7 ? 99 : 0;
+        break;
+      }
+      if (free < 0) return false;
+    }
+    return true;
+  }
+  // ---------- qadam ----------
+  // env: { x, z, sees(x,z,r), v: o'yinchi mashinasi, drive: bool, man, block: [[x,z,r], ...] }
+  step(dt, t, env) {
+    const jump = !this.last || Math.hypot(env.x - this.last[0], env.z - this.last[1]) > 120;
+    this.last = [env.x, env.z];
+    this.populate(env, jump);
+    this.t = t;
+    this.tick = (this.tick || 0) + 1;
+    const { cars } = this;
+    for (const c of cars) this.look(c, t, dt, env);
+    // navbat: avval katta ko'chadagi va uzoq kutgani
+    const Q = cars.filter((c) => {
+      const d = c.go ? c.go.a - c.s : 99;
+      if (!c.go || c.red || d > c.v * c.v * 0.22 + 14) return false;
+      // oldida navbatda turgan bo'lsa, avval u o'tadi
+      const w = c.who;
+      return !w?.zones || c.gap + c.spec.front > d || w.zones.some((q) => q.ok && q.id === c.go.id);
+    });
+    for (const c of cars) c.asks = false;
+    for (const c of Q) c.asks = true;
+    Q.sort((a, b) => a.go.r.c * 6 - a.wait - (b.go.r.c * 6 - b.wait));
+    for (const c of Q) if (this.ask(c, c.go)) c.wait = 0;
+    for (const c of cars) this.drive(c, dt, env);
+    if (env.v) this.bump(env);
+  }
+  look(c, t, dt) {
+    if (!c.next) c.dead = c.rail.end - c.s < 12;
+    else
+      while (c.next && c.rail.end - c.s < LOOK) {
+        this.push(c, c.next);
+      }
+    c.rail.trim(c.s - 20);
+    while (c.plan.length > 1 && c.plan[1].s < c.s - 8) c.plan.shift();
+    while (c.zones.length && c.zones[0].b < c.s - c.spec.rear - 0.5) this.free(c, c.zones.shift());
+    c.go = c.zones.find((q) => !q.ok) || null;
+    // svetofor va zebra
+    const f = c.s + c.spec.front;
+    c.halt = Infinity;
+    c.red = false;
+    while (c.stops.length && (c.stops[0].line ?? c.stops[0].s) < f - 1.2) c.stops.shift();
+    for (const p of c.stops) {
+      // kutish joyidan o'tib ketgan bo'lsa, chiziqning o'zida to'xtaydi
+      const d = (p.line && p.s < f - 1.2 ? p.line : p.s) - f;
+      if (d > 60) break;
+      if (p.sig !== undefined) {
+        const ph = this.S.signals.phase(p.sig, t);
+        // sariqda o'tmoqchi edi-yu, chorraha band bo'lib sekinlashdi: endi to'xtaydi
+        if (p.pass && c.v * c.v < 14 * Math.max(0.6, d)) p.pass = false;
+        if (ph === 2) p.pass = p.no = false;
+        else if (!p.pass) {
+          // sariqda to'xtay olmasa o'tib ketadi
+          if (
+            ph === 1 &&
+            !p.no &&
+            d < 0.8 * (c.v + Math.min(c.v, c.rail.v[Math.floor(p.s) - c.rail.base] ?? 99)) - 1
+          )
+            p.pass = true;
+          else {
+            p.no = true;
+            c.halt = Math.min(c.halt, d);
+            if (d < c.halt + 1 && (!c.go || p.s < c.go.a + 14)) c.red = true;
+            break;
+          }
+        }
+      } else if (p.zebra.busy > 0 && c.v * c.v < 2 * 5.5 * Math.max(0.3, d)) {
+        c.halt = Math.min(c.halt, d);
+        break;
+      }
+    }
+    // qizilda turib chorrahani band qilib turmaydi
+    if (c.halt < 90) for (const q of c.zones) if (q.ok && q.a > f + c.halt) this.free(c, q);
+    // hududga kirmay turib qolgan bo'lsa, navbatini bo'shatadi
+    if (c.v < 0.3 && c.who) for (const q of c.zones) if (q.ok && q.a > f) this.free(c, q);
+    c.go = c.zones.find((q) => !q.ok) || null;
+    if (c.go) {
+      if (c.go.a - c.s < c.v * c.v * 0.22 + 14 && !c.red) c.wait += dt;
+    }
+  }
+  // oldidagi to'siqqacha: [masofa, uning tezligi, turi]
+  ahead(c, env, D) {
+    let gap = D,
+      lead = 0,
+      who = null;
+    const f = c.s + c.spec.front - 0.4,
+      half = c.spec.W / 2,
+      n = Math.ceil(D),
+      P = (this.P ||= []);
+    let made = -1;
+    const scan = (x, z, r, vx, vz, o, y) => {
+      if (Math.abs(y - c.y) > 2.2) return;
+      const e = half + r;
+      if (Math.hypot(x - c.x, z - c.z) > D + 8) return;
+      for (let i = 0; i <= n && i < gap; i++) {
+        if (i > made) {
+          const q = (P[i] ||= {});
+          c.rail.at(f + i, q);
+          c.rail.at(f + i + 1, A);
+          const l = Math.hypot(A.x - q.x, A.z - q.z) || 1;
+          q.ux = (A.x - q.x) / l;
+          q.uz = (A.z - q.z) / l;
+          // chetlab o'tayotganda yo'li qiyshayib boradi
+          const e = c.shift + (c.shiftTo - c.shift) * Math.min(1, (i + 1) / 5);
+          q.x -= q.uz * e;
+          q.z += q.ux * e;
+          made = i;
+        }
+        const q = P[i],
+          dx = x - q.x,
+          dz = z - q.z;
+        if (dx * dx + dz * dz < e * e) {
+          const u = Math.max(0, vx * q.ux + vz * q.uz),
+            g = Math.max(0, i - 0.6);
+          if (g < gap) {
+            gap = g;
+            lead = u;
+            who = o;
+          }
+          return;
+        }
+      }
+    };
+    for (const o of this.cars) {
+      if (o === c) continue;
+      const dx = o.x - c.x,
+        dz = o.z - c.z,
+        s = Math.sin(o.h),
+        k = Math.cos(o.h);
+      if (dx * Math.sin(c.h) + dz * Math.cos(c.h) < -6 || dx * dx + dz * dz > (D + 9) ** 2) continue;
+      const face = s * Math.sin(c.h) + k * Math.cos(c.h) < -0.5,
+        r = o.spec.W / 2 + (face ? -0.05 : 0.2),
+        a = o.spec.front - o.spec.W / 2,
+        b = -o.spec.rear + o.spec.W / 2;
+      for (const q of [a, (a + b) / 2, b]) scan(o.x + s * q, o.z + k * q, r, s * o.v, k * o.v, o, o.y);
+    }
+    const v = env.v;
+    if (v) {
+      const s = Math.sin(v.h),
+        k = Math.cos(v.h),
+        r = v.spec.W / 2 + 0.25;
+      for (const [q] of v.p.CIRC) scan(v.x + s * q, v.z + k * q, r, v.vx, v.vz, 'v', v.y);
+    }
+    if (env.man) scan(env.man.x, env.man.z, 0.75, 0, 0, 'man', env.man.y);
+    for (const b of env.block || []) scan(b[0], b[1], b[2], 0, 0, 'odam', 0);
+    return [gap, lead, who];
+  }
+  drive(c, dt, env) {
+    if (c.free) return; // patrul quvayotganda o'zi boshqaradi
+    // urilgandan keyin biroz turadi
+    if (c.hold > 0) c.hold -= dt;
+    const D = Math.min(55, 9 + c.v * 1.2 + (c.v * c.v) / 5),
+      f = c.s + c.spec.front;
+    // uzoqdagi mashina oldini har ikkinchi kadrda qaraydi
+    let gap, lead, who;
+    if (
+      dt < 0.025 &&
+      (this.tick + c.id) & 1 &&
+      c.gap !== undefined &&
+      Math.hypot(c.x - env.x, c.z - env.z) > 40
+    )
+      [gap, lead, who] = [Math.max(0, c.gap - Math.max(0, c.v - c.lead) * dt), c.lead, c.who];
+    else [gap, lead, who] = this.ahead(c, env, D);
+    c.lead = lead;
+    let v0 = this.speed(c, c.s) * (env.wet ? 0.85 : 1);
+    if (c.shiftTo && Math.abs(c.shiftTo - c.shift) > 0.4) v0 = Math.min(v0, 1.7);
+    // oldindagi burilish
+    const i0 = Math.max(0, Math.floor(c.s) - c.rail.base),
+      V = c.rail.v;
+    for (let i = i0; i < V.length && i < i0 + 40; i += 2)
+      if (V[i] < 90) v0 = Math.min(v0, Math.sqrt(V[i] ** 2 + 2 * 2.2 * Math.max(0, i - i0 - 2)));
+    let a = 1.9 * (1 - (c.v / Math.max(0.5, v0)) ** 4);
+    const idm = (g, u, s0) => {
+      const s = s0 + c.v * 1.1 + (c.v * (c.v - u)) / (2 * Math.sqrt(1.9 * 2.6));
+      a = Math.min(a, 1.9 * (1 - (c.v / Math.max(0.5, v0)) ** 4 - (Math.max(0, s) / Math.max(0.1, g)) ** 2));
+    };
+    if (who) idm(gap, lead, who === 'man' || who === 'odam' ? 1.6 : who === 'v' && !c.shiftTo ? 4.6 : 1.7);
+    const stop = (d) => {
+      // aniq chiziqda to'xtash
+      if (d <= 0.25) a = Math.min(a, -6);
+      else
+        a = Math.min(
+          a,
+          1.9 - 0,
+          d > 3 + c.v * c.v * 0.2
+            ? 9
+            : -(c.v * c.v) / (2 * Math.max(0.2, d - 0.2)) + (c.v < 0.8 && d > 0.8 ? 0.7 : 0),
+        );
+    };
+    if (c.halt < 90) stop(c.halt);
+    if (c.go && !c.go.ok) stop(c.go.a - f - 0.3);
+    if (!c.next) stop(c.rail.end - f - 2);
+    if (c.hold > 0) a = Math.min(a, -4);
+    a = Math.max(-7.5, a);
+    c.brake = a < -0.6 || (c.v < 0.3 && a < 0.2);
+    c.v = Math.max(0, c.v + a * dt);
+    c.who = who;
+    c.gap = gap;
+    // tiqilib qolish
+    // qizilda yoki qizilda turganning ortida navbat kutish tiqilish emas
+    c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1);
+    const idle = c.v < 0.25 && !c.queue;
+    c.stuck = idle ? c.stuck + dt : Math.max(0, c.stuck - dt * 4);
+    if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || (who && who.hold > 0)))
+      this.overtake(c, env, gap);
+    if (c.stuck > 40) c.dead = true;
+    if (c.shiftTo && c.s > c.shiftEnd) c.shiftTo = 0;
+    c.shift +=
+      Math.max(-dt * 1.7, Math.min(dt * 1.7, c.shiftTo - c.shift)) *
+      Math.max(c.stuck > 6 ? 0.4 : 0, Math.min(1, c.v / 2));
+    c.s += c.v * dt;
+    c.spin += (c.v * dt) / c.spec.R;
+    this.pose(c, dt);
+  }
+  // to'xtab turgan to'siqni chetlab o'tish: bo'sh tomoni topilsa
+  overtake(c, env, gap) {
+    const f = c.s + c.spec.front;
+    for (const o of [-2.7, 2.7, -3.3]) {
+      let ok = true;
+      for (let i = 1; ok && i < gap + 13; i += 1.5) {
+        c.rail.at(f + i, A);
+        c.rail.at(f + i + 1, B);
+        const l = Math.hypot(B.x - A.x, B.z - A.z) || 1,
+          k = Math.min(1, i / Math.max(3, gap)) * o,
+          x = A.x - ((B.z - A.z) / l) * k,
+          z = A.z + ((B.x - A.x) / l) * k;
+        ok = clear(this.map, x, z, A.y, 0.95);
+        if (ok && env.v && i > gap) ok = Math.hypot(env.v.x - x, env.v.z - z) > 1.75 || i > gap + 6;
+      }
+      if (ok)
+        for (const q of this.cars) {
+          if (q === c) continue;
+          const dx = q.x - c.x,
+            dz = q.z - c.z,
+            a = dx * Math.sin(c.h) + dz * Math.cos(c.h),
+            b = -(dx * -Math.cos(c.h) + dz * Math.sin(c.h)); // chapga musbat
+          const side = -b;
+          if (a > -7 && a < 45 && Math.abs(side - o) < 1.9 && q !== c.who) ok = false;
+        }
+      if (!ok) continue;
+      c.shiftTo = o;
+      c.shiftEnd = f + gap + 9;
+      c.v = Math.max(c.v, 0.6);
+      return;
+    }
+  }
+  pose(c, dt = 0) {
+    c.rail.at(c.s + c.spec.zf, A);
+    c.rail.at(c.s + c.spec.zr, B);
+    const l = Math.hypot(A.x - B.x, A.z - B.z) || 1,
+      ux = (A.x - B.x) / l,
+      uz = (A.z - B.z) / l,
+      k = -c.spec.zr / (c.spec.zf - c.spec.zr);
+    // urilishdan surilgan bo'lsa sekin joyiga qaytadi
+    if (c.kx || c.kz || c.kh || c.dx || c.dz || c.dh) {
+      c.dx += c.kx * dt;
+      c.dz += c.kz * dt;
+      c.dh += c.kh * dt;
+      const m = Math.hypot(c.dx, c.dz);
+      if (m > 1.5) {
+        c.dx *= 1.5 / m;
+        c.dz *= 1.5 / m;
+      }
+      c.dh = Math.max(-0.5, Math.min(0.5, c.dh));
+      const e = Math.exp(-dt * 4);
+      c.kx *= e;
+      c.kz *= e;
+      c.kh *= e;
+      if (c.hold <= 0) {
+        const b = Math.exp((-dt * c.v) / 5);
+        c.dx *= b;
+        c.dz *= b;
+        c.dh *= b;
+        if (Math.abs(c.dx) + Math.abs(c.dz) + Math.abs(c.dh) < 0.01)
+          c.dx = c.dz = c.dh = c.kx = c.kz = c.kh = 0;
+      }
+    }
+    c.x = B.x + (A.x - B.x) * k - uz * c.shift + c.dx;
+    c.z = B.z + (A.z - B.z) * k + ux * c.shift + c.dz;
+    c.y = B.y + (A.y - B.y) * k;
+    c.h = Math.atan2(ux, uz) + c.dh + (c.shiftTo - c.shift) * -0.09 * Math.min(1, c.v / 3);
+    c.pitch = -Math.atan2(A.y - B.y, l);
+    c.rail.at(c.s + c.spec.zf + 1.5, B);
+    c.steer = wrap(Math.atan2(B.x - A.x, B.z - A.z) - Math.atan2(ux, uz)) * 1.4;
+  }
+  // o'yinchi mashinasi va piyoda bilan to'qnashuv
+  bump(env) {
+    const { v, man } = env;
+    for (const c of this.cars) {
+      const s = Math.sin(c.h),
+        k = Math.cos(c.h),
+        w = c.spec.W / 2,
+        a = c.spec.front - w,
+        b = -c.spec.rear + w;
+      if (env.drive && Math.hypot(c.x - v.x, c.z - v.z) < 7 && Math.abs(c.y - v.y) < 1.6) {
+        const vs = Math.sin(v.h),
+          vk = Math.cos(v.h);
+        let best = null;
+        for (const [o, R] of v.p.CIRC)
+          for (const q of [a, (a + b) / 2, b]) {
+            const dx = v.x + vs * o - c.x - s * q,
+              dz = v.z + vk * o - c.z - k * q,
+              d = Math.hypot(dx, dz) || 1e-3,
+              e = R + w - d;
+            if (e > 0 && (!best || e > best[0]))
+              best = [e, dx / d, dz / d, vs * o - (dx / d) * R, vk * o - (dz / d) * R, q];
+          }
+        if (best) {
+          const [e, nx, nz, rx, rz, q] = best,
+            cx = s * c.v + c.kx,
+            cz = k * c.v + c.kz,
+            hit = -((v.vx - cx) * nx + (v.vz - cz) * nz);
+          v.vx -= cx;
+          v.vz -= cz;
+          v.push(nx, nz, e, rx, rz);
+          v.vx += cx;
+          v.vz += cz;
+          if (hit > 0.5) {
+            // zarbaning bo'ylama qismi tezligiga, yon qismi surilishga o'tadi
+            const f = -(nx * s + nz * k) * hit * 0.55,
+              l = -(nx * k - nz * s) * hit * 0.45;
+            c.v = Math.max(0, c.v + f);
+            c.kx += k * l;
+            c.kz -= s * l;
+            c.kh += (k * nx - s * nz) * -q * hit * 0.08;
+            c.hold = Math.max(c.hold, hit > 3 ? 4 : 1.2);
+            this.onCar?.(hit, c);
+          }
+        }
+      }
+      if (man && Math.hypot(c.x - man.x, c.z - man.z) < 4 && Math.abs(c.y - man.y) < 1.4) {
+        const dx = man.x - c.x,
+          dz = man.z - c.z,
+          l = dx * k - dz * s,
+          f = dx * s + dz * k,
+          L = w + 0.3 - Math.abs(l),
+          F = f > 0 ? c.spec.front + 0.3 - f : c.spec.rear + 0.3 + f;
+        if (L > 0 && F > 0) {
+          const g =
+            L < F
+              ? [k * Math.sign(l || 1) * L, -s * Math.sign(l || 1) * L]
+              : [s * Math.sign(f) * F, k * Math.sign(f) * F];
+          man.x += g[0];
+          man.z += g[1];
+          if (c.v > 2.5 && f > 0) this.onMan(c.v, c);
+          c.v = Math.min(c.v, 0.5);
+        }
+      }
+    }
+  }
+}

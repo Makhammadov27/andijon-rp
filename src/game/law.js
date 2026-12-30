@@ -38,7 +38,7 @@ export class Law {
         was = s.a;
       s.a = a;
       if (was === null || was <= 0 || a > 0 || was - a > 6) continue;
-      if (v.y > 2 || v.fwd < 2 || vx * s.fx + vz * s.fz > -0.7 || l < 0 || l > s.w) continue;
+      if (v.y > 2 || v.fwd < 2 || vx * s.fx + vz * s.fz > -0.82 || l < 0 || l > s.w) continue;
       if (this.signals.phase(s.j, t) === 0 && !this.wait.red) {
         this.wait.red = 8;
         fine = { t: 'red', n: LAW.red };

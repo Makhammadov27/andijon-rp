@@ -14,6 +14,7 @@ import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
 import { cityApi } from './city-api.js';
 import { createGame, savedCar } from './game/index.js';
+import { createLife } from './life.js'; // qism-harakat
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -843,6 +844,7 @@ async function boot() {
     }
     if (play && act === 'walk') man.step(dt, I, cy);
     if (play && act === 'drone') dr.step(dt, I, cy, cp);
+    if (mode !== 'map') life.step(dt, T, me()); // qism-harakat
     if (play) game.step(dt, T);
     if (mode === 'map') return;
     if (mode === 'shot') {
@@ -850,6 +852,7 @@ async function boot() {
       car.update(v);
       car.inside(false);
       world.update(camera.position.x, camera.position.z, camera, T);
+      life.draw(camera.position); // qism-harakat
       return renderer.render(scene, camera);
     }
     car.update(v);
@@ -859,6 +862,7 @@ async function boot() {
     cameraStep(dt, T);
     const m = mode === 'menu' && act === 'drone' ? man : me();
     world.update(m.x, m.z, camera, T);
+    life.draw(camera.position); // qism-harakat
     renderer.render(scene, camera);
     hudT += dt;
     if (play && hudT > 0.06) {
@@ -966,8 +970,23 @@ async function boot() {
     getAct: () => act,
     getMode: () => mode,
   });
+  // qism-harakat
+  await progress('Ko‘chalarga mashinalar chiqmoqda', 0.92);
+  const life = createLife({
+    scene,
+    map,
+    world,
+    rp,
+    v,
+    man,
+    say,
+    getAct: () => act,
+    getMode: () => mode,
+    getGfx: () => gfx,
+  });
   const api = (window.__game = {
     game,
+    life, // qism-harakat
     shot(p, l, fov = 50) {
       show('shot');
       camera.position.set(...p);
