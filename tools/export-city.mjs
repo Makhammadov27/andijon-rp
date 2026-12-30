@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { CityMap } from '../src/map.js';
+import { TALL } from '../src/trees.js';
 import {
   groundFlat,
   Solid,
@@ -312,7 +313,7 @@ for (const l of rp.landmarks) {
     T = d.trees;
   for (let i = 0; i < T.length; i += 4) {
     const [x, z, k, s] = T.slice(i, i + 4),
-      H = [9, 12, 6.4, 10][k] * s,
+      H = [9, 12, 6.4, 10][k] * s * TALL[k],
       w = [3.4, 1.2, 2.5, 2.4][k] * s,
       h = (Math.sin(i) + 1) * 0.02,
       b = k === 3 ? 0.18 : 0.26,

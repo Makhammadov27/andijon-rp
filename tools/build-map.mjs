@@ -822,6 +822,17 @@ const RP = buildRP({
 });
 for (const a of RP.pave) areas.push({ k: a.k, pts: a.p, A: 0, n: '' });
 
+// Daraxtlarni siyraklashtirish. Eng oxirida va tasodifsiz: shahardagi boshqa narsalar joyida qoladi.
+const TREE_GAP = 11,
+  sparse = [],
+  sGrid = new Grid(12);
+for (const t of trees) {
+  if ([...sGrid.near(t[0], t[1], TREE_GAP)].some((q) => Math.hypot(q[0] - t[0], q[1] - t[1]) < TREE_GAP))
+    continue;
+  sparse.push(t);
+  sGrid.add(t, t[0], t[1], t[0], t[1]);
+}
+
 const ferris = ll(40.7656089, 72.3577161).map(r2);
 const out = {
   v: 1,
@@ -833,7 +844,7 @@ const out = {
   areas: areas.map((a) => ({ k: a.k, p: flat(a.pts), n: a.n })),
   rails: rails.map(flat),
   crossings,
-  trees: trees.flat(),
+  trees: sparse.flat(),
   lamps: lamps.flat(),
   fences: fences.flat(),
   kerbs,
@@ -864,7 +875,7 @@ console.log({
   binolar: buildings.length,
   turi: cnt,
   yollar: roads.length,
-  daraxt: trees.length,
+  daraxt: sparse.length,
   chiroq: lamps.length,
   devor: fences.length,
   bordyur: kerbs.length / 5,

@@ -10,6 +10,16 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - 7 ta mashina: Malibu, Onix, Nexia 2, Nexia 3, Spark, Damas va Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
 
+## O'yin
+
+- **Ish:** Yandex taksi (J, Damasdan boshqa hamma mashinada), kuryerlik (kafe va restoranlarda), yuk tashish (supermarket, bozor, mebel). GPS yo'lni minixaritada ko'rsatadi.
+- **Hayot:** qorin, suv, kuch va sog'liq. Do'kon, kafe, mehmonxona, dorixona va shifoxonalar ishlaydi.
+- **Mashina:** boshida Nexia 2, qolganlarini menyudan bepul tanlash yoki avtosalondan olish mumkin (bepul olingani sotilmaydi). Har birining bagi, holati va ish haqiga ta'siri alohida. Yoqilg'i shoxobchasi, avtoservis, avtomoyka.
+- **Biznes:** to'liq yoki kreditga sotib olish, kassa, ombor, daraja, sotish.
+- **Qoidalar:** qizil chiroq va radar jarimalari.
+
+Yutuq brauzerda saqlanadi. Narxlar va muvozanat: `src/game/config.js`.
+
 ## Ishga tushirish
 
 [Node.js](https://nodejs.org) 20.19 yoki yangisi kerak.
@@ -30,6 +40,8 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 | W A S D, sichqon | yurish yoki haydash, qarash |
 | Shift, Probel | yugurish, sakrash (mashinada qo'l tormozi) |
 | E | mashinaga o'tirish va tushish, biznes oynasi |
+| P, 1–9 | telefon, ro'yxatdan tanlash |
+| J | taksi ishini boshlash va tugatish |
 | G | dron, keyin erkin kamera |
 | T, M | joylar ro'yxati, xarita |
 | X | mashinani chaqirish |
@@ -40,7 +52,8 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 
 | Papka | Ichida |
 |---|---|
-| `src` | o'yin kodi |
+| `src` | shahar va boshqaruv kodi |
+| `src/game` | o'yin mantig'i: iqtisod, ishlar, GPS, biznes |
 | `public` | tayyor xarita, modellar va teksturalar |
 | `tools` | xarita generatori, sinovlar, GLB eksport |
 | `blender` | modellarni yasaydigan skriptlar |
@@ -48,14 +61,15 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 
 `npm run shahar` butun shaharni `export/andijon-shahar.glb` fayliga chiqaradi. U 100 MB dan katta, shuning uchun omborda saqlanmaydi.
 
-Jamoada ishlash tartibi: [CONTRIBUTING.md](CONTRIBUTING.md). Boshqa loyihaga ulash: [INTEGRATSIYA.md](INTEGRATSIYA.md). Har bir modelning aniqligi va manbasi: [MODELLAR.md](MODELLAR.md).
+Kamchiliklar va bo'lingan ishlar: [VAZIFALAR.md](VAZIFALAR.md). Jamoada ishlash tartibi: [CONTRIBUTING.md](CONTRIBUTING.md). Boshqa loyihaga ulash: [INTEGRATSIYA.md](INTEGRATSIYA.md). Har bir modelning aniqligi va manbasi: [MODELLAR.md](MODELLAR.md).
 
 ## Mashina qo'shish
 
 1. Modelni (`.glb`, `.fbx` yoki ularning zip'i) `cars/` papkasiga tashlang. Bu papka og'ir, GitHub'ga chiqmaydi.
 2. `blender/mashinalar.py` dagi `CARS` ga yozuv qo'shing: fayl nomi, haqiqiy uzunligi va materiallarning vazifasi.
 3. `blender -b --factory-startup -P blender/mashinalar.py -- <id>` ni ishga tushiring. Hammasini qayta yasash uchun `<id>` ni yozmang.
-4. `src/cars.js` ga nomi, og'irligi va dvigatelini kiriting, keyin `npm test`.
+   Davlat raqami noto'g'ri joyda chiqsa, balandligini `tools/raqam.mjs` da to'g'rilab, `node tools/raqam.mjs` ni ishga tushiring.
+4. `src/cars.js` ga nomi, og'irligi va dvigatelini, `src/game/config.js` dagi `GARAGE` ga narxi va bagini kiriting, keyin `npm test`.
 
 ## Mashina modellari mualliflari
 

@@ -12,6 +12,7 @@ import { MiniMap } from './minimap.js';
 import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
 import { cityApi } from './city-api.js';
+import { createGame, savedCar } from './game/index.js';
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -37,7 +38,7 @@ const GFX = {
 let gfx = store.get('gfx', 'orta'),
   time = store.get('time', 'day'),
   colorI = +store.get('color', 0),
-  carId = store.get('car', 'malibu'),
+  carId = savedCar(),
   spawnI = +store.get('spawn2', 0),
   startAct = store.get('act', 'walk'),
   camI = 0,
@@ -141,6 +142,7 @@ async function boot() {
   const setTime = (k) => {
     time = k;
     store.set('time', k);
+    game.timeSet(k);
     world.setTime(k);
     car.lights(TIMES[k].night);
     renderer.toneMappingExposure = TIMES[k].expo;
@@ -174,7 +176,7 @@ async function boot() {
     car.lights(TIMES[time].night);
     scene.add(car.group);
     carId = id;
-    store.set('car', id);
+    game.carSet(id);
     v.setCar(CARS[id]);
     if (v.fwd > 0) v.gear = 1;
     ui();
@@ -388,8 +390,8 @@ async function boot() {
     msgT = setTimeout(() => m.classList.remove('on'), ms);
   };
   const HINT = {
-    walk: 'W A S D yurish   Shift yugurish   E harakat   V ko‘z   G dron   T joylar   M xarita',
-    drive: 'W A S D haydash   Probel qo‘l tormozi   E tushish   C kamera   T joylar   M xarita',
+    walk: 'W A S D yurish   Shift yugurish   E harakat   P telefon   J taksi   T joylar   M xarita',
+    drive: 'W A S D haydash   Probel qo‘l tormozi   E tushish   P telefon   J taksi   M xarita',
     drone: 'W A S D uchish   Probel / Q balandlik   Shift tez   G erkin kamera   E shu yerga tushish',
   };
   const setAct = (a) => {
@@ -425,6 +427,7 @@ async function boot() {
     }
     if (m === 'map') mm.big($('#big'), me());
     if (m === 'tele') teleUi('');
+    if (m === 'menu') ui();
     if (m === 'menu') $('#start').textContent = driven ? 'Davom etish' : 'Boshlash';
   };
   let driven = false,
@@ -673,6 +676,7 @@ async function boot() {
     if (p > 1.2 && performance.now() - hitT > 160) {
       hitT = performance.now();
       snd.hit(p);
+      game.hit(p);
       shake = Math.min(1.6, p * 0.13);
     }
   };
@@ -732,10 +736,11 @@ async function boot() {
     });
     opt(
       $('#cars'),
-      Object.entries(CARS).map(([k, c]) => [k, c.n]),
+      Object.keys(CARS).map((k) => [k, CARS[k].n]),
       carBusy || carId,
-      setCar,
+      (id) => !game.carBusy() && setCar(id),
     );
+    $('#carnote').textContent = game.carBusy() ? 'Buyurtmani tugatgach almashtirasiz' : '';
     opt(
       $('#colors'),
       COLORS.map(([n, c], q) => [q, '', '#' + c.toString(16).padStart(6, '0'), n]),
@@ -777,7 +782,7 @@ async function boot() {
       I = {
         f: has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown'),
         s: has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'),
-        run: has('ShiftLeft', 'ShiftRight'),
+        run: has('ShiftLeft', 'ShiftRight') && (act !== 'walk' || game.canRun()),
         jump: has('Space'),
         up: has('Space') - has('KeyQ', 'KeyZ'),
       };
@@ -786,6 +791,7 @@ async function boot() {
       v.in.brake = has('KeyS', 'ArrowDown');
       v.in.steer = -I.s;
       v.in.hand = has('Space');
+      game.control(v);
       v.step(dt);
       snd.update(v);
       if (v.atEdge) {
@@ -795,6 +801,7 @@ async function boot() {
     }
     if (play && act === 'walk') man.step(dt, I, cy);
     if (play && act === 'drone') dr.step(dt, I, cy, cp);
+    if (play) game.step(dt, T);
     if (mode === 'map') return;
     if (mode === 'shot') {
       man.pose(T, true);
@@ -889,7 +896,28 @@ async function boot() {
     teleport,
     state: () => ({ mode: act, x: me().x, y: me().y, z: me().z, heading: act === 'walk' ? man.h : me().h }),
   }));
+  const game = createGame({
+    api: api2,
+    rp,
+    map,
+    world,
+    scene,
+    parts: A.man,
+    mm,
+    man,
+    v,
+    say,
+    panel,
+    setTime,
+    setAct,
+    setCar,
+    teleport,
+    isMuted: () => snd.muted,
+    getAct: () => act,
+    getMode: () => mode,
+  });
   const api = (window.__game = {
+    game,
     shot(p, l, fov = 50) {
       show('shot');
       camera.position.set(...p);

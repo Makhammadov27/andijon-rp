@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PARKED, parkedKind } from './cars.js';
+import { TALL } from './trees.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noiseTexture, signTexture } from './textures.js';
 import {
@@ -279,7 +280,7 @@ function treeMaterial(map, board) {
       .replace(
         '#include <project_vertex>',
         board
-          ? 'float sc = length(instanceMatrix[1].xyz); vec3 wp = ip + vec3(cd.y * position.x, position.y, -cd.x * position.x) * sc; vec4 mvPosition = viewMatrix * vec4(wp, 1.); gl_Position = projectionMatrix * mvPosition;'
+          ? 'float sc = length(instanceMatrix[0].xyz); vec3 wp = ip + vec3(cd.y * position.x * sc, position.y * length(instanceMatrix[1].xyz), -cd.x * position.x * sc); vec4 mvPosition = viewMatrix * vec4(wp, 1.); gl_Position = projectionMatrix * mvPosition;'
           : '#include <project_vertex>',
       )
       .replace(
@@ -381,7 +382,7 @@ class Scatter {
         }
     near.sort((a, b) => a[0] - b[0]); // yaqini birinchi: ortidagilar bekorga bo'yalmaydi
     for (const [d, o] of near) {
-      const [k, a, s] = this.look(D, o),
+      const [k, a, s, tall = 1] = this.look(D, o),
         L = this.m[k];
       let l = 0;
       while (l < L.length - 1 && d > this.dist[l]) l++;
@@ -398,7 +399,7 @@ class Scatter {
       e[q + 2] = -h;
       e[q + 3] = 0;
       e[q + 4] = 0;
-      e[q + 5] = s;
+      e[q + 5] = s * tall;
       e[q + 6] = 0;
       e[q + 7] = 0;
       e[q + 8] = h;
@@ -641,7 +642,7 @@ export class World {
       ]),
       [140, 420, 2600],
       [26, 62],
-      (D, o) => [D[o + 2], hash(o) * 6.28, D[o + 3]],
+      (D, o) => [D[o + 2], hash(o) * 6.28, D[o + 3], TALL[D[o + 2]]],
     );
     // to'xtab turgan mashinalar
     const pm = new THREE.MeshStandardMaterial({

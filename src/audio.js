@@ -16,15 +16,19 @@ export class Sound {
     this.lp.type = 'lowpass';
     this.lp.frequency.value = 400;
     this.eg.connect(this.lp).connect(this.out);
+    // motor: yumshoq garmonikalar, sal farqli ikki ovoz va past g'o'ng'illash
+    const warm = c.createPeriodicWave(
+      new Float32Array(7),
+      new Float32Array([0, 1, 0.5, 0.26, 0.12, 0.05, 0.02]),
+    );
     this.os = [
-      [0.5, 'sawtooth', 0.42],
-      [1, 'sawtooth', 0.34],
-      [2, 'triangle', 0.2],
-      [0.25, 'square', 0.14],
-    ].map(([k, t, g]) => {
+      [1, 0.42],
+      [1.006, 0.3],
+      [0.5, 0.3],
+    ].map(([k, g]) => {
       const o = c.createOscillator(),
         q = c.createGain();
-      o.type = t;
+      o.setPeriodicWave(warm);
       q.gain.value = g;
       o.connect(q).connect(this.eg);
       o.start();
@@ -51,10 +55,11 @@ export class Sound {
     if (!this.c) return;
     const t = this.c.currentTime,
       gas = Math.max(v.in.gas, v.rev ? v.in.brake : 0),
-      f = (v.rpm / 60) * 2;
-    for (const [o, k] of this.os) o.frequency.setTargetAtTime(f * k, t, 0.03);
-    this.eg.gain.setTargetAtTime(0.09 + gas * 0.11, t, 0.06);
-    this.lp.frequency.setTargetAtTime(260 + v.rpm * 0.16 + gas * 800, t, 0.06);
+      // aylanish oshganda ovoz chiyillamasin: balandligi sekinroq ko'tariladi
+      f = 50 + (v.rpm - 850) * 0.021;
+    for (const [o, k] of this.os) o.frequency.setTargetAtTime(f * k, t, 0.09);
+    this.eg.gain.setTargetAtTime(0.05 + gas * 0.035, t, 0.14);
+    this.lp.frequency.setTargetAtTime(260 + v.rpm * 0.05 + gas * 120, t, 0.14);
     const s = Math.abs(v.fwd);
     this.sk.gain.setTargetAtTime(v.slip * 0.3, t, 0.05);
     this.wd.gain.setTargetAtTime(Math.min(0.4, s * s * 0.00025 + s * 0.004), t, 0.1);

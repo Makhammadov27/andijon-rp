@@ -44,10 +44,10 @@ tab = lambda t: lambda m, o, c, uv: t.get(m, 'mat')
 CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'malibu': dict(src='chevrolet-malibu-xl-2023.zip', f=malibu, L=4.93, body=42000, flip=True, tyre=.69),
  'onix': dict(src='chevrolet-onix-2024.zip', f=tab(ON), L=4.16, body=40000),
- 'nexia2': dict(src='daewoo-nexia-2.zip', f=tab(N2), L=4.51, body=42000, plate=(.40, .74)),
+ 'nexia2': dict(src='daewoo-nexia-2.zip', f=tab(N2), L=4.51, body=42000, plate=(.475, .835)),
  'nexia3': dict(src='nexia3.zip', f=nexia3, L=4.33, body=40000),
  'spark': dict(src='2012_chevrolet_spark_gt_1.2_lt.glb', f=tab(SP), L=3.64, body=42000, plate=(.44, .80)),
- 'damas': dict(src='damas_v2.glb', f=damas, L=3.485, body=40000, group=True, rest=(3000, 1700), plate=(.42, .52)),
+ 'damas': dict(src='damas_v2.glb', f=damas, L=3.485, body=40000, group=True, rest=(3000, 1700), plate=(.50, .94)),
 }
 
 def image(im, cache={}):

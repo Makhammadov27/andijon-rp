@@ -78,6 +78,30 @@ export class MiniMap {
     g.fillStyle = '#d8232a';
     g.fill();
   }
+  route(g, X, Z, w) {
+    const p = this.nav?.path;
+    if (!p) return;
+    g.lineCap = g.lineJoin = 'round';
+    for (const [c, k] of [
+      ['#fff', 1.7],
+      ['#0b63d6', 1],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w * k;
+      g.beginPath();
+      for (let i = 0; i < p.length; i += 2) g.lineTo(X(p[i]), Z(p[i + 1]));
+      g.stroke();
+    }
+  }
+  pin(g, r) {
+    g.beginPath();
+    g.arc(0, 0, r, 0, 7);
+    g.fillStyle = '#f6b52e';
+    g.strokeStyle = '#2a1c00';
+    g.lineWidth = r * 0.35;
+    g.fill();
+    g.stroke();
+  }
   mini(cv, v) {
     const g = cv.getContext('2d'),
       n = cv.width,
@@ -91,6 +115,23 @@ export class MiniMap {
     g.rotate(v.h - Math.PI);
     g.scale(z, z);
     g.drawImage(this.c, -(v.x - x0) * K, -(v.z - z0) * K);
+    // GPS yo'li va manzil; manzil chetda bo'lsa belgi ramkaga yopishadi
+    const N = this.nav;
+    if (N) {
+      this.route(
+        g,
+        (x) => (x - v.x) * K,
+        (y) => (y - v.z) * K,
+        7 / z,
+      );
+      const a = v.h - Math.PI,
+        dx = (N.x - v.x) * K * z,
+        dy = (N.z - v.z) * K * z,
+        X = n / 2 + dx * Math.cos(a) - dy * Math.sin(a),
+        Y = n * 0.62 + dx * Math.sin(a) + dy * Math.cos(a);
+      g.setTransform(1, 0, 0, 1, Math.max(13, Math.min(n - 13, X)), Math.max(13, Math.min(n - 13, Y)));
+      this.pin(g, 8);
+    }
     g.setTransform(1, 0, 0, 1, n / 2, n * 0.62);
     this.arrow(g, 9);
     const a = v.h - Math.PI,
@@ -130,9 +171,10 @@ export class MiniMap {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     for (const b of this.rp.businesses) {
-      g.fillStyle = b.color || '#8a5a1c';
+      const own = !!b.ownership.owner;
+      g.fillStyle = own ? '#0f8a4b' : b.color || '#8a5a1c';
       g.beginPath();
-      g.arc(X(b.entrance.p[0]), Z(b.entrance.p[1]), 2.6 * q, 0, 7);
+      g.arc(X(b.entrance.p[0]), Z(b.entrance.p[1]), (own ? 6 : 2.6) * q, 0, 7);
       g.fill();
     }
     const used = [];
@@ -153,6 +195,12 @@ export class MiniMap {
       g.strokeText(p.n, tx, ty);
       g.fillStyle = '#12305a';
       g.fillText(p.n, tx, ty);
+    }
+    if (this.nav) {
+      this.route(g, X, Z, 4 * q);
+      g.translate(X(this.nav.x), Z(this.nav.z));
+      this.pin(g, 7 * q);
+      g.setTransform(1, 0, 0, 1, 0, 0);
     }
     g.translate(X(v.x), Z(v.z));
     g.rotate(Math.PI - v.h);
