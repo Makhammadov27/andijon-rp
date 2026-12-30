@@ -74,7 +74,7 @@ const bounds = (P) => {
   P.a.max = [0, 1, 2].map((k) => P.d.reduce((m, v, i) => (i % 3 === k ? Math.max(m, v) : m), -Infinity));
 };
 
-const kocha = open('kocha.glb');
+let kocha = open('kocha.glb');
 for (const id in Y) {
   const car = open(id + '.glb'),
     tris = [];
@@ -184,5 +184,212 @@ for (const id in Y) {
       }
       console.log('  ', m.name, n ? n + ' uch' : 'qo‘shildi');
     }
+}
+
+// har bosqich faylga yoziladi va qayta ochiladi: `add` bitta accessorga bir marta qo'sha oladi
+const next = () => {
+  kocha.save();
+  kocha = open('kocha.glb');
+};
+next();
+// ko'cha modeliga yangi uchlar qo'shish
+const append = (m, pos, nor, col, idx) => {
+  const { attributes: A, indices } = m.primitives[0],
+    a = kocha.arr(A.POSITION).a,
+    c = kocha.arr(A.COLOR_0),
+    k = c.d instanceof Float32Array ? 1 : 65535;
+  kocha.add(
+    indices,
+    kocha.arr(indices).d.constructor.from(idx, (i) => i + a.count),
+  );
+  kocha.add(A.POSITION, Float32Array.from(pos));
+  kocha.add(A.NORMAL, Float32Array.from(nor));
+  kocha.add(
+    A.COLOR_0,
+    c.d.constructor.from(col, (v) => v * k),
+  );
+};
+// ---------- ko'chadagi mashinalar raqamining yozuvi ----------
+// Ko'cha modelida tekstura yo'q, shuning uchun harflar yuzada kichik to'rtburchaklar bilan teriladi (faqat yaqin LOD).
+const TEXT = {
+  malibu: '60 A 482 BD',
+  onix: '60 O 715 MA',
+  nexia2: '60 K 903 CA',
+  nexia3: '60 S 164 FB',
+  spark: '60 H 257 LA',
+  damas: '60 L 295 YA',
+};
+const FONT = {
+  0: '01110 10001 10001 10001 10001 10001 01110',
+  1: '00100 01100 00100 00100 00100 00100 01110',
+  2: '01110 10001 00001 00110 01000 10000 11111',
+  3: '11110 00001 00001 01110 00001 00001 11110',
+  4: '00010 00110 01010 10010 11111 00010 00010',
+  5: '11111 10000 11110 00001 00001 10001 01110',
+  6: '00110 01000 10000 11110 10001 10001 01110',
+  7: '11111 00001 00010 00100 01000 01000 01000',
+  8: '01110 10001 10001 01110 10001 10001 01110',
+  9: '01110 10001 10001 01111 00001 00010 01100',
+  A: '01110 10001 10001 11111 10001 10001 10001',
+  B: '11110 10001 10001 11110 10001 10001 11110',
+  C: '01110 10001 10000 10000 10000 10001 01110',
+  D: '11110 10001 10001 10001 10001 10001 11110',
+  F: '11111 10000 10000 11110 10000 10000 10000',
+  H: '10001 10001 10001 11111 10001 10001 10001',
+  K: '10001 10010 10100 11000 10100 10010 10001',
+  L: '10000 10000 10000 10000 10000 10000 11111',
+  M: '10001 11011 10101 10101 10001 10001 10001',
+  O: '01110 10001 10001 10001 10001 10001 01110',
+  S: '01111 10000 10000 01110 00001 00001 11110',
+  Y: '10001 10001 01010 00100 00100 00100 00100',
+};
+for (const m of kocha.j.meshes) {
+  const id = m.name.split('_')[0];
+  if (!m.name.endsWith('yaqin_rest') || !TEXT[id] || m.extras?.raqam) continue;
+  const car = open(id + '.glb');
+  let P = null;
+  for (const q of car.j.meshes)
+    if (q.name === 'carbody')
+      for (const p of q.primitives)
+        if (car.j.materials[p.material].name === 'plate') P = car.arr(p.attributes.POSITION).d;
+  const pos = [],
+    nor = [],
+    col = [],
+    idx = [];
+  for (const s of P ? [1, -1] : []) {
+    const V = [];
+    for (let i = 0; i < P.length; i += 3) if (P[i + 2] * s > 0) V.push([P[i], P[i + 1], P[i + 2]]);
+    if (!V.length) continue;
+    const lo = Math.min(...V.map((v) => v[1])),
+      hi = Math.max(...V.map((v) => v[1])),
+      zl = V.find((v) => v[1] < (lo + hi) / 2)[2],
+      zh = V.find((v) => v[1] > (lo + hi) / 2)[2],
+      w = Math.max(...V.map((v) => v[0])),
+      h = hi - lo,
+      L = Math.hypot(h, zh - zl),
+      N = [0, (-(zh - zl) * s) / L, (h / L) * 1].map((v, i) => (i === 2 ? v * s : v));
+    // (u, v): raqam yuzasida 0..1, chapdan o'ngga va pastdan yuqoriga
+    const quad = (u0, u1, v0, v1, c, o = 0.003) => {
+      const n = pos.length / 3;
+      for (const [u, v] of [
+        [u0, v0],
+        [u1, v0],
+        [u1, v1],
+        [u0, v1],
+      ]) {
+        pos.push((u * 2 - 1) * w * s + N[0] * o, lo + h * v + N[1] * o, zl + (zh - zl) * v + N[2] * o);
+        nor.push(...N);
+        col.push(...c, 1);
+      }
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    };
+    const B = [0.012, 0.012, 0.012];
+    for (const q of [
+      [0, 1, 0, 0.05],
+      [0, 1, 0.95, 1],
+      [0, 0.011, 0, 1],
+      [0.989, 1, 0, 1],
+      [0.205, 0.216, 0, 1],
+    ])
+      quad(...q, B);
+    const put = (t, u, px) => {
+      for (const ch of t) {
+        if (ch !== ' ')
+          FONT[ch].split(' ').forEach((r, j) => {
+            for (const k of r.matchAll(/1+/g))
+              quad(
+                u + k.index * px,
+                u + (k.index + k[0].length) * px,
+                0.17 + (6 - j) * 0.095,
+                0.17 + (7 - j) * 0.095,
+                B,
+              );
+          });
+        u += ch === ' ' ? px * 2.6 : px * 6.2;
+      }
+    };
+    put(TEXT[id].slice(0, 2), 0.035, 0.0135);
+    put(TEXT[id].slice(3), 0.245, 0.0142);
+    [
+      [0.01, 0.45, 0.8],
+      [0.8, 0.8, 0.8],
+      [0.01, 0.4, 0.08],
+    ].forEach((c, i) => quad(0.9, 0.97, 0.7 - i * 0.12, 0.82 - i * 0.12, c));
+  }
+  if (!pos.length) continue;
+  append(m, pos, nor, col, idx);
+  m.extras = { ...m.extras, raqam: TEXT[id] };
+  console.log(m.name, TEXT[id], pos.length / 3, 'uch');
+}
+// ---------- damas farasi ----------
+next();
+// Ko'cha modelida fara soddalashtirilganda qirrali uchburchaklarga aylanib qolgan: ustiga silliq oyna qoplanadi.
+for (const m of kocha.j.meshes) {
+  if (m.name !== 'damas_yaqin_rest' || m.extras?.fara) continue;
+  const car = open('damas.glb'),
+    tris = [];
+  for (const q of car.j.meshes)
+    if (q.name === 'carbody')
+      for (const p of q.primitives)
+        if (car.j.materials[p.material].name !== 'plate')
+          tris.push([car.arr(p.attributes.POSITION).d, car.arr(p.indices).d]);
+  const front = (x, y) => {
+    let best = -Infinity;
+    for (const [d, I] of tris)
+      for (let i = 0; i < I.length; i += 3) {
+        const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3];
+        if (d[a + 2] < 1.4) continue;
+        const D = (d[b + 1] - d[c + 1]) * (d[a] - d[c]) + (d[c] - d[b]) * (d[a + 1] - d[c + 1]);
+        if (Math.abs(D) < 1e-12) continue;
+        const u = ((d[b + 1] - d[c + 1]) * (x - d[c]) + (d[c] - d[b]) * (y - d[c + 1])) / D,
+          v = ((d[c + 1] - d[a + 1]) * (x - d[c]) + (d[a] - d[c]) * (y - d[c + 1])) / D;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        best = Math.max(best, u * d[a + 2] + v * d[b + 2] + (1 - u - v) * d[c + 2]);
+      }
+    return best;
+  };
+  const [X0, X1, Y0, Y1, NX, NY] = [0.292, 0.684, 0.806, 0.966, 28, 12],
+    Z = (x, y) => Math.max(1.6, front(x, y)) + 0.012,
+    pos = [],
+    nor = [],
+    col = [],
+    idx = [];
+  for (const s of [1, -1]) {
+    const at = pos.length / 3;
+    for (let j = 0; j <= NY; j++)
+      for (let i = 0; i <= NX; i++) {
+        const x = X0 + ((X1 - X0) * i) / NX,
+          y = Y0 + ((Y1 - Y0) * j) / NY,
+          z = Z(x * s, y),
+          e = 0.012,
+          gx = (Z(Math.min(X1, x + e) * s, y) - Z(Math.max(X0, x - e) * s, y)) / (2 * e),
+          l = Math.hypot(gx, 0.15, 1),
+          r = Math.hypot(x - 0.47, y - 0.886),
+          rim = Math.min(i, NX - i, j, NY - j) === 0;
+        pos.push(x * s, y, z);
+        nor.push((-gx * s) / l, 0.15 / l, 1 / l);
+        // qora hoshiya, kulrang oyna, o'rtaga qarab yorishadigan reflektor
+        const k = Math.max(0, Math.min(1, (0.085 - r) / 0.06)),
+          c = rim ? 0.03 : 0.3 + 0.5 * k * k * (3 - 2 * k);
+        col.push(c, c * 1.01, c * 1.03, 1);
+      }
+    for (let j = 0; j < NY; j++)
+      for (let i = 0; i < NX; i++) {
+        const a = at + j * (NX + 1) + i,
+          q = [a, a + 1, a + NX + 2, a, a + NX + 2, a + NX + 1];
+        idx.push(...(s > 0 ? q : [q[0], q[2], q[1], q[3], q[5], q[4]]));
+      }
+  }
+  // sakrab ketgan nuqtalarni qo'shnilariga tenglash
+  const z = pos.filter((_, i) => i % 3 === 2);
+  z.forEach((v, i) => {
+    const N = [i - 1, i + 1, i - NX - 1, i + NX + 1].map((k) => z[k]).filter((k) => k !== undefined);
+    N.sort((a, b) => a - b);
+    const q = N[N.length >> 1];
+    if (Math.abs(v - q) > 0.02) pos[i * 3 + 2] = q;
+  });
+  append(m, pos, nor, col, idx);
+  m.extras = { ...m.extras, fara: 1 };
+  console.log(m.name, 'fara', idx.length / 3, 'uchburchak');
 }
 kocha.save();
