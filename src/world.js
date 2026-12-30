@@ -20,8 +20,10 @@ import {
 import { trunk, box, lampGeos, propGeos, Signals, fountain } from './street.js';
 import { Signs, tileSigns } from './signs.js';
 import { Landmarks } from './landmarks.js';
+import { Weather, GREY } from './weather.js';
 
-const TILE = 160;
+const TILE = 160,
+  TMP = new THREE.Color();
 
 export const TIMES = {
   day: {
@@ -80,6 +82,10 @@ const U = {
   dir: { value: new THREE.Vector3(0, 1, 0) },
   fogc: { value: new THREE.Color() },
   alt: { value: 0 },
+  wet: { value: 0 },
+  rain: { value: 0 },
+  cover: { value: 0 },
+  haze: { value: 0 },
 };
 
 // Dunyo koordinatasidagi normalni teksturadan burish
@@ -93,7 +99,15 @@ function groundMaterial(a) {
     stencilZPass: THREE.ReplaceStencilOp,
   });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uC: { value: a.gc }, uM: { value: a.gn }, uHor: U.hor, uTop: U.top });
+    Object.assign(s.uniforms, {
+      uC: { value: a.gc },
+      uM: { value: a.gn },
+      uHor: U.hor,
+      uTop: U.top,
+      uWet: U.wet,
+      uRain: U.rain,
+      uT: U.t,
+    });
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -104,7 +118,7 @@ function groundMaterial(a) {
       .replace(
         '#include <common>',
         `#include <common>
-      precision highp sampler2DArray; varying vec3 vW; varying float vL; uniform sampler2DArray uC, uM; uniform vec3 uHor, uTop; vec3 gN; float gRef;`,
+      precision highp sampler2DArray; varying vec3 vW; varying float vL; uniform sampler2DArray uC, uM; uniform vec3 uHor, uTop; uniform float uWet, uRain, uT; vec3 gN; float gRef, gWet = 0.;`,
       )
       .replace(
         '#include <color_fragment>',
@@ -114,12 +128,16 @@ function groundMaterial(a) {
         if (L < .5) a = mix(textureLod(uC, vec3(uv, 0.), 9.).rgb, a, .42) * (.9 + .1 * mac); else a *= .72 + .28 * mac;
         if (L > 1.5 && L < 2.5) { float gn = dot(texture(uC, vec3(vW.xz * .0063 + .4, 2.)).rgb, vec3(.33)) / .2 * .6 + dot(texture(uC, vec3(vW.zx * .047, 2.)).rgb, vec3(.33)) / .2 * .4; vec3 gr = texture(uC, vec3(vW.xz / 3., 3.)).rgb * vec3(1.12, 1.08, .92); a = mix(a, gr, .82 * smoothstep(.86, 1.12, gn)); }
         if (L > 5.5) { float w = texture(uC, vec3(vW.xz * .31, 0.)).r * 9. * (.5 + .5 * mac2); a = mix(a * 1.1, vColor.rgb * (.62 + .1 * mac), smoothstep(.55, .9, w)); } else a *= vColor.rgb;
-        diffuseColor.rgb = a; float far = clamp(1. - length(vW - cameraPosition) / 70., 0., 1.); gN = normalize(vec3(nn.x * far, 1.25, -nn.y * far)); gRef = L < .5 ? 1. : L > 5.5 ? .8 : .25;`,
+        diffuseColor.rgb = a; float far = clamp(1. - length(vW - cameraPosition) / 70., 0., 1.); gN = normalize(vec3(nn.x * far, 1.25, -nn.y * far)); gRef = L < .5 ? 1. : L > 5.5 ? .8 : .25;
+        if (uWet > .01) { float hard = L < 1.5 || L > 3.5 && L < 4.5 || L > 5.5 ? 1. : .25, pn = dot(texture(uC, vec3(vW.xz * .021 + .7, 2.)).rgb, vec3(.33)) / .2, pud = smoothstep(.98, 1.2, pn) * hard;
+          gWet = uWet * hard * mix(.5, 1., pud); diffuseColor.rgb *= 1. - .48 * uWet * mix(.7, 1., hard); vec3 flat3 = vec3(0., 1., 0.);
+          float nd = length(vW - cameraPosition); if (uRain > .01 && nd < 22.) { vec2 rc = vW.xz * 2.6, ri = floor(rc), rf = fract(rc) - .5; float rh = fract(sin(dot(ri, vec2(12.98, 78.2))) * 43758.5), rp = fract(uT * 1.5 + rh * 9.), rd = length(rf) - rp * .42; flat3.xz += rf * smoothstep(.07, 0., abs(rd)) * (1. - rp) * 2.2 * uRain * (1. - nd / 22.); }
+          gN = normalize(mix(gN, flat3, uWet * mix(.55, .97, pud) * hard)); }`,
       )
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);')
       .replace(
         '#include <opaque_fragment>',
-        'vec3 vd = normalize(cameraPosition - vW); float fr = pow(1. - clamp(dot(vd, gN), 0., 1.), 5.); outgoingLight += uHor * fr * .16 * gRef;\n#include <opaque_fragment>',
+        'vec3 vd = normalize(cameraPosition - vW); float fr = pow(1. - clamp(dot(vd, gN), 0., 1.), 5.); outgoingLight += uHor * fr * .16 * gRef; if (gWet > 0.) { vec3 rr = reflect(-vd, gN); vec3 rs = mix(uHor, uTop, sqrt(max(rr.y, 0.))); outgoingLight = mix(outgoingLight, rs * .8, gWet * (.04 + .82 * pow(1. - clamp(dot(vd, gN), 0., 1.), 3.6))); }\n#include <opaque_fragment>',
       );
   };
   return m;
@@ -667,6 +685,8 @@ function sky(noise) {
     mount: { value: new THREE.Color() },
     fogc: U.fogc,
     alt: U.alt,
+    cover: U.cover,
+    haze: U.haze,
     cloud: { value: new THREE.Color() },
     sun: { value: new THREE.Vector3() },
     n: { value: noise },
@@ -682,20 +702,20 @@ function sky(noise) {
     fog: false,
     vertexShader:
       'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 d; uniform vec3 top, hor, mount, sun, sunC, gnd, cloud; uniform float night, t, alt; uniform vec3 fogc; uniform sampler2D n;
+    fragmentShader: `varying vec3 d; uniform vec3 top, hor, mount, sun, sunC, gnd, cloud; uniform float night, t, alt, cover, haze; uniform vec3 fogc; uniform sampler2D n;
       float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float N(vec2 p){ return (texture2D(n, p).r - .59) * 2.6; }
       void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(hor, top, pow(y, .5));
         float s = max(dot(v, normalize(sun)), 0.); vec3 gl = sunC * (pow(s, 1400.) * 14. + pow(s, 60.) * .30 + pow(s, 8.) * .16) * (1. - night * .9);
-        vec2 p = v.xz / (y + .22) * .050 + t * .0004; float f = N(p) * .56 + N(p * 2.7 + .3) * .27 + N(p * 6.9) * .13 + N(p * 17.) * .06, dn = smoothstep(.52, .86, f) * smoothstep(.015, .2, y);
-        float f2 = N(p + normalize(sun).xz * .035) * .56 + N((p + normalize(sun).xz * .03) * 2.7 + .3) * .27; vec3 cc = cloud * mix(.62, 1.08, clamp(.5 + (f - f2 - .12) * 2.2, 0., 1.)); c = mix(c + gl * (1. - dn * .7), mix(cc, hor, .25 * (1. - y)) + gl * .25, dn * .86);
+        vec2 p = v.xz / (y + .22) * .050 + t * .0004; float f = N(p) * .56 + N(p * 2.7 + .3) * .27 + N(p * 6.9) * .13 + N(p * 17.) * .06, dn = mix(smoothstep(.52 - .4 * cover, .86 - .3 * cover, f) * smoothstep(.015, .2, y), 1., cover * cover);
+        float f2 = N(p + normalize(sun).xz * .035) * .56 + N((p + normalize(sun).xz * .03) * 2.7 + .3) * .27; vec3 cc = cloud * mix(.62, 1.08, clamp(.5 + (f - f2 - .12) * 2.2, 0., 1.)); gl *= 1. - cover * .92; c = mix(c + gl * (1. - dn * .7), mix(cc, hor, mix(.25, .6, cover) * (1. - y)) + gl * .25, dn * mix(.86, 1., cover));
         float a = atan(v.x, v.z), m1 = .034 + .014 * sin(a * 7.) + .010 * sin(a * 17. + 1.) + .006 * sin(a * 41.) + .003 * sin(a * 97.) + .0015 * sin(a * 213.); m1 *= .5 + .5 * smoothstep(-.5, .8, v.z);
         float sn = smoothstep(m1 * .5, m1 * .95, v.y + .005 * sin(a * 130.) + .003 * sin(a * 310.)); vec3 mc = mix(mount, mix(mount, vec3(1.), .6 * (1. - night * .85)), sn); c = mix(c, mix(mc, hor, .5), smoothstep(.0015, -.0015, v.y - m1));
         vec2 g0 = vec2(a * cos(asin(v.y)), asin(v.y)) * 110., g = floor(g0), sf = g0 - g - .5 + (vec2(h1(g + 5.), h1(g + 9.)) - .5) * .6; c += (1. - dn) * night * step(.955, h1(g)) * smoothstep(.10, .02, length(sf)) * 1.3 * smoothstep(.12, .4, v.y) * h1(g + 3.) * smoothstep(.5, 1., night);
         c = mix(c, gnd, smoothstep(-.03, -.16, v.y)); gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogc, mix(.3, 1., alt) * exp(-abs(v.y) * mix(24., 11., alt)));
+       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogc, max(mix(.3, 1., alt) * exp(-abs(v.y) * mix(24., 11., alt)), haze * (1. - .35 * smoothstep(.1, .9, v.y))));
 }`,
   });
   const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), m);
@@ -730,6 +750,7 @@ export class World {
     scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight();
     scene.add(this.hemi);
+    this.havo = new Weather(scene);
     this.gmat = groundMaterial(A);
     this.fmat = facadeMaterial(A.fac);
     this.sg = new Signs(d, rp);
@@ -907,31 +928,32 @@ export class World {
       depthWrite: false,
       map: glowTex(),
     });
-    const lk = (D, o) => [0, D[o + 2], 1];
-    const gg = new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2).translate(0, 0.04, 2.4),
-      bulb = new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2).translate(0, 7.8, 2.1),
-      bulb2 = new THREE.PlaneGeometry(1.5, 1.5).translate(0, 7.85, 2.1);
+    // har chiroq turining nuri o'z lampasida: [yon tomonga, balandlik, kattaligi]
+    const glowGeo = (z, y, r, both) => {
+      const L = [new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2).translate(0, 0.04, z)];
+      for (const q of both ? [z || 2.5, -(z || 2.5)] : [z])
+        L.push(
+          new THREE.PlaneGeometry(r, r).translate(0, y, q),
+          new THREE.PlaneGeometry(r, r).rotateY(Math.PI).translate(0, y, q),
+          new THREE.PlaneGeometry(r, r).rotateY(Math.PI / 2).translate(0, y, q),
+          new THREE.PlaneGeometry(r, r).rotateY(-Math.PI / 2).translate(0, y, q),
+        );
+      return mergeGeometries(L);
+    };
     this.glow = new Scatter(
       sc,
       d.lamps,
       3,
-      [
-        [
-          [
-            [
-              mergeGeometries([gg, bulb, bulb2, bulb2.clone().rotateY(Math.PI).translate(0, 0, 4.2)]),
-              this.glowMat,
-            ],
-          ],
-        ],
-      ],
+      [glowGeo(2.1, 7.85, 1.5), glowGeo(0, 7.85, 3.2), glowGeo(0, 7.3, 2.8), glowGeo(0, 8.82, 1.5, true)].map(
+        (g) => [[[g, this.glowMat]]],
+      ),
       [600],
       [],
-      lk,
+      (D, o) => [LK[o / 3] || 0, D[o + 2], 1],
     );
     this.glow.wide = 14;
-    this.gm = this.glow.m[0][0][0];
-    this.gm.renderOrder = 5;
+    this.gm = this.glow.m.map((k) => k[0][0]);
+    for (const m of this.gm) m.renderOrder = 5;
     {
       const D = [];
       const add = (a, st, k) => {
@@ -1164,25 +1186,54 @@ export class World {
     const t = (this.t = TIMES[k]),
       u = this.sky.userData.u;
     this.time = k;
-    u.top.value.set(t.top);
-    u.hor.value.set(t.hor);
-    u.mount.value.set(t.mount);
     u.sun.value.set(...t.sun);
-    U.sunC.value.set(t.sunC).multiplyScalar(t.night > 0.9 ? 0.15 : 1);
-    u.cloud.value.set(t.cloud);
     U.gnd.value.set(t.gnd);
     U.night.value = t.night;
     this.sun.color.set(t.sunC);
-    this.sun.intensity = t.sunI;
-    this.hemi.color.set(t.hemi[0]);
     this.hemi.groundColor.set(t.hemi[1]);
-    this.hemi.intensity = t.hemi[2];
-    this.scene.fog.color.set(t.fog);
     this.dir = new THREE.Vector3(...t.sun).normalize();
     if (this.glowMat) this.glowMat.opacity = t.night > 0.9 ? 0.8 : t.night > 0 ? 0.16 : 0;
     U.dir.value.copy(this.dir);
-    U.fogc.value.copy(this.scene.fog.color).convertLinearToSRGB();
+    this.tint();
     this.sg.night(t.night);
+  }
+  // ob-havo: WEATHER kaliti yoki 'auto'
+  setWeather(k, now) {
+    this.havo.set(k, now);
+    this.tint();
+    if (now) this.onSky?.();
+  }
+  get weather() {
+    return this.havo.name;
+  }
+  get wet() {
+    return this.havo.now.wet;
+  }
+  get rain() {
+    return this.havo.now.rain;
+  }
+  // kun vaqti ranglariga ob-havoni qo'shadi
+  tint() {
+    const { cover, sun, hemi, haze, wet, rain } = this.havo.now,
+      t = this.t,
+      u = this.sky.userData.u,
+      g = GREY[this.time],
+      mix = (c, to, k) => c.lerp(TMP.set(to), k);
+    mix(u.top.value.set(t.top), g, cover * 0.85).multiplyScalar(1 - cover * 0.18);
+    mix(u.hor.value.set(t.hor), g, cover * 0.9);
+    mix(u.mount.value.set(t.mount), g, Math.min(1, cover * 0.6 + haze));
+    mix(u.cloud.value.set(t.cloud), g, cover * 0.95);
+    mix(this.scene.fog.color.set(t.fog), g, cover * 0.9);
+    U.fogc.value.copy(this.scene.fog.color).convertLinearToSRGB();
+    U.sunC.value.set(t.sunC).multiplyScalar((t.night > 0.9 ? 0.15 : 1) * sun);
+    this.sun.intensity = t.sunI * sun;
+    mix(this.hemi.color.set(t.hemi[0]), g, cover * 0.5);
+    this.hemi.intensity = t.hemi[2] * hemi;
+    this.havo.u.c.value.set(t.fog).lerp(TMP.set(0xffffff), 0.4);
+    U.cover.value = cover;
+    U.haze.value = haze;
+    U.wet.value = wet;
+    U.rain.value = rain;
   }
   setFar(f, low) {
     this.low = low;
@@ -1199,8 +1250,17 @@ export class World {
     {
       const a = (U.alt.value = Math.max(0, Math.min(1, (cam.y - 18) / 90))),
         F = (this.F = this.lm.far = this.far * (1 + a * (this.low ? 0.5 : 0.9)));
-      this.scene.fog.near = F * (0.25 + a * 0.15);
-      this.scene.fog.far = F * 0.97;
+      // osmon o'zgarsa mashina kuzovidagi aksni ham yangilash kerak: onSky (main.js), har 3 soniyada va oxirida
+      const ch = this.havo.step(t, this.inside);
+      if (ch) this.tint();
+      if (ch ? t - (this.envT || 0) > 3 : this.envCh) {
+        this.envT = t;
+        this.onSky?.();
+      }
+      this.envCh = ch;
+      const { fog, haze } = this.havo.now;
+      this.scene.fog.near = F * (0.25 + a * 0.15) * fog * (1 - haze * 0.95);
+      this.scene.fog.far = F * 0.97 * fog;
     }
     this.stream(cam, 4);
     this.lm.update(cam.x, cam.z, cam.y);
@@ -1213,10 +1273,10 @@ export class World {
     this.props.update(view, Math.min(190, this.far * 0.32));
     this.people.update(view, Math.min(110, this.far * 0.2));
     this.signals.update(t);
-    this.gm.visible = false;
+    for (const m of this.gm) m.visible = false;
     if (this.glowMat.opacity > 0) {
       this.glow.update(view, this.far * 0.7);
-      this.gm.visible = this.gm.count > 0;
+      for (const m of this.gm) m.visible = m.count > 0;
     }
     const s = 124 / this.sun.shadow.mapSize.x,
       X = Math.round(x / s / 8) * s * 8,

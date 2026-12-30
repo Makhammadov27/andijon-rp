@@ -3,6 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed/wght.css';
 import './style.css';
 import * as THREE from 'three';
 import { World, TIMES } from './world.js';
+import { WEATHER } from './weather.js'; // qism-shahar
 import { CityMap } from './map.js';
 import { Vehicle } from './physics.js';
 import { Car, COLORS } from './car.js';
@@ -146,8 +147,13 @@ async function boot() {
     world.setTime(k);
     car.lights(TIMES[k].night);
     renderer.toneMappingExposure = TIMES[k].expo;
+    setEnv();
+  };
+  // qism-shahar: osmon aksi (vaqt yoki ob-havo o'zgarganda)
+  const setEnv = () => {
+    const k = time,
+      o = env;
     envS.add(world.sky);
-    const o = env;
     envS.userData.m.color.set(k === 'night' ? 0x0d1018 : k === 'dusk' ? 0x33292a : 0x4a463f);
     env = pm.fromScene(envS, 0.012, 0.1, 20);
     scene.add(world.sky);
@@ -155,6 +161,8 @@ async function boot() {
     scene.environmentIntensity = k === 'night' ? 0.8 : 0.9;
     o?.dispose();
   };
+  world.onSky = setEnv;
+  world.havo.set(store.get('havo', 'auto'), true); // qism-shahar
   let carBusy = '';
   const setCar = async (id) => {
     if (!CARS[id] || id === carBusy || (id === carId && !carBusy)) return;
@@ -749,6 +757,16 @@ async function boot() {
         colorI = n;
         store.set('color', n);
         car.paint.color.set(COLORS[n][1]);
+      },
+    );
+    // qism-shahar
+    opt(
+      $('#havo'),
+      Object.entries(WEATHER).map(([k, w]) => [k, w.label]),
+      store.get('havo', 'auto'),
+      (k) => {
+        store.set('havo', k);
+        world.setWeather(k, true);
       },
     );
     opt(
