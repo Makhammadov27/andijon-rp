@@ -1,6 +1,8 @@
 // Biznes oynasidagi amallar. Har biri: { n: nomi, p: narx yozuvi, no: nega bo'lmasligi, run }
-import { SHOP, ITEMS, CAR, BIZ, BAG_MAX, CARGO_FROM, SHIRTS, som, short } from './config.js';
+import { SHOP, ITEMS, CAR, BIZ, BAG_MAX, CARGO_FROM, TUNE, CARE, som, short } from './config.js';
 import { oshxona } from './oshxona.js';
+import { services } from './xizmat.js';
+import { homeActions } from './home.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -53,6 +55,7 @@ export function actions(b, g) {
     add(it.n, som(it.p), poor(it.p), () => {
       s.pay(it.p);
       s.apply(it);
+      if (it.food) s.count('eat');
       say(it.food ? 'Yoqimli ishtaha' : 'Maza qiling', 1200);
     });
   for (const k of shop.bag || []) {
@@ -90,7 +93,12 @@ export function actions(b, g) {
       () => s.repair() && say('Mashina ta’mirlandi', 1400),
     );
   }
-  if (shop.sleep)
+  if (shop.repair && !s.cars[s.car].free) {
+    const t = TUNE[s.cars[s.car].tune || 0],
+      c = s.tuneCost();
+    if (t) add(`${t.n}\n${t.d}`, som(c), car() || poor(c), () => s.tune() && say(`${t.n} o‘rnatildi`, 1600));
+  }
+  if (shop.sleep && s.home.id !== b.id)
     add('Ertalabgacha uxlash', som(shop.sleep), poor(shop.sleep), () => {
       if (!s.sleep(shop.sleep)) return;
       g.syncTime();
@@ -102,13 +110,7 @@ export function actions(b, g) {
       s.hp = 100;
       say('Sog‘ayib ketdingiz', 1500);
     });
-  if (shop.shirt)
-    add('Yangi ko‘ylak', som(shop.shirt), poor(shop.shirt), () => {
-      s.pay(shop.shirt);
-      s.shirt = (s.shirt + 1) % SHIRTS.length;
-      g.dress();
-      say('Yarashdi', 1200);
-    });
+  if (shop.wear) add('Kiyimlar', 'ko‘ylak, shim, do‘ppi, kurtka', '', () => g.wardrobe(b, false));
   if (shop.study)
     add('Dars olish', som(shop.study), s.energy < 30 ? 'Juda charchagansiz' : poor(shop.study), () => {
       s.pay(shop.study);
@@ -131,6 +133,18 @@ export function actions(b, g) {
       say('Naqd pul olindi', 1300);
     });
   }
+
+  if (shop.cars) {
+    const c = s.careCost();
+    add(
+      `Sug‘urta, ${CARE.days} kun\nta’mir va zarar arzon tushadi`,
+      c ? som(c) : '',
+      !c ? 'faqat sotib olingan mashinaga' : s.care ? 'sug‘urta bor' : poor(c),
+      () => s.insure() && say('Mashina sug‘urtalandi', 1600),
+    );
+  }
+  homeActions(b, g, add);
+  services(b, g, add);
 
   if (oshxona(b))
     add('Kuryerlik buyurtmasi', 'ish', jobs.cur ? 'Sizda buyurtma bor' : jobs.blocked(), () =>

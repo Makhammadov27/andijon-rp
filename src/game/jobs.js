@@ -1,9 +1,10 @@
 // Ishlar: taksi, kuryer va yuk tashish. Faqat mantiq, ekranga chiqarish index.js va ui.js'da.
-import { JOB, GARAGE, CARGO_FROM, CARGO_TO, LAW } from './config.js';
+import { JOB, GARAGE, GEAR, ITEMS, CARGO_FROM, CARGO_TO, LAW } from './config.js';
 import { oshxona, taom } from './oshxona.js';
+import { isStation } from './xizmat.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const KIND = { taxi: 'Yandex taksi', courier: 'Kuryer', cargo: 'Yuk tashish' };
+export const KIND = { taxi: 'Yandex taksi', courier: 'Kuryer', cargo: 'Yuk tashish', post: 'Pochta' };
 
 export class Jobs {
   constructor({ businesses, nav, state, rng = Math.random }) {
@@ -62,10 +63,36 @@ export class Jobs {
       target: { x: a.x, z: a.z, r: 11, n: a.b.name },
       left: time,
       total: time,
-      pay: this.price('taxi', b.len) * (0.6 + this.state.stars * 0.08),
+      pay: Math.round((this.price('taxi', b.len) * (0.6 + this.state.stars * 0.08)) / 1000) * 1000,
+    });
+  }
+  // vokzal: poyezd yoki avtobusdan tushgan yo'lovchi, uzoqroq va qimmatroq
+  station(src) {
+    const o = this.ends(src),
+      a = o && { b: src, ...o, len: 0 },
+      b = a && (this.pick(a, 900, 2600, { not: [src] }) || this.pick(a, 400, 2600, { not: [src] }));
+    if (!b) return null;
+    this.shift(true);
+    return this.set({
+      kind: 'taxi',
+      station: true,
+      stage: 'pickup',
+      from: a,
+      to: b,
+      target: { x: a.x, z: a.z, r: 14, n: src.name },
+      left: 240,
+      total: 240,
+      pay: Math.round((this.price('taxi', b.len) * JOB.station) / 1000) * 1000,
     });
   }
   courier(src) {
+    return this.foot('courier', src, 90, 650, 3.6);
+  }
+  post(src) {
+    return this.foot('post', src, 300, 1500, 5.5);
+  }
+  // eshikma-eshik yetkazish: mashinada borsa ham bo'ladi, eshikka piyoda kiriladi
+  foot(kind, src, min, max, speed) {
     const o = this.door(src),
       n = 1 + Math.min(2, Math.floor(this.rng() * 3)),
       drops = [];
@@ -73,15 +100,15 @@ export class Jobs {
       time = 0,
       pay = 0;
     for (let i = 0; i < n; i++) {
-      const p = this.pick(at, 90, 650, {
+      const p = this.pick(at, min, max, {
         list: this.all,
         spot: (b) => this.door(b),
         walk: true,
         not: [src, ...drops.map((q) => q.b)],
       });
       if (!p) break;
-      const t = 50 + p.len / 3.6;
-      drops.push({ ...p, pay: this.price('courier', p.len), t });
+      const t = 50 + p.len / speed;
+      drops.push({ ...p, pay: this.price(kind, p.len), t });
       time += t;
       pay += drops.at(-1).pay;
       at = p;
@@ -89,10 +116,11 @@ export class Jobs {
     if (!drops.length) return null;
     const d = drops[0];
     return this.set({
-      kind: 'courier',
+      kind,
+      foot: true,
       stage: 'deliver',
       src,
-      food: taom(src, this.rng),
+      food: kind === 'courier' ? taom(src, this.rng) : `${drops.length} ta posilka`,
       drops,
       i: 0,
       target: { x: d.x, z: d.z, r: 3, n: d.b.name },
@@ -120,13 +148,20 @@ export class Jobs {
     });
   }
   price(k, len) {
-    return (
-      Math.round(((JOB[k].base + JOB[k].perM * len) * this.state.bonus * this.state.perk(k)) / 1000) * 1000
-    );
+    const s = this.state,
+      car = k === 'taxi' || k === 'cargo' ? s.perk(k) : 1, // piyoda ishga mashina ta'sir qilmaydi
+      tel = k === 'taxi' && s.gear.tel ? GEAR.tel.pay : 1;
+    return Math.round(((JOB[k].base + JOB[k].perM * len) * s.bonus * car * tel) / 1000) * 1000;
   }
   sources(kind) {
     return this.all.filter((b) =>
-      kind === 'courier' ? oshxona(b) : CARGO_FROM.includes(b.type) && b.access.ok,
+      kind === 'courier'
+        ? oshxona(b)
+        : kind === 'post'
+          ? b.type === 'pochta'
+          : kind === 'station'
+            ? isStation(b) && b.access.ok
+            : CARGO_FROM.includes(b.type) && b.access.ok,
     );
   }
   shift(on) {
@@ -168,7 +203,7 @@ export class Jobs {
     }
     c.left -= dt;
     if (c.left < (c.stage === 'pickup' ? 0 : -c.total)) return [{ t: 'late', c: this.cancel() }];
-    const car = c.kind !== 'courier';
+    const car = !c.foot;
     if (s.act !== (car ? 'drive' : 'walk')) return ev;
     if (dist(s, c.target) > c.target.r || (car && Math.abs(s.speed) > 0.6)) return ev;
     if (c.stage === 'pickup') {
@@ -182,7 +217,7 @@ export class Jobs {
       });
       return [{ t: 'board', c }];
     }
-    if (c.kind === 'courier') {
+    if (c.foot) {
       const d = c.drops[c.i];
       if (++c.i < c.drops.length) {
         const n = c.drops[c.i];
@@ -197,16 +232,20 @@ export class Jobs {
   done(c) {
     const time = Math.max(0, Math.min(1, c.left / c.total + 0.7)),
       dirt = c.kind === 'taxi' ? this.state.dirt / 100 : 0,
-      q = Math.max(0, time * (c.kind === 'courier' ? 1 : 0.4 + (0.6 * c.comfort) / 100) - dirt * 0.25),
+      q = Math.max(0, time * (c.foot ? 1 : 0.4 + (0.6 * c.comfort) / 100) - dirt * 0.25),
       stars = Math.max(1, Math.min(5, Math.round(1 + q * 4))),
       base = c.pay - c.paid,
-      tip = Math.round((stars >= 4 ? c.pay * JOB.tip * (q - 0.5) * 2 : 0) / 1000) * 1000,
+      gul = c.kind === 'taxi' && stars >= 3 && this.state.bag.gul ? ITEMS.gul.gift : 0, // guldasta sovg'a qilindi
+      tip =
+        Math.round((stars >= 4 ? c.pay * JOB.tip * (q - 0.5) * 2 * this.state.tipK : 0) / 1000) * 1000 + gul,
       // yuk shikastlansa haqi kamayadi
       cut = c.kind === 'cargo' ? Math.round((base * (1 - c.comfort / 100) * 0.6) / 1000) * 1000 : 0,
       pay = Math.round((base + Math.max(0, tip) - cut) / 1000) * 1000,
-      up = this.state.finish(pay, JOB[c.kind].xp, stars);
+      up = this.state.finish(pay, JOB[c.kind].xp, stars, c.kind);
+    if (c.station) this.state.count('station');
+    if (gul && !--this.state.bag.gul) delete this.state.bag.gul;
     this.cur = null;
-    this.next = 4;
-    return { t: 'done', c, pay, tip: Math.max(0, tip), cut, stars, up };
+    this.next = this.state.gear.tel ? 1.5 : 4;
+    return { t: 'done', c, gul, pay, tip: Math.max(0, tip), cut, stars, up };
   }
 }

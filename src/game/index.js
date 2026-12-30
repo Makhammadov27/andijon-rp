@@ -1,7 +1,7 @@
 // O'yin mantig'ini shahar bilan bog'laydi. main.js faqat shu faylni chaqiradi.
 import * as THREE from 'three';
 import './game.css';
-import { ME, LAW, FIRST_CAR, SHIRTS, som, short } from './config.js';
+import { ME, LAW, FIRST_CAR, SHIRTS, WEAR, som, short } from './config.js';
 import { GameState } from './state.js';
 import { Nav, along } from './nav.js';
 import { Jobs } from './jobs.js';
@@ -9,6 +9,8 @@ import { Law } from './law.js';
 import { GameUi, PAGES, el, list } from './ui.js';
 import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
+import { check } from './quests.js';
+import { dresser } from './kiyim.js';
 
 const KEY = 'ad-oyin';
 const PHASE = { day: 9 * 60, dusk: 18 * 60, night: 21 * 60 };
@@ -51,7 +53,10 @@ export function createGame(h) {
     uiT = 0,
     navT = 0,
     route = null,
-    shopAt = null;
+    shopAt = null,
+    wardAt = null,
+    questT = 2,
+    radarT = 0;
 
   // egalik: haqiqat manbai — o'yin saqlovi
   for (const b of api.businesses) {
@@ -255,7 +260,21 @@ export function createGame(h) {
     owner(b, who = ME) {
       api.setOwner(b.id, who);
     },
-    dress: () => shirtOf(man, SHIRTS[state.shirt] ?? SHIRTS[0]),
+    dress: () => paint(state),
+    // kiyim: do'konda sotib olinadi, uyda bori almashtiriladi
+    get ward() {
+      return wardAt;
+    },
+    wardrobe(b, home) {
+      wardAt = { b, home, t: null };
+      shopAt = b;
+      g.open('wear');
+    },
+    putOn(t, i) {
+      if (!state.putOn(t, i)) return;
+      g.dress();
+      say(`${WEAR[t].n}: ${WEAR[t].c[i][0]}`, 1300);
+    },
     syncTime() {
       timeBy = true;
       if (phaseOf(state.clock) !== world.time) h.setTime(phaseOf(state.clock));
@@ -283,7 +302,7 @@ export function createGame(h) {
     },
     // yo'lovchi yoki yuk bor paytda mashina almashtirilmaydi
     carLock: () =>
-      jobs.cur && jobs.cur.kind !== 'courier'
+      jobs.cur && !jobs.cur.foot
         ? 'avval buyurtmani tugating'
         : h.getAct() === 'drive' && Math.abs(v.fwd) > 1
           ? 'avval to‘xtang'
@@ -292,6 +311,10 @@ export function createGame(h) {
     salon(b) {
       shopAt = b;
       g.open('salon');
+    },
+    store(b) {
+      shopAt = b;
+      g.open('store');
     },
     begin(c) {
       if (!c) return say('Hozircha buyurtma yo‘q. Birozdan keyin urinib ko‘ring', 2000);
@@ -302,11 +325,12 @@ export function createGame(h) {
       biz = null;
       tone(520, 780);
       say(
-        c.kind === 'courier'
+        c.foot
           ? `${c.src.name}: ${c.food}. ${c.drops.length} ta manzil`
           : 'Yuk ortildi. Ehtiyot bo‘lib haydang',
-        c.kind === 'courier' ? 4200 : 2200,
+        c.foot ? 4200 : 2200,
       );
+      if (c.kind === 'taxi') EV.order();
     },
     taxi() {
       if (jobs.on) {
@@ -336,6 +360,7 @@ export function createGame(h) {
     },
   };
   let wp = null;
+  const paint = dresser(man);
 
   addEventListener(
     'keydown',
@@ -390,7 +415,7 @@ export function createGame(h) {
       tone(660, 880, 1100);
       say(
         `+${som(e.pay)}   ${'★'.repeat(e.stars)}` +
-          (e.tip ? `\nchoychaqa ${som(e.tip)}` : '') +
+          (e.tip ? `\nchoychaqa ${som(e.tip)}${e.gul ? ', guldasta yoqdi' : ''}` : '') +
           (e.cut ? `\nyuk shikasti −${som(e.cut)}` : '') +
           (e.up ? `\n${state.level}-darajaga chiqdingiz` : ''),
         3600,
@@ -410,6 +435,17 @@ export function createGame(h) {
       say('Ko‘chib o‘tdingiz, buyurtma bekor bo‘ldi', 2800);
     },
     blocked: (e) => say(e.why, 3000),
+    evict: () => say('Ijara to‘lanmadi, uydan chiqdingiz. Narsalaringiz saqlanadi', 4200),
+    quest: (e) => {
+      tone(523, 659, 784, 1046);
+      say(`Topshiriq bajarildi: ${e.q.n}\n+${som(e.n)}` + (e.next ? `\nKeyingisi: ${e.next.n}` : ''), 4500);
+      save();
+    },
+    daily: (e) => {
+      tone(523, 659, 784);
+      say(`Kunlik topshiriq: ${e.q.n}\n+${som(e.n)}` + (e.all ? '\nBugungi uchalasi tugadi' : ''), 3800);
+      save();
+    },
     red: (e) => fine('Qizil chiroqdan o‘tdingiz', e.n),
     radar: (e) => fine(`Radar: ${e.kmh} km/soat, ruxsat ${LAW.speed}`, e.n),
     dead: () => {
@@ -439,6 +475,7 @@ export function createGame(h) {
   const emit = (L) => {
     for (const e of L) {
       EV[e.t]?.(e);
+      if (e.t === 'done' || e.t === 'drop') questT = 3.8; // avval haq haqidagi xabar o'qilsin
       api.emit('game', e);
     }
   };
@@ -507,7 +544,7 @@ export function createGame(h) {
       if (!k && (car.rev || car.fwd < 0.5)) car.in.brake = 0;
     },
     // menyuda hamma mashina bepul tanlanadi, faqat yo'lovchi yoki yuk bor paytda almashmaydi
-    carBusy: () => !!jobs.cur && jobs.cur.kind !== 'courier',
+    carBusy: () => !!jobs.cur && !jobs.cur.foot,
     fine, // qism-harakat: piyoda urilganda
     // qism-harakat: patrul to'xtatdi
     seize() {
@@ -543,11 +580,30 @@ export function createGame(h) {
       if (busy) return;
       emit(jobs.step(dt, { act, x: p.x, z: p.z, speed: v.fwd }));
       guestStep(dt, t);
+      // boshqa xabar o'qib bo'linguncha kutadi
+      if ((questT -= dt) < 0) {
+        const e = check(state);
+        questT = e ? 5 : 1;
+        if (e) emit([e]);
+      }
+      radarT -= dt;
+      if (
+        act === 'drive' &&
+        state.gear.nav &&
+        radarT < 0 &&
+        v.fwd * 3.6 > LAW.speed &&
+        v.y < 2 &&
+        law.near(v, 130)
+      ) {
+        radarT = 12;
+        tone(740, 740);
+        say(`Oldinda radar, ${LAW.speed} km/soat`, 1800);
+      }
       if ((uiT += dt) > 0.12) {
         info = guide(uiT, p, act);
         ui.update(state, jobs, act, info);
         uiT = 0;
-        if (page === 'salon' && phone()) {
+        if ((page === 'salon' || page === 'wear' || page === 'store') && phone() && shopAt) {
           const [x, z] = shopAt.interaction.p;
           if (act !== 'walk' || Math.hypot(man.x - x, man.z - z) > 6) g.close();
         }

@@ -1,5 +1,7 @@
 // O'yin interfeysi: pul va ehtiyojlar, buyurtma kartasi, telefon, amallar ro'yxati
-import { ITEMS, GARAGE, BAG_MAX, LAW, som, short } from './config.js';
+import { ITEMS, GARAGE, BAG_MAX, LAW, WEAR, TUNE, GEMS, DAY, som, short } from './config.js';
+import { QUESTS, quest, daily, DAILY_ALL } from './quests.js';
+import { storePage } from './home.js';
 import { KIND } from './jobs.js';
 import { CARS } from '../cars.js';
 
@@ -70,6 +72,7 @@ export class GameUi {
     this.phone.hidden = true;
     this.fade = el('div');
     this.fade.id = 'fade';
+    this.panel = document.querySelector('#panel');
     hud.append(this.stat, this.carBox, this.job, this.phone);
     document.body.append(this.fade);
   }
@@ -94,8 +97,17 @@ export class GameUi {
     set('cond', s.cond);
 
     const c = jobs.cur;
-    this.job.hidden = !c && !jobs.on && !nav;
+    // oyna ochiq bo'lsa topshiriq kartasi xalaqit bermaydi
+    const Q = !c && !jobs.on && !nav && this.phone.hidden && this.panel.hidden && quest(s);
+    this.job.hidden = !c && !jobs.on && !nav && !Q;
     if (this.job.hidden) return;
+    if (Q) {
+      put(this.jt, 'Topshiriq');
+      put(this.jn, Q.n);
+      put(this.ji, Q.d + progress(Q.at(s), Q.money));
+      this.job.classList.remove('late');
+      return;
+    }
     const d = nav
       ? nav.left >= 1000
         ? (nav.left / 1000).toFixed(1) + ' km'
@@ -110,20 +122,19 @@ export class GameUi {
     }
     const L = Math.abs(Math.ceil(c.left)),
       t = `${Math.floor(L / 60)}:${String(L % 60).padStart(2, '0')}`,
-      what =
-        c.kind === 'courier'
-          ? `Yetkazing (${c.i + 1}/${c.drops.length}), piyoda kiring`
-          : c.stage === 'pickup'
-            ? 'Yo‘lovchini oling'
-            : c.kind === 'taxi'
-              ? 'Yo‘lovchini olib boring'
-              : 'Yukni olib boring';
+      what = c.foot
+        ? `Yetkazing (${c.i + 1}/${c.drops.length}), piyoda kiring`
+        : c.stage === 'pickup'
+          ? 'Yo‘lovchini oling'
+          : c.kind === 'taxi'
+            ? 'Yo‘lovchini olib boring'
+            : 'Yukni olib boring';
     put(this.jt, `${KIND[c.kind]}   ${som(c.pay)}`);
     put(this.jn, `${what}: ${c.target.n}`);
     put(
       this.ji,
       `${d}   ${c.left < 0 ? 'kechikdingiz ' : ''}${t}` +
-        (c.kind !== 'courier' && c.stage !== 'pickup' ? `   ehtiyotkorlik ${Math.round(c.comfort)}%` : ''),
+        (!c.foot && c.stage !== 'pickup' ? `   ehtiyotkorlik ${Math.round(c.comfort)}%` : ''),
     );
     this.job.classList.toggle('late', c.left < 0);
   }
@@ -160,11 +171,77 @@ const NEAR = [
   ['Avtomoyka', ['avtomoyka']],
   ['Bank', ['bank']],
   ['Shifoxona', ['shifoxona']],
-  ['Mehmonxona', ['mehmonxona']],
+  ['Uy va mehmonxona', ['turar-joy', 'mehmonxona']],
+  ['Kiyim', ['kiyim']],
 ];
 const perks = (id) =>
   `${GARAGE[id].taxi ? 'taksi ×' + String(GARAGE[id].taxi).replace('.', ',') : 'taksi yo‘q'}, yuk ×${String(GARAGE[id].cargo).replace('.', ',')}`;
+const progress = ([a, need], money) =>
+  need > 1 ? `   ${money ? short(a) : Math.floor(a)} / ${money ? short(need) : need}` : '';
 export const PAGES = {
+  // ---------- topshiriqlar ----------
+  quest(g) {
+    const s = g.state,
+      q = quest(s),
+      D = s.daily.L.length ? daily(s) : [],
+      left = Math.ceil((DAY - (s.play % DAY)) / 60);
+    return {
+      title: 'Topshiriqlar',
+      rows: [
+        ['Bajarilgan', `${Math.min(s.quest, QUESTS.length)} / ${QUESTS.length}`],
+        ...(q
+          ? [[`${q.n}. ${q.d}`, (progress(q.at(s), q.money).trim() || '') + ` ${short(q.pay)}`]]
+          : [['Hamma asosiy topshiriq tugadi', '']]),
+        [`Bugungi topshiriqlar, uchalasiga yana ${short(DAILY_ALL)}`, `${left} daq.`],
+        ...D.map((d) => [
+          d.n,
+          d.done ? 'bajarildi' : `${progress([d.cur, d.need], d.money).trim() || '0 / 1'}, ${short(d.pay)}`,
+        ]),
+      ],
+      items: q?.go ? [{ n: 'Yo‘l ko‘rsatish', p: q.n, run: () => q.go(g) }] : [],
+    };
+  },
+  // ---------- kiyim ----------
+  wear(g) {
+    const s = g.state,
+      W = g.ward;
+    if (!W.t)
+      return {
+        title: W.home ? 'Kiyim javoni' : 'Kiyim do‘koni',
+        rows: [],
+        items: Object.keys(WEAR).map((t) => ({
+          n: WEAR[t].n,
+          p: WEAR[t].c[t === 'shirt' ? s.shirt : s.look[t]]?.[0] || '',
+          run: () => (W.t = t),
+        })),
+      };
+    const q = WEAR[W.t],
+      cur = W.t === 'shirt' ? s.shirt : s.look[W.t],
+      off = (i) => q.c[i][0].startsWith('yech');
+    return {
+      title: q.n,
+      rows: [],
+      items: [
+        ...q.c.flatMap(([n], i) => {
+          const own = s.wear[W.t].includes(i) || off(i);
+          if (W.home && !own) return [];
+          return [
+            {
+              n: n[0].toUpperCase() + n.slice(1),
+              p: own ? 'bor' : som(q.p),
+              no: i === cur ? 'kiyib turibsiz' : !own && q.p > s.money ? 'Pul yetmaydi' : '',
+              run: () => {
+                if (off(i) && !s.wear[W.t].includes(i)) s.wear[W.t].push(i);
+                g.putOn(W.t, i);
+              },
+            },
+          ];
+        }),
+        { n: 'Orqaga', p: '', run: () => (W.t = null) },
+      ],
+    };
+  },
+  store: storePage,
   garage(g) {
     const s = g.state;
     return {
@@ -174,6 +251,8 @@ export const PAGES = {
         ['Ish haqi', perks(s.car)],
         ['Bak', `${Math.round(s.fuel)} / ${s.tank} l`],
         ['Tozaligi', Math.round(100 - s.dirt) + '%'],
+        ['Tuning', s.cars[s.car].free ? 'sotib olingan mashinaga' : `${s.tuned.length} / ${TUNE.length}`],
+        ...(s.care ? [['Sug‘urta', `${Math.ceil((s.cars[s.car].care - s.play) / DAY)} kun`]] : []),
       ],
       items: Object.keys(s.cars).map((k) => ({
         n: CARS[k].n,
@@ -191,9 +270,9 @@ export const PAGES = {
       items: Object.keys(GARAGE).map((k) => {
         const c = GARAGE[k],
           n = CARS[k].n;
-        if (k === s.car) return { n, no: 'shu mashinadasiz' };
-        if (s.cars[k]?.free) return { n, no: 'garajingizda' };
-        if (s.cars[k])
+        // menyudan olingan mashinani ham sotib olsa bo'ladi: tuning va sug'urta ochiladi
+        if (k === s.car && !s.cars[k].free) return { n, no: 'shu mashinadasiz' };
+        if (s.cars[k] && !s.cars[k].free)
           return {
             n: n + ' sotish',
             p: '+' + short(s.carPrice(k)) + ' so‘m',
@@ -204,13 +283,13 @@ export const PAGES = {
               }),
           };
         return {
-          n: `${n}\n${perks(k)}`,
+          n: `${n}\n${s.cars[k] ? 'tuning va sug‘urta ochiladi' : perks(k)}`,
           p: short(c.price) + ' so‘m',
-          no: g.carLock() || (c.price > s.money ? short(c.price) + ', pul yetmaydi' : ''),
+          no: (k !== s.car && g.carLock()) || (c.price > s.money ? short(c.price) + ', pul yetmaydi' : ''),
           run: () =>
             g.confirm('car:' + k, 'Sotib olish uchun yana bir marta bosing', () => {
               if (!s.buyCar(k)) return;
-              g.useCar(k);
+              if (k !== s.car) g.useCar(k);
               g.say(`${n} endi sizniki`, 2600);
             }),
         };
@@ -232,8 +311,8 @@ export const PAGES = {
               (GARAGE[s.car].taxi ? jobs.blocked() : 'Damasda mumkin emas')),
           run: () => (g.taxi(), g.close()),
         },
-        { n: 'Kuryerlik', p: 'EVOS, Oqtepa, Bananza', run: () => g.open('kuryer') },
-        { n: 'Yuk tashish', p: 'eng yaqin ombor', run: () => g.guide('cargo') },
+        { n: 'Boshqa ishlar', p: 'kuryer, pochta, yuk', run: () => g.open('work') },
+        { n: 'Topshiriqlar', p: quest(s)?.n || '', run: () => g.open('quest') },
         { n: 'Navigator', p: '', run: () => g.open('nav') },
         { n: 'Sumka', p: `${s.bagN} / ${BAG_MAX}`, run: () => g.open('bag') },
         { n: 'Bizneslarim', p: String(Object.keys(s.biz).length), run: () => g.open('biz') },
@@ -244,6 +323,18 @@ export const PAGES = {
           : g.wp
             ? [{ n: 'Yo‘nalishni o‘chirish', p: '', run: () => g.waypoint(null) }]
             : []),
+      ],
+    };
+  },
+  work(g) {
+    return {
+      title: 'Boshqa ishlar',
+      rows: [],
+      items: [
+        { n: 'Kuryerlik', p: 'EVOS, Oqtepa, Bananza', run: () => g.open('kuryer') },
+        { n: 'Pochta', p: 'posilka yetkazish', run: () => g.guide('post') },
+        { n: 'Yuk tashish', p: 'eng yaqin ombor', run: () => g.guide('cargo') },
+        { n: 'Vokzaldan yo‘lovchi', p: 'taksi, haqi yuqori', run: () => g.guide('station') },
       ],
     };
   },
@@ -278,7 +369,11 @@ export const PAGES = {
       items: K.map((k) => ({
         n: ITEMS[k].n,
         p: s.bag[k] + ' ta',
-        no: ITEMS[k].cond && !g.carNear() ? 'Mashina yonida ishlating' : '',
+        no: ITEMS[k].gift
+          ? 'yo‘lovchiga beriladi'
+          : ITEMS[k].cond && !g.carNear()
+            ? 'Mashina yonida ishlating'
+            : '',
         run: () => s.use(k),
       })),
     };
@@ -311,6 +406,8 @@ export const PAGES = {
         ['Daraja', `${s.level} (${Math.round(s.xp)} / ${s.level ** 2 * 100})`],
         ['Reyting', s.stars.toFixed(1) + ' / 5'],
         ['Bajarilgan ishlar', String(s.jobs)],
+        ['Uy', s.home.id ? (s.home.own ? 'o‘zingizniki' : 'ijarada') : 'yo‘q'],
+        ...Object.keys(s.gems).map((k) => [GEMS[k].n, `${s.gems[k]} ta, hozir ${short(s.gemSell(k))}`]),
         ['Jami topilgan', short(s.earned) + ' so‘m'],
         ['Jarimalar', som(s.fines) + (s.fines >= LAW.block ? ', ish yopiq' : '')],
       ],
@@ -329,6 +426,12 @@ export const PAGES = {
             s.pay(tow);
             s.fuel += 8;
           },
+        },
+        {
+          n: 'Uyga yo‘l',
+          p: '',
+          no: s.home.id ? '' : 'uyingiz yo‘q',
+          run: () => g.waypoint(s.byId.get(s.home.id)),
         },
         {
           n: 'O‘yinni boshidan boshlash',

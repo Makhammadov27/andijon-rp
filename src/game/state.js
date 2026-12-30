@@ -13,6 +13,15 @@ import {
   ITEMS,
   BAG_MAX,
   ME,
+  GEAR,
+  GEMS,
+  GEM,
+  NEAT,
+  DOC,
+  HOME,
+  TUNE,
+  CARE,
+  WEAR,
   LAW,
 } from './config.js';
 
@@ -41,6 +50,27 @@ export class GameState {
     this.car = this.cars[s.car] ? s.car : Object.keys(this.cars)[0];
     this.bag = {};
     for (const k in s.bag || {}) if (ITEMS[k] && s.bag[k] > 0) this.bag[k] = Math.floor(s.bag[k]);
+    // ---- qism-mazmun: yangi maydonlar, eski saqlovda bo'lmasligi mumkin ----
+    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}),
+      only = (v, ok, min = 0) =>
+        Object.fromEntries(Object.entries(obj(v)).filter(([k, n]) => ok[k] && Number.isFinite(n) && n > min));
+    this.gear = only(s.gear, GEAR);
+    this.gems = only(s.gems, GEMS);
+    this.doc = s.doc ? 1 : 0;
+    this.neat = num(s.neat, 0); // shu vaqtgacha ozoda ko'rinadi
+    this.seen = obj(s.seen);
+    this.n = { ...obj(s.n), by: { ...obj(s.n?.by) } }; // sanoqlar: topshiriqlar uchun
+    this.quest = num(s.quest, 0);
+    this.daily = { d: num(s.daily?.d, -1), L: [], done: [], base: {}, ...obj(s.daily) };
+    const h = obj(s.home);
+    this.home = { id: byId.has(h.id) ? h.id : null, own: h.own ? 1 : 0, store: only(h.store, ITEMS) };
+    this.look = { pants: 0, cap: 0, jacket: 0, hair: 0, beard: 0 };
+    for (const k in this.look) this.look[k] = num(s.look?.[k], 0);
+    this.wear = {};
+    for (const k in WEAR)
+      this.wear[k] = [
+        ...new Set([0, k === 'shirt' ? this.shirt : this.look[k], ...(s.wear?.[k] || [])]),
+      ].filter((i) => WEAR[k].c[i]);
     this.biz = {};
     for (const k in s.biz || {}) {
       const q = s.biz[k];
@@ -93,8 +123,11 @@ export class GameState {
     this.fines = Math.min(this.fines - n, LAW.debt);
     return n;
   }
-  payFines() {
-    if (!this.pay(this.fines)) return false;
+  fineCost(off = 0) {
+    return Math.round((this.fines * (1 - off)) / 1000) * 1000;
+  }
+  payFines(off = 0) {
+    if (!this.pay(this.fineCost(off))) return false;
     this.fines = 0;
     return true;
   }
@@ -107,16 +140,31 @@ export class GameState {
     return 1 + Math.min(JOB.maxBonus, (this.level - 1) * JOB.levelBonus);
   }
   // ish tugadi: yangi darajaga chiqqan bo'lsa true
-  finish(pay, xp, stars) {
+  finish(pay, xp, stars, kind) {
     const l = this.level;
     this.earn(pay);
     this.xp += xp;
     this.jobs++;
+    if (kind) this.count(kind);
+    if (stars === 5 && kind === 'taxi') this.count('five');
     if (stars) this.stars += (stars - this.stars) * 0.15;
     return this.level > l;
   }
 
+  // topshiriq mukofoti: "jami topilgan" ga qo'shilmaydi
+  gift(n, xp = 0) {
+    this.card += n;
+    this.xp += xp;
+  }
+  count(k, n = 1) {
+    this.n[k] = (this.n[k] || 0) + n;
+  }
+
   // ---------- ehtiyojlar va vaqt ----------
+  // o'ynalgan kun: soatni surish yoki uxlash ta'sir qilmaydi
+  get today() {
+    return Math.floor(this.play / DAY);
+  }
   apply(it) {
     for (const k of ['food', 'water', 'energy', 'hp', 'cond']) if (it[k]) this[k] = clamp(this[k] + it[k]);
   }
@@ -157,6 +205,12 @@ export class GameState {
     this.water = Math.max(10, this.water - 25);
     return true;
   }
+  sleepHome(car) {
+    this.sleep(0);
+    if (!car) return;
+    this.dirt = 0;
+    this.cond = clamp(this.cond + 8);
+  }
   revive() {
     const n = Math.round(Math.min(this.cash * DEATH.share, DEATH.max));
     this.cash -= n;
@@ -175,9 +229,103 @@ export class GameState {
     return true;
   }
   use(k) {
-    if (!this.bag[k]) return false;
+    if (!this.bag[k] || ITEMS[k].gift) return false;
     if (!--this.bag[k]) delete this.bag[k];
     this.apply(ITEMS[k]);
+    return true;
+  }
+
+  // ---------- xizmatlar ----------
+  buyGear(k) {
+    if (this.gear[k] || !this.pay(GEAR[k].p)) return false;
+    this.gear[k] = 1;
+    return true;
+  }
+  buyDoc() {
+    if (this.doc || !this.pay(DOC.p)) return false;
+    this.doc = 1;
+    return true;
+  }
+  // soch, soqol va ozodalik
+  groom(k) {
+    if (k === 'hair' || k === 'wave') this.look.hair = k === 'hair' ? 1 : 0;
+    if (k === 'beard' || k === 'shave') this.look.beard = k === 'beard' ? 1 : 0;
+    this.neat = this.play + NEAT.days * DAY;
+  }
+  get tipK() {
+    return this.play < this.neat ? NEAT.tip : 1;
+  }
+  gemPrice(k) {
+    const d = this.today,
+      i = Object.keys(GEMS).indexOf(k);
+    return (
+      Math.round(
+        (GEMS[k].p * (1 + GEM.swing * (0.7 * Math.sin(d * 1.3 + i * 2) + 0.3 * Math.sin(d * 0.47 + i)))) /
+          1e4,
+      ) * 1e4
+    );
+  }
+  gemSell(k, pawn) {
+    return Math.round((this.gemPrice(k) * (pawn ? GEM.pawn : 1 - GEM.fee)) / 1e4) * 1e4;
+  }
+  buyGem(k) {
+    if (!this.pay(this.gemPrice(k))) return false;
+    this.gems[k] = (this.gems[k] || 0) + 1;
+    return true;
+  }
+  sellGem(k, pawn) {
+    if (!this.gems[k]) return false;
+    this.card += this.gemSell(k, pawn);
+    if (!--this.gems[k]) delete this.gems[k];
+    return true;
+  }
+  visit(id, v) {
+    if (this.seen[id] === this.today || !this.pay(v.p)) return false;
+    this.seen[id] = this.today;
+    this.xp += v.xp;
+    this.count('visit');
+    return true;
+  }
+  // t: shirt, pants, cap, jacket. Bor kiyim bepul almashtiriladi
+  putOn(t, i) {
+    if (!this.wear[t].includes(i)) {
+      if (!this.pay(WEAR[t].p)) return false;
+      this.wear[t].push(i);
+    }
+    if (t === 'shirt') this.shirt = i;
+    else this.look[t] = i;
+    return true;
+  }
+
+  // ---------- uy ----------
+  rent(id) {
+    if (this.home.own || !this.pay(HOME.rent)) return false;
+    this.home.id = id;
+    return true;
+  }
+  leave() {
+    if (!this.home.own) this.home.id = null;
+  }
+  buyHome(id) {
+    if (this.home.own || !this.pay(HOME.price)) return false;
+    Object.assign(this.home, { id, own: 1 });
+    return true;
+  }
+  sellHome() {
+    if (!this.home.own) return 0;
+    const n = HOME.price * HOME.sell;
+    this.card += n;
+    Object.assign(this.home, { id: null, own: 0 });
+    return n;
+  }
+  get canTake() {
+    return this.bagN < BAG_MAX;
+  }
+  move(k, home) {
+    const [a, b] = home ? [this.bag, this.home.store] : [this.home.store, this.bag];
+    if (!a[k] || (!home && !this.canTake)) return false;
+    if (!--a[k]) delete a[k];
+    b[k] = (b[k] || 0) + 1;
     return true;
   }
 
@@ -189,18 +337,51 @@ export class GameState {
       cond: clamp(num(q.cond, 100)),
       dirt: clamp(num(q.dirt, 0)),
       ...(q.free && { free: 1 }), // menyudan bepul tanlangan: sotilmaydi
+      ...(q.tune > 0 && !q.free && { tune: clamp(Math.floor(num(q.tune, 0)), 0, TUNE.length) }),
+      ...(q.care > 0 && !q.free && { care: num(q.care, 0) }),
     };
   }
   get tank() {
     return GARAGE[this.car].tank;
   }
   buyCar(id) {
-    if (this.cars[id] || !this.pay(GARAGE[id].price)) return false;
+    if ((this.cars[id] && !this.cars[id].free) || !this.pay(GARAGE[id].price)) return false;
     this.addCar(id);
     return true;
   }
+  // tuning va sug'urta: faqat sotib olingan mashinaga
+  get tuned() {
+    return TUNE.slice(0, this.cars[this.car].tune || 0);
+  }
+  get care() {
+    return (this.cars[this.car].care || 0) > this.play;
+  }
+  tuneCost() {
+    const q = this.cars[this.car],
+      t = TUNE[q.tune || 0];
+    return q.free || !t ? 0 : Math.round((GARAGE[this.car].price * t.p) / 1e4) * 1e4;
+  }
+  tune() {
+    const c = this.tuneCost(),
+      q = this.cars[this.car];
+    if (!c || !this.pay(c)) return false;
+    q.tune = (q.tune || 0) + 1;
+    return true;
+  }
+  careCost() {
+    return this.cars[this.car].free ? 0 : Math.round((GARAGE[this.car].price * CARE.p) / 1e4) * 1e4;
+  }
+  insure() {
+    const c = this.careCost();
+    if (!c || this.care || !this.pay(c)) return false;
+    this.cars[this.car].care = this.play + CARE.days * DAY;
+    return true;
+  }
   carPrice(id) {
-    return Math.round((GARAGE[id].price * CAR_SELL * (0.6 + 0.004 * this.cars[id].cond)) / 1e4) * 1e4;
+    // tuningga ketgan pulning yarmi qaytadi
+    const q = this.cars[id],
+      t = TUNE.slice(0, q.tune || 0).reduce((a, x) => a + x.p, 0) / 2;
+    return Math.round((GARAGE[id].price * (CAR_SELL + t) * (0.6 + 0.004 * q.cond)) / 1e4) * 1e4;
   }
   // minib turgan mashina sotilmaydi, shuning uchun bittasi doim qoladi
   sellCar(id) {
@@ -210,21 +391,24 @@ export class GameState {
     return true;
   }
   perk(kind) {
-    return GARAGE[this.car][kind] || 1;
+    return (GARAGE[this.car][kind] || 1) * this.tuned.reduce((a, t) => a * (t.pay || 1), 1);
   }
   drive(m, gas) {
     const km = m / 1000;
-    this.fuel = Math.max(0, this.fuel - km * CAR.lPerKm * GARAGE[this.car].use * (0.6 + 0.4 * gas));
+    const use = this.tuned.reduce((a, t) => a * (t.use || 1), GARAGE[this.car].use);
+    this.fuel = Math.max(0, this.fuel - km * CAR.lPerKm * use * (0.6 + 0.4 * Math.min(1, gas)));
+    this.count('km', km);
+    this.n.by[this.car] = (this.n.by[this.car] || 0) + m;
     this.dirt = clamp(this.dirt + km * 5);
     this.cond = clamp(this.cond - km * 0.25);
   }
   // p: zarba tezligi, m/s
   hit(p) {
-    this.cond = clamp(this.cond - Math.max(0, p - 1.5) * 0.9);
+    this.cond = clamp(this.cond - Math.max(0, p - 1.5) * 0.9 * (this.care ? CARE.hit : 1));
     this.hp = clamp(this.hp - Math.max(0, p - 8) * 2.4);
   }
   get power() {
-    return this.fuel <= 0 ? 0 : this.cond < 15 ? 0.45 : 1;
+    return this.fuel <= 0 ? 0 : this.cond < 15 ? 0.45 : this.tuned.reduce((a, t) => a * (t.gas || 1), 1);
   }
   fuelCost(l = this.tank) {
     return Math.ceil(Math.min(l, this.tank - this.fuel)) * CAR.fuelPrice;
@@ -233,10 +417,11 @@ export class GameState {
     const c = this.fuelCost(l);
     if (!c || !this.pay(c)) return false;
     this.fuel = Math.min(this.tank, this.fuel + l);
+    this.count('fuel');
     return true;
   }
   get repairCost() {
-    return Math.ceil(100 - this.cond) * CAR.repair;
+    return Math.ceil(100 - this.cond) * CAR.repair * (this.care ? CARE.repair : 1);
   }
   repair() {
     if (!this.repairCost || !this.pay(this.repairCost)) return false;
@@ -254,7 +439,13 @@ export class GameState {
     // kunlik tushum
     const p = b.ownership.price,
       l = this.biz[b.id]?.level || 1;
-    return p * BIZ.rate * Math.min(1, (BIZ.soft / p) ** 0.15) * (1 + (l - 1) * BIZ.perLevel);
+    return (
+      p *
+      BIZ.rate *
+      Math.min(1, (BIZ.soft / p) ** 0.15) *
+      (1 + (l - 1) * BIZ.perLevel) *
+      (1 + this.doc * DOC.gain)
+    );
   }
   down(b) {
     return Math.round(b.ownership.price * BIZ.down);
@@ -271,6 +462,7 @@ export class GameState {
       debt: credit ? Math.round((o.price - this.down(b)) * BIZ.markup) : 0,
     };
     o.owner = ME;
+    this.count('biz');
     return true;
   }
   work(dt) {
@@ -289,6 +481,7 @@ export class GameState {
     if (n) {
       q.till -= n;
       this.earn(n);
+      this.count('till');
     }
     return n;
   }
@@ -335,7 +528,23 @@ export class GameState {
     q.debt = q.missed = 0;
     return true;
   }
-  // har o'yin sutkasida: kredit to'lovlari
+  // hamma kreditning bitta kunlik to'lovi: kassada oldindan to'lash
+  dues() {
+    return Object.keys(this.biz).reduce((a, id) => a + this.due(id), 0);
+  }
+  due(id) {
+    return Math.min(this.biz[id].debt, Math.round(this.byId.get(id).ownership.price * BIZ.daily));
+  }
+  payDues() {
+    const n = this.dues();
+    if (!n || !this.pay(n)) return false;
+    for (const id in this.biz) {
+      this.biz[id].debt -= this.due(id);
+      this.biz[id].missed = 0;
+    }
+    return true;
+  }
+  // har o'yin sutkasida: ijara va kredit to'lovlari
   bills() {
     const ev = [];
     let paid = 0;
@@ -357,6 +566,10 @@ export class GameState {
       } else ev.push({ t: 'missed', b, n, left: BIZ.missed - q.missed });
     }
     if (paid) ev.push({ t: 'bill', n: paid });
+    if (this.home.id && !this.home.own && !this.pay(HOME.rent)) {
+      this.home.id = null; // javondagi narsalar saqlanib turadi
+      ev.push({ t: 'evict' });
+    }
     return ev;
   }
 }

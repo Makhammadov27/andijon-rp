@@ -29,9 +29,11 @@ export const GARAGE = {
 export const CAR_SELL = 0.6;
 
 export const JOB = {
-  taxi: { base: 60_000, perM: 140, xp: 30 },
-  courier: { base: 45_000, perM: 130, xp: 18 },
-  cargo: { base: 120_000, perM: 210, xp: 40 },
+  taxi: { base: 120_000, perM: 260, xp: 30 },
+  courier: { base: 90_000, perM: 240, xp: 18 },
+  cargo: { base: 220_000, perM: 340, xp: 40 },
+  post: { base: 110_000, perM: 210, xp: 24 },
+  station: 1.35, // vokzaldan olingan yo'lovchi haqi
   tip: 0.35,
   levelBonus: 0.04,
   maxBonus: 0.4,
@@ -60,6 +62,7 @@ export const LAW = {
   person: 400_000,
   debt: 300_000,
   block: 1_000_000,
+  discount: 0.1, // kassada to'lansa
 };
 export const DEATH = { share: 0.1, max: 2_000_000 };
 
@@ -71,6 +74,7 @@ export const ITEMS = {
   aptechka: { n: 'Aptechka', p: 65_000, hp: 45 },
   vitamin: { n: 'Vitamin', p: 30_000, energy: 15, hp: 5 },
   ehtiyot: { n: 'Ta’mir to‘plami', p: 250_000, cond: 30 },
+  gul: { n: 'Guldasta', p: 60_000, gift: 150_000 }, // taksi yo'lovchisiga beriladi: choychaqa
 };
 export const BAG_MAX = 10;
 const MARKET = { bag: ['non', 'suv', 'meva'] };
@@ -109,13 +113,92 @@ export const SHOP = {
   avtosalon: { cars: true },
   avtoservis: { repair: true },
   bank: { bank: true },
-  kiyim: { shirt: 180_000 },
+  kiyim: { wear: true },
   talim: { study: 200_000 },
   park: { rest: true },
+  ibodatxona: { rest: true },
 };
 export const CARGO_FROM = ['supermarket', 'bozor', 'savdo-markazi', 'mebel'];
 export const CARGO_TO = ['dokon', 'supermarket', 'kafe', 'restoran', 'fastfud', 'mehmonxona', 'elektronika'];
 export const SHIRTS = [0xeef0ee, 0x2b4a7a, 0x7a1f2b, 0x2f5a3c, 0x26262a, 0xc9a24a, 0x6f8fa8];
+
+export const WEAR = {
+  shirt: {
+    n: 'Ko‘ylak',
+    p: 180_000,
+    c: ['oq', 'ko‘k', 'to‘q qizil', 'yashil', 'qora', 'tilla rang', 'havorang'].map((n, i) => [n, SHIRTS[i]]),
+  },
+  pants: {
+    n: 'Shim',
+    p: 220_000,
+    c: [
+      ['qora', null],
+      ['jinsi', 0x2f4668],
+      ['jigarrang', 0x5a4030],
+      ['kulrang', 0x6b7075],
+      ['och jigarrang', 0xa89272],
+    ],
+  },
+  cap: {
+    n: 'Do‘ppi',
+    p: 90_000,
+    c: [
+      ['oq gulli', 0xe8e8e0],
+      ['yashil', 0x1f6a45],
+      ['to‘q qizil', 0x7a1826],
+      ['ko‘k', 0x1f3f86],
+      ['yechib qo‘yish', undefined],
+    ],
+  },
+  jacket: {
+    n: 'Kurtka',
+    p: 450_000,
+    c: [
+      ['yechib qo‘yish', undefined],
+      ['qora', 0x1c1d20],
+      ['ko‘k', 0x23406e],
+      ['zaytun', 0x4c5236],
+      ['qizil', 0x8c1f24],
+    ],
+  },
+};
+// elektronika do'konidagi narsalar
+export const GEAR = {
+  tel: { n: 'Yangi telefon', d: 'buyurtma tez keladi, taksi haqi +6%', p: 2_500_000, pay: 1.06 },
+  nav: { n: 'Radar ogohlantiruvchi', d: 'chorrahadan oldin tezlikni aytadi', p: 1_200_000 },
+};
+export const GEMS = {
+  uzuk: { n: 'Uzuk', p: 3e6 },
+  zirak: { n: 'Zirak', p: 7e6 },
+  marjon: { n: 'Marjon', p: 15e6 },
+};
+export const GEM = { swing: 0.16, fee: 0.05, pawn: 0.85 }; // narx tebranishi, zargar ulushi, lombard
+export const VISIT = {
+  muzey: { n: 'Muzeyni ko‘rish', p: 30_000, xp: 60, t: 'Qiziqarli ekan' },
+  madaniyat: { n: 'Tomosha ko‘rish', p: 50_000, xp: 80, t: 'Zo‘r tomosha bo‘ldi' },
+  yodgorlik: { n: 'Tarixi bilan tanishish', p: 0, xp: 35, t: 'Andijon tarixi boy' },
+};
+export const NEAT = {
+  days: 2, // ozodalik necha kun turadi
+  tip: 1.4,
+  clean: 40_000,
+  fix: 130_000,
+  cuts: {
+    hair: { n: 'Kalta soch', p: 60_000 },
+    wave: { n: 'Uzunroq soch', p: 60_000 },
+    beard: { n: 'Soqol qo‘yish', p: 45_000 },
+    shave: { n: 'Soqol oldirish', p: 40_000 },
+  },
+};
+export const DOC = { n: 'Tadbirkor guvohnomasi', p: 3_000_000, gain: 0.05 };
+export const HOME = { rent: 150_000, price: 90e6, sell: 0.8, room: 40 };
+// Faqat o'zingiz sotib olgan mashinaga
+export const TUNE = [
+  { n: 'Salon jihozi', d: 'ish haqi +8%', p: 0.05, pay: 1.08 },
+  { n: 'Dvigatel', d: 'tortishi kuchliroq', p: 0.08, gas: 1.15 },
+  { n: 'Tejamkor gaz uskunasi', d: 'yoqilg‘i sarfi −35%', p: 0.07, use: 0.65 },
+];
+export const CARE = { p: 0.012, days: 6, hit: 0.4, repair: 0.35 }; // sug'urta
 
 export const som = (n) => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, ' ') + ' so‘m';
 export const short = (n) =>

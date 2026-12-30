@@ -17,6 +17,16 @@ export class Law {
     }
     this.wait = { red: 0, radar: 0 };
   }
+  // oldinda, haydovchi yo'nalishida chorraha bormi
+  near(v, R) {
+    const s = Math.sin(v.h),
+      c = Math.cos(v.h);
+    return this.junctions.some(([x, z]) => {
+      const f = (x - v.x) * s + (z - v.z) * c,
+        r = Math.abs((x - v.x) * c - (z - v.z) * s);
+      return f > 20 && f < R && r < 25;
+    });
+  }
   reset() {
     for (const s of this.S) s.a = null;
   }
