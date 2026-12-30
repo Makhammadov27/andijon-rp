@@ -89,5 +89,46 @@ ok(
   'shifoxona va maktabda xona yo‘q',
   !roomKind({ type: 'shifoxona' }) && !roomKind({ type: 'talim' }) && !roomKind(null),
 );
+// ---------- suratga qarab yasalgan binolar ----------
+{
+  const J = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url))),
+    rp = J('public/rp.json'),
+    man = J('public/models/b/manifest.json'),
+    ids = ['hokimlik', 'jiddai-masjidi', 'hyundai', 'kuranti', 'royal-garden', 'mehmonxona-13'].concat([
+      'restoran-1',
+      'restoran-4',
+      'restoran-5',
+      'restoran-6',
+    ]);
+  const bad = { model: [], tosiq: [], baland: [] };
+  for (const id of ids) {
+    const b = rp.businesses.find((q) => q.id === id),
+      l = rp.landmarks.find((q) => q.id === id),
+      m = man[id];
+    if (!b || !l || !m || l.ref === 'taxminiy' || !l.src) {
+      bad.model.push(id);
+      continue;
+    }
+    // eshik oldida (interaction) devor yoki ustun turmasin
+    const [x, z] = [b.interaction.p[0] - l.x, b.interaction.p[1] - l.z];
+    for (const c of m.col) {
+      const d =
+        c[0] === 'c'
+          ? Math.hypot(c[1] - x, c[2] - z) - c[3]
+          : (() => {
+              const [, a, e, g, h] = c,
+                k = (g - a) ** 2 + (h - e) ** 2 || 1,
+                u = Math.max(0, Math.min(1, ((x - a) * (g - a) + (z - e) * (h - e)) / k));
+              return Math.hypot(x - a - u * (g - a), z - e - u * (h - e));
+            })();
+      if (d < 0.35 && id !== 'kuranti') bad.tosiq.push(id);
+    }
+    // o'yin eshikni 2 m balandlikkacha taniydi
+    for (const q of m.deck) if (Math.max(q[4], q[5]) >= 2) bad.baland.push(id);
+  }
+  ok('suratli binolar: model, manba va biznes joyida ' + bad.model, !bad.model.length);
+  ok('suratli binolar: eshik oldi bo‘sh ' + bad.tosiq, !bad.tosiq.length);
+  ok('suratli binolar: zina eshik nishonidan baland emas ' + bad.baland, !bad.baland.length);
+}
 console.log(bad ? `${bad} ta xato` : 'Hammasi joyida');
 process.exit(bad ? 1 : 0);

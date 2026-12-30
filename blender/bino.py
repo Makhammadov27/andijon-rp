@@ -3,6 +3,7 @@
 import bpy, os, sys, json, math, random
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'blender'))
 import kit; from kit import *
+from surat import hokimlik, masjid, hyundai, ozbekiston, choyxona, gumbaz, latin, royal, toshkent, kuranti
 from mathutils import Vector
 OUT = os.path.join(ROOT, 'public', 'models', 'b'); os.makedirs(OUT, exist_ok=True)
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
@@ -230,21 +231,6 @@ def avtodarvoza(b):
     slab(rp(f, -2*W-2.2, 2*W+2.2, -.9, .9), 10.6, 'tom', T); box(f, -2*W-2, 2*W+2, 8.7, 10.2, .9, 1.05, 'tosh', T); box(f, -8, 8, 8.6, 10.3, 1.05, 1.34, 'tosh', T, True, True); text(f, 0, 8.95, .95, 'ANDIJON AVTOVOKZALI', 0x1b4f9a, 1.35, .1, 15)
     s = 2*W+2.2+9; box(f, s-7, s+7, 0, 6.4, -8, 0, 'tosh', 0xeceae2, True); [pane(f, s-6.6+i*2.7, s-4.2+i*2.7, .3, 5, 0xf4f4f0, 2, .25, .2, 1) if i != 2 else door(f, s-6.6+i*2.7, s-4.2+i*2.7, .1, 3, 0xf4f4f0, .25, .2) for i in range(5)]; text(f, s, 5.45, .6, 'KUTISH ZALI', 0x1b4f9a, .06, .08); cornice(f, s-7, s+7, 6.2, .4, .4, 'tosh', 0x2b6ea8, 1); slab(rp(f, s-7, s+7, -8, 0), 6.45, 'tom', 0x9c978d); boxc(f, s-7, s+7, -8, .3, 6)
 
-def hokimlik(b):
-    p = P(b); S = st(wall=0xf0ece0, trim=0xffffff, corn=0xffffff, pil=0xffffff, g=4.2, bay=3.6, w=1.8, wh=2.2, fr=0x2b5f8a, seed=22, bh=1, base=0x8c867c, eq=9, ch=.8, co=.6); H = 12.4; mass(p, 0, H, 3, S, front=b['front']); f = Fr(b); c = f.L/2; o = 4.2; W = 12
-    box(f, c-W, c+W, 10.6, 13.2, -.5, o, 'tosh', 0xf6f3ea, True, True); face('tosh', 0xf6f3ea, f.p(c-W-.6, 13.6, o), f.p(c+W+.6, 13.6, o), f.p(c, 17, o)); cornice(f.sub(0, o), c-W, c+W, 13.1, .5, .6, 'tosh', 0xffffff); [face('tom', 0x7b8f9c, *q) for q in ([f.p(c+W+.6, 13.6, o), f.p(c+W+.6, 13.6, -6), f.p(c, 17, -6), f.p(c, 17, o)], [f.p(c-W-.6, 13.6, -6), f.p(c-W-.6, 13.6, o), f.p(c, 17, o), f.p(c, 17, -6)])]
-    for i in range(8): s = c-W+.9+i*(2*W-1.8)/7; column(*f.xz(s, o-.8), .55, .6, 10.6, 'tosh', 0xffffff, n=16); post(f, s, o-.8, .7)
-    [box(f, c-W, c+W, 0, .6-.15*i, 0, o+.35*i, 'granit', k(0xb5afa4, 1-.05*(i % 2))) for i in range(4)]; text(f, c, 11.3, .95, 'ANDIJON SHAHAR HOKIMLIGI', 0x1b4f9a, o+.05, .12, 22); disc(f, c, 14.9, o+.05, .95, 0xd9b24a, d=.12); [flag(*f.xz(c+s, o+7), 9) for s in (-5, 0, 5)]; [post(f, c+s, o+7, .1) for s in (-5, 0, 5)]
-
-def masjid(b):
-    p = P(b); G, T = 0xdcb873, 0xf0e2bd; TQ = 0x2f8fa3; S = st(wall=G, mat='gisht', trim=T, corn=T, bay=4.4, w=2, wh=3.4, sill=.7, top='arch', fr=0x6b4526, seed=23, g=6, base=0xa58a5c, eq=0, ch=.6, co=.4); H = 7.4; mass(p, 0, H, 1, S, front=-1); f = Fr(b); c = f.L/2; o = 1.6; W = 8.5; HH = 16
-    arch(f, c-W, c+W, 0, HH, c-5.4, c+5.4, 0, 7, 'gisht', G, o, 4.2, back=0x3b8aa0, rise=5.4, trim=T); g = f.sub(0, o-4.1); arch(g, c-3, c+3, 0, 6.6, c-1.6, c+1.6, 0, 3, 'yogoch', 0x7a4a26, .1, .1, back=0x4a2c18, rise=1.5, trim=T)
-    [rect(f.side(c+d*W, 0, d), *((-o, 6) if d > 0 else (-6, o)), 0, HH, 0, 'gisht', k(G, .9)) for d in (-1, 1)]; slab(rp(f, c-W, c+W, -6, o), HH, 'tom', T); face('gisht', G, f.p(c+W, H, -6), f.p(c-W, H, -6), f.p(c-W, HH, -6), f.p(c+W, HH, -6)); cornice(f.sub(0, o), c-W, c+W, HH-.5, .8, .5, 'tosh', T)
-    if lv() < 2: [box(f, c+d*7-.8, c+d*7+.8, y, y+1.6, o, o+.07, 'tosh', TQ if j % 2 else 0x1f5f8f) for d in (-1, 1) for j, y in enumerate((1.5, 3.7, 5.9, 8.1, 10.3, 12.5))]; box(f, c-6, c+6, 13.4, 15, o, o+.07, 'tosh', 0x1f5f8f); text(f, c, 13.8, .8, "JOME' MASJIDI", 0xf4e9c4, o+.08, .06, 11)
-    x, z = f.xz(c, -15); dome(x, z, H, 7.2, TQ, 28, drum=4.6, dc=G); [dome(*f.xz(c+d*15, -9), H, 3, TQ, 18, drum=1.6, dc=G) for d in (-1, 1)]
-    for d in (-1, 1): x, z = f.xz(c+d*(W+2.4), .6); lathe(x, z, [(1.7, 0), (1.5, 1), (1.15, 19), (1.8, 19.6), (1.8, 20.6), (1.0, 20.6), (1.0, 23.4), (1.35, 23.7)], 16, 'gisht', G); dome(x, z, 23.4, 1.05, TQ, 14, drum=.3, dc=G); [lathe(x, z, [(1.62-y*.022, y), (1.62-y*.022, y+.5)], 16, 'tosh', TQ) for y in (5, 10, 15)] if lv() < 2 else 0; kit.COL.append(['c', x, z, 1.7, 20])
-    boxc(f, c-W, c+W, 0, o, 14)
-
 def salon(b):
     p = P(b); R = random.Random(b['seed']); H = max(5.4, min(b['h'], 9)); L2 = 2 if H > 7 else 1; ACC_ = R.choice([0x10243f, 0x1b1c1f, 0x8f1620, 0x1b57a8]); S = st(wall=0xdfe1e2, mat='metall', top='glass', bay=3, g=H/L2, fr=0x24272b, seed=b['seed'], bh=.2, base=0x3c3d3f, eq=5, glass=0x22313b); mass(p, 0, H, L2, S, b['free'], b['front'])
     for i, f in enumerate(edges(p)):
@@ -296,15 +282,6 @@ def qala(b):
         x, z = f.xz(d*22, -.7); lathe(x, z, [(2.4, 0), (2, 7.4), (2.2, 7.6), (2.2, 8.8), (0, 8.85)], 16, 'gisht', k(G, .96)); kit.COL.append(['c', x, z, 2.3, 8])
     boxc(f, -5.5, 5.5, -2.5, 1.5, 9); text(f, 0, 7.1, .85, "ANDIJON QAL'ASI", 0x3b2413, 1.52, .1, 9)
 
-def kuranti(b):
-    f = F(0, 0, tuple(b['dir'])); G, T, Q = 0xd8b478, 0xf0e4c4, 0x2f8fa3
-    for r, y0, y1, c, m in ((3.4, 0, .3, 0x9c948a, 'granit'), (2.9, .3, .6, 0xb0a89e, 'granit')): box(f, -r, r, y0, y1, -r, r, m, c, True)
-    for i in range(4):
-        a = math.atan2(f.n[1], f.n[0])+i*pi/2; n = (math.cos(a), math.sin(a)); g = F(n[0]*2, n[1]*2, n); arch(g, -2, 2, .6, 9, -1, 1, .6, 4.4, 'gisht', G, 0, .5, back=0x2b6d80, rise=1.3, trim=T); box(g, -1.2, 1.2, 6.6, 8.4, 0, .06, 'tosh', Q); cornice(g, -2, 2, 9, .5, .45, 'tosh', T); rect(F(n[0]*1.7, n[1]*1.7, n), -1.7, 1.7, 9.5, 13, 0, 'gisht', G); h = F(n[0]*1.7, n[1]*1.7, n); disc(h, 0, 11.2, .02, 1.3, 0xb8923c, d=.1); disc(h, 0, 11.2, .13, 1.14, 0xf8f5e8, 'yozuv')
-        if lv() < 2: [box(h, -.05+math.sin(j*pi/6)*.96, .05+math.sin(j*pi/6)*.96, 11.13+math.cos(j*pi/6)*.96, 11.27+math.cos(j*pi/6)*.96, .13, .16, 'metall', 0x222222) for j in range(12)]; beam(h.p(0, 11.2, .17), h.p(.45, 11.6, .17), .09, 'metall', 0x1a1a1a); beam(h.p(0, 11.2, .19), h.p(-.2, 12.05, .19), .06, 'metall', 0x1a1a1a)
-        cornice(h, -1.7, 1.7, 13, .45, .4, 'tosh', T)
-    slab(rp(F(0, 0, f.n), -2.4, 2.4, -2.4, 2.4), 9.5, 'tom', T); slab(rp(F(0, 0, f.n), -2.1, 2.1, -2.1, 2.1), 13.45, 'tom', T); dome(0, 0, 13.4, 1.6, Q, 20, drum=.9, dc=G); boxc(f, -2.9, 2.9, -2.9, 2.9, 9)
-
 def otish(b): # Bobur shoh ko'chasi ustidagi oq yopiq piyodalar ko'prigi
     f = F(0, 0, tuple(b['dir'])); E = b['ext']; H = 5.7; w = 1.6; g = f.side(0, 0, 1); WHT, ST = 0xeef0f0, 0x5a6066 # g: s = yo'lga ko'ndalang
     box(g, -E, E, H-.7, H, -w, w, 'metall', 0xd9dcdc, True, True); 
@@ -324,11 +301,6 @@ def otish(b): # Bobur shoh ko'chasi ustidagi oq yopiq piyodalar ko'prigi
             for i in range(N if lv() < 2 else 8): j = i if lv() < 2 else i*N/8; y = H*(1-(j+1)/N) if lv() < 2 else H*(1-(i+1)/8); o = w+T*j; box(q, -w+.1, w-.1, max(0, y-.2), y, o, o+(T if lv() < 2 else L/8), 'granit', 0x9aa0a2, True, True)
             for sd in (-w+.05, w-.05): beam(q.p(sd, H-.35, w), q.p(sd, -.1, w+L), .1, 'metall', ST, .4); beam(q.p(sd, H+1, w), q.p(sd, 1, w+L), .07, 'metall', WHT); [beam(q.p(sd, H*(1-i/8), w+L*i/8), q.p(sd, H*(1-i/8)+1, w+L*i/8), .05, 'metall', WHT) for i in range(9)] if lv() < 2 else 0; wallc(q, sd, w+L*.45, sd, w+L, 2.2)
             beam(q.p(0, 0, w+L*.5), q.p(0, H*.5-.3, w+L*.5), .3, 'tosh', 0xc9c8c2); kit.DECK.append([*q.xz(0, w-.3), *q.xz(0, w+L), H, 0, 2*w-.2])
-
-def royal(b):
-    p = P(b); S = st(wall=0xefe9dc, trim=None, corn=0x6b4e3c, ground='shop', gcol=0x4a3a30, g=4.2, bay=3.5, w=2.1, wh=2.1, sill=.6, fr=0x2b2b2d, bal=2, balc=0xc9a27c, seed=30, band=0xdcd2be, eq=6, acs=.05); H = 33.5; mass(p, 0, H, 10, S, front=b['front']); f = Fr(b)
-    for e in edges(p): n = max(1, int(e.L/14)); [box(e, e.L*(i+1)/(n+1)-1.4, e.L*(i+1)/(n+1)+1.4, 4.2, H+1.6, 0, .3, 'tosh', 0x8a5f45) for i in range(n)]
-    text(f, f.L/2, H+1.7, 2.2, 'ROYAL GARDEN', 0xd9b24a, -.1, .2, f.L*.6, lod=2)
 
 # ---------- turdosh kichik bizneslar ----------
 def moyka(b):

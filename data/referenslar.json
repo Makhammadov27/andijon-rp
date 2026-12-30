@@ -307,14 +307,14 @@
   "id": "hokimlik",
   "nom": "Andijon shahar hokimligi",
   "turi": "idora",
-  "holat": "taxminiy",
+  "holat": "real",
   "izoh": "",
-  "manba": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.364801,40.748227&l=stv,sta",
   "model": "public/models/b/hokimlik.glb",
   "uchburchak": [
-   23259,
-   4288,
-   1105
+   18828,
+   11570,
+   4366
   ],
   "lat": 40.748723,
   "lon": 72.365035
@@ -323,14 +323,14 @@
   "id": "jiddai-masjidi",
   "nom": "Jiddai Muborak jome' masjidi",
   "turi": "ibodatxona",
-  "holat": "taxminiy",
-  "izoh": "",
-  "manba": "",
+  "holat": "qisman",
+  "izoh": "Ko'cha tomonlari, darvoza va minoralar suratdan, hovlisi taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.336087,40.763569&l=stv,sta",
   "model": "public/models/b/jiddai-masjidi.glb",
   "uchburchak": [
-   17010,
-   7350,
-   3235
+   14867,
+   9285,
+   4384
   ],
   "lat": 40.762946,
   "lon": 72.336115
@@ -339,14 +339,14 @@
   "id": "hyundai",
   "nom": "Hyundai markazi",
   "turi": "avtosalon",
-  "holat": "taxminiy",
-  "izoh": "",
-  "manba": "",
+  "holat": "real",
+  "izoh": "2026-yilda bino BYD salonida, belgisi eski suratdan",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.342369,40.756169&l=stv,sta",
   "model": "public/models/b/hyundai.glb",
   "uchburchak": [
-   3872,
-   1215,
-   419
+   2603,
+   1509,
+   393
   ],
   "lat": 40.756469,
   "lon": 72.342246
@@ -419,14 +419,14 @@
   "id": "kuranti",
   "nom": "Kuranti",
   "turi": "yodgorlik",
-  "holat": "taxminiy",
-  "izoh": "",
-  "manba": "",
+  "holat": "qisman",
+  "izoh": "Tanasi suratdan, soati taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.375567,40.754760&l=stv,sta",
   "model": "public/models/b/kuranti.glb",
   "uchburchak": [
-   2174,
-   1457,
-   496
+   1218,
+   1218,
+   546
   ],
   "lat": 40.754872,
   "lon": 72.376064
@@ -451,14 +451,14 @@
   "id": "royal-garden",
   "nom": "Royal Garden",
   "turi": "turar-joy",
-  "holat": "taxminiy",
+  "holat": "qisman",
   "izoh": "",
-  "manba": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.347589,40.749025&l=stv,sta",
   "model": "public/models/b/royal-garden.glb",
   "uchburchak": [
-   33579,
-   8207,
-   3293
+   16542,
+   5804,
+   870
   ],
   "lat": 40.749891,
   "lon": 72.347853
@@ -531,14 +531,14 @@
   "id": "restoran-1",
   "nom": "O'zbekiston to'yxonasi",
   "turi": "restoran",
-  "holat": "taxminiy",
+  "holat": "real",
   "izoh": "",
-  "manba": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.355728,40.748752&l=stv,sta",
   "model": "public/models/b/restoran-1.glb",
   "uchburchak": [
-   6881,
-   2075,
-   332
+   5141,
+   2981,
+   590
   ],
   "lat": 40.748515,
   "lon": 72.355978
@@ -579,14 +579,14 @@
   "id": "restoran-4",
   "nom": "Gumbaz restorani",
   "turi": "restoran",
-  "holat": "taxminiy",
-  "izoh": "",
-  "manba": "",
+  "holat": "qisman",
+  "izoh": "Old tomoni suratdan, daraxt ortidagi joyi taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.341880,40.751275&l=stv,sta",
   "model": "public/models/b/restoran-4.glb",
   "uchburchak": [
-   8017,
-   1820,
-   444
+   6684,
+   2383,
+   472
   ],
   "lat": 40.751621,
   "lon": 72.341939
@@ -595,14 +595,14 @@
   "id": "restoran-5",
   "nom": "Islomobod choyxonasi",
   "turi": "restoran",
-  "holat": "taxminiy",
-  "izoh": "",
-  "manba": "",
+  "holat": "qisman",
+  "izoh": "Bino suratdan (77-uy), 2026-yilda choyxona ko'chaning narigi tomonida",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.374030,40.755923&l=stv,sta",
   "model": "public/models/b/restoran-5.glb",
   "uchburchak": [
-   7032,
-   1167,
-   409
+   7245,
+   1112,
+   355
   ],
   "lat": 40.755962,
   "lon": 72.37439
@@ -611,14 +611,14 @@
   "id": "restoran-6",
   "nom": "Latin",
   "turi": "restoran",
-  "holat": "taxminiy",
-  "izoh": "",
-  "manba": "",
+  "holat": "qisman",
+  "izoh": "Uy suratdan (11A), birinchi qavatida 2026-yilda boshqa do'konlar bor",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.359001,40.757708&l=stv,sta",
   "model": "public/models/b/restoran-6.glb",
   "uchburchak": [
-   2656,
-   763,
-   382
+   10455,
+   5079,
+   858
   ],
   "lat": 40.757343,
   "lon": 72.358893
@@ -979,14 +979,14 @@
   "id": "mehmonxona-13",
   "nom": "Toshkent mehmonxonasi",
   "turi": "mehmonxona",
-  "holat": "taxminiy",
+  "holat": "real",
   "izoh": "",
-  "manba": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.375787,40.754963&l=stv,sta",
   "model": "public/models/b/mehmonxona-13.glb",
   "uchburchak": [
-   10080,
-   1797,
-   693
+   5048,
+   2631,
+   830
   ],
   "lat": 40.754631,
   "lon": 72.375886

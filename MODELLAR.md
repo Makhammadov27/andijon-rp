@@ -2,7 +2,7 @@
 
 Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun ishlatilgan, loyihaga ko'chirilmagan.
 
-## Suratlar asosida (17 ta)
+## Suratlar asosida (21 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -22,44 +22,45 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Makro | `makro.glb` | 13596 / 3754 / 1631 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.356323,40.764815&l=stv,sta) |
 | Elite mehmonxonasi | `elite.glb` | 22122 / 5485 / 1716 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.354605,40.757306&l=stv,sta) |
 | «Andijon» avtovokzali | `avtovokzal.glb` | 2048 / 822 / 344 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.348354,40.759168&l=stv,sta) |
+| Andijon shahar hokimligi | `hokimlik.glb` | 18828 / 11570 / 4366 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.364801,40.748227&l=stv,sta) |
+| Hyundai markazi | `hyundai.glb` | 2603 / 1509 / 393 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.342369,40.756169&l=stv,sta) |
 | Yer usti piyodalar o'tish yo'li | `yer-usti-otish.glb` | 5556 / 3792 / 1178 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.353502,40.758714&l=stv,sta) |
+| O'zbekiston to'yxonasi | `restoran-1.glb` | 5141 / 2981 / 590 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.355728,40.748752&l=stv,sta) |
+| Toshkent mehmonxonasi | `mehmonxona-13.glb` | 5048 / 2631 / 830 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.375787,40.754963&l=stv,sta) |
 
-## Qisman suratlar asosida (12 ta)
+## Qisman suratlar asosida (18 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
 | Gulnora Farm №20 | `gulnora-farm-20.glb` | 10588 / 2578 / 900 | [havola](https://yandex.uz/maps/10329/andijan/search/gulnora%20farm/) |
 | Viloyat qo'g'irchoq teatri | `qogirchoq-teatri.glb` | 11328 / 4647 / 1635 | [havola](https://www.bing.com/images/search?q=Andijon%20viloyati%20qo'g'irchoq%20teatri%20binosi) |
 | Xolis savdo markazi | `xolis.glb` | 11212 / 2746 / 628 | [havola](https://www.bing.com/images/search?q=%D0%90%D0%BD%D0%B4%D0%B8%D0%B6%D0%B0%D0%BD%20%D0%AF%D0%BD%D0%B3%D0%B8%20%D0%B1%D0%BE%D0%B7%D0%BE%D1%80%20%D0%B2%D1%85%D0%BE%D0%B4%20%D1%80%D1%8B%D0%BD%D0%BE%D0%BA) |
+| Jiddai Muborak jome' masjidi | `jiddai-masjidi.glb` | 14867 / 9285 / 4384 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.336087,40.763569&l=stv,sta) |
 | KFC | `kfc.glb` | 5069 / 1208 / 602 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.35283,40.76208) |
 | Bolalar bog'i | `bolalar-bogi.glb` | 3857 / 1757 / 1062 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.356323,40.764815&l=stv,sta) |
 | Andijon qal'asi | `andijon-qalasi.glb` | 2116 / 1325 / 323 | [havola](https://www.bing.com/images/search?q=%D0%90%D0%BD%D0%B4%D0%B8%D0%B6%D0%B0%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BA%D1%80%D0%B5%D0%BF%D0%BE%D1%81%D1%82%D1%8C%20%D0%B2%D1%85%D0%BE%D0%B4%20Andijon%20qal'asi) |
+| Kuranti | `kuranti.glb` | 1218 / 1218 / 546 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.375567,40.754760&l=stv,sta) |
+| Royal Garden | `royal-garden.glb` | 16542 / 5804 / 870 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.347589,40.749025&l=stv,sta) |
 | Qizil amerika tog'i | `amerika-togi.glb` | 3194 / 1510 / 1030 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.356323,40.764815&l=stv,sta) |
+| Gumbaz restorani | `restoran-4.glb` | 6684 / 2383 / 472 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.341880,40.751275&l=stv,sta) |
+| Islomobod choyxonasi | `restoran-5.glb` | 7245 / 1112 / 355 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.374030,40.755923&l=stv,sta) |
+| Latin | `restoran-6.glb` | 10455 / 5079 / 858 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.359001,40.757708&l=stv,sta) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-1.glb` | 3297 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-2.glb` | 3297 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-3.glb` | 3299 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-4.glb` | 3295 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-5.glb` | 3297 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 
-## TAXMINIY (71 ta)
+## TAXMINIY (61 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
-| Andijon shahar hokimligi | `hokimlik.glb` | 23259 / 4288 / 1105 | topilmadi |
-| Jiddai Muborak jome' masjidi | `jiddai-masjidi.glb` | 17010 / 7350 / 3235 | topilmadi |
-| Hyundai markazi | `hyundai.glb` | 3872 / 1215 / 419 | topilmadi |
 | Muhammad Yusuf nomidagi kutubxona | `kutubxona.glb` | 6692 / 1516 / 308 | topilmadi |
-| Kuranti | `kuranti.glb` | 2174 / 1457 / 496 | topilmadi |
-| Royal Garden | `royal-garden.glb` | 33579 / 8207 / 3293 | topilmadi |
 | Sport mehmonxona | `mehmonxona-1.glb` | 12095 / 2101 / 582 | topilmadi |
 | Royal 3 | `mehmonxona-2.glb` | 8994 / 1749 / 598 | topilmadi |
 | Bog'ishamol | `mehmonxona-3.glb` | 26586 / 4269 / 1477 | topilmadi |
-| O'zbekiston to'yxonasi | `restoran-1.glb` | 6881 / 2075 / 332 | topilmadi |
 | Toshkent to'yxonasi | `restoran-2.glb` | 14177 / 2736 / 704 | topilmadi |
 | Restoran | `restoran-3.glb` | 2735 / 799 / 308 | topilmadi |
-| Gumbaz restorani | `restoran-4.glb` | 8017 / 1820 / 444 | topilmadi |
-| Islomobod choyxonasi | `restoran-5.glb` | 7032 / 1167 / 409 | topilmadi |
-| Latin | `restoran-6.glb` | 2656 / 763 / 382 | topilmadi |
 | Hostel House | `mehmonxona-4.glb` | 2859 / 1074 / 141 | topilmadi |
 | Sardor xostel | `mehmonxona-5.glb` | 3208 / 1221 / 217 | topilmadi |
 | Mehmonxona | `mehmonxona-6.glb` | 3198 / 876 / 248 | topilmadi |
@@ -81,7 +82,6 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Restoran | `restoran-8.glb` | 5242 / 2258 / 827 | topilmadi |
 | Anor | `restoran-9.glb` | 3274 / 1522 / 574 | topilmadi |
 | Qizil uy | `mehmonxona-11.glb` | 4085 / 1282 / 268 | topilmadi |
-| Toshkent mehmonxonasi | `mehmonxona-13.glb` | 10080 / 1797 / 693 | topilmadi |
 | Mashrab milliy taomlari | `restoran-12.glb` | 11393 / 4849 / 1674 | topilmadi |
 | O'rikzor choyxonasi | `restoran-13.glb` | 21120 / 4122 / 1138 | topilmadi |
 | Milliy taomlar | `restoran-14.glb` | 7033 / 3077 / 1135 | topilmadi |

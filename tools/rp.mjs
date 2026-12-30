@@ -234,10 +234,12 @@ export const LANDMARKS = [
     lv: 3,
     osm: 491885480,
     gen: 'hokimlik',
+    kir: 0.783, // o'rtadagi «Hokimlik» peshtog'i
     name: 'Andijon shahar hokimligi',
     t: 'idora',
-    ref: 'taxminiy',
-    face: [40.7494, 72.3652],
+    ref: 'real',
+    face: [40.7479, 72.3652],
+    src: Y + '?ll=72.364801,40.748227&l=stv,sta',
   },
   {
     id: 'jiddai-masjidi',
@@ -247,11 +249,22 @@ export const LANDMARKS = [
     gen: 'masjid',
     name: "Jiddai Muborak jome' masjidi",
     t: 'ibodatxona',
-    ref: 'taxminiy',
-    face: [40.7625, 72.3362],
-    src: '',
+    ref: 'qisman',
+    face: [40.7624, 72.3368],
+    src: Y + '?ll=72.336087,40.763569&l=stv,sta',
+    note: "Ko'cha tomonlari, darvoza va minoralar suratdan, hovlisi taxminiy",
   },
-  { id: 'hyundai', osm: 1041345884, gen: 'salon', name: 'Hyundai markazi', t: 'avtosalon', ref: 'taxminiy' },
+  {
+    id: 'hyundai',
+    osm: 1041345884,
+    gen: 'hyundai',
+    name: 'Hyundai markazi',
+    t: 'avtosalon',
+    ref: 'real',
+    face: [40.7558, 72.3429],
+    src: Y + '?ll=72.342369,40.756169&l=stv,sta',
+    note: '2026-yilda bino BYD salonida, belgisi eski suratdan',
+  },
   {
     id: 'kfc',
     osm: 124552184,
@@ -299,7 +312,9 @@ export const LANDMARKS = [
     gen: 'kuranti',
     name: 'Kuranti',
     t: 'yodgorlik',
-    ref: 'taxminiy',
+    ref: 'qisman',
+    src: Y + '?ll=72.375567,40.754760&l=stv,sta',
+    note: 'Tanasi suratdan, soati taxminiy',
     clear: 6,
   },
   {
@@ -320,7 +335,8 @@ export const LANDMARKS = [
     gen: 'royal',
     name: 'Royal Garden',
     t: 'turar-joy',
-    ref: 'taxminiy',
+    ref: 'qisman',
+    src: Y + '?ll=72.347589,40.749025&l=stv,sta',
   },
 ];
 // Yandex Maps'dan aniqlangan avto-bizneslar (OSM'da yo'q)
@@ -361,6 +377,32 @@ const GEN = {
   restoran: 'restoran',
   supermarket: 'market',
   mehmonxona: 'mehmonxona',
+};
+
+// OSM'dan chiqqan bizneslardan surati topilganlari; front: old tomon normali (sharq, janub)
+const SURAT = {
+  'restoran-1': { gen: 'ozbekiston', ref: 'real', ll: '72.355728,40.748752' },
+  'restoran-4': {
+    gen: 'gumbaz',
+    ref: 'qisman',
+    ll: '72.341880,40.751275',
+    front: [0, 1],
+    note: 'Old tomoni suratdan, daraxt ortidagi joyi taxminiy',
+  },
+  'restoran-5': {
+    gen: 'choyxona',
+    ref: 'qisman',
+    ll: '72.374030,40.755923',
+    note: "Bino suratdan (77-uy), 2026-yilda choyxona ko'chaning narigi tomonida",
+  },
+  'restoran-6': {
+    gen: 'latin',
+    ref: 'qisman',
+    ll: '72.359001,40.757708',
+    front: [-0.33, -0.94],
+    note: "Uy suratdan (11A), birinchi qavatida 2026-yilda boshqa do'konlar bor",
+  },
+  'mehmonxona-13': { gen: 'toshkent', ref: 'real', ll: '72.375787,40.754963' },
 };
 
 export function buildRP(C) {
@@ -592,7 +634,7 @@ export function buildRP(C) {
       const fe = front(b, L.face && ll(...L.face)),
         c = cen(b.p);
       put(L, b, [r2(c[0]), r2(c[1])], [fe.nx, fe.nz], fe);
-      ent[L.id] = { e: fe, t: 0.5 };
+      ent[L.id] = { e: fe, t: L.kir || 0.5 };
       L.o.pts = b.p;
       continue;
     }
@@ -786,6 +828,8 @@ export function buildRP(C) {
           e = k;
         }
       }
+      const F = SURAT[id]?.front;
+      if (F) e = E.reduce((p, k) => (k.nx * F[0] + k.nz * F[1] > p.nx * F[0] + p.nz * F[1] ? k : p));
       t = ((q.x - e.a[0]) * (e.c[0] - e.a[0]) + (q.z - e.a[1]) * (e.c[1] - e.a[1])) / e.l / e.l;
       const W = Math.min(e.l, 7),
         key = e,
@@ -826,7 +870,16 @@ export function buildRP(C) {
         S[S.length - 1] = t;
         const c = cen(q.b.p).map(r2);
         const o = put(
-          { id, gen: GEN[q.t], name: q.n, t: q.t, ref: 'taxminiy', col: q.c },
+          {
+            id,
+            gen: GEN[q.t],
+            name: q.n,
+            t: q.t,
+            ref: 'taxminiy',
+            col: q.c,
+            ...SURAT[id],
+            src: SURAT[id] ? `${Y}?ll=${SURAT[id].ll}&l=stv,sta` : '',
+          },
           q.b,
           c,
           [e.nx, e.nz],
@@ -910,7 +963,7 @@ export function buildRP(C) {
           osm: L.osm ? 'w' + L.osm : '',
         },
         e: ent[L.id]?.e,
-        t: 0.5,
+        t: ent[L.id]?.t ?? 0.5,
       });
 
   // ---------- gameplay nuqtalari ----------
