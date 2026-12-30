@@ -28,6 +28,7 @@ const rng = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646,
 const game = (s) => {
   const g = {
     state: s,
+    key: (k) => k.replace('Key', ''),
     jobs: new Jobs({ businesses: B, nav, state: s, rng }),
     said: [],
     say: (t) => g.said.push(t),

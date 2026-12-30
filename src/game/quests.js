@@ -13,7 +13,7 @@ export const QUESTS = [
   {
     id: 'taxi1',
     n: 'Birinchi yo‘lovchi',
-    d: 'J ni bosing, yo‘lovchini manziliga eltib qo‘ying',
+    d: 'Telefonda Yandex taksini yoqing, yo‘lovchini manziliga eltib qo‘ying',
     at: N('taxi', 1),
     pay: 500_000,
   },

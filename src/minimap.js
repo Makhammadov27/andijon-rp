@@ -1,6 +1,22 @@
 // Mini-xarita va katta xarita: bitta oldindan chizilgan rasmdan
 const K = 0.75; // 1 metr = 0.75 piksel
+// Katta xaritadagi tanlov: [kaliti, nomi, turlari yoki sharti]
+export const MAPKIND = [
+  ['', 'Hammasi'],
+  ['ovqat', 'Ovqatlanish', ['kafe', 'restoran', 'fastfud']],
+  ['dokon', 'Do‘konlar', ['dokon', 'supermarket', 'bozor', 'savdo-markazi']],
+  ['yoqilgi', 'Yoqilg‘i', ['yoqilgi']],
+  ['avto', 'Avtoservis va moyka', ['avtoservis', 'avtomoyka', 'ehtiyot-qismlar']],
+  ['salon', 'Avtosalon', ['avtosalon']],
+  ['tibbiyot', 'Shifoxona va dorixona', ['shifoxona', 'dorixona']],
+  ['bank', 'Bank', ['bank']],
+  ['yotoq', 'Mehmonxona', ['mehmonxona', 'turar-joy']],
+  ['sotuv', 'Sotuvda', (b) => b.ownership.forSale && !b.ownership.owner],
+  ['meniki', 'Meniki', (b) => !!b.ownership.owner],
+];
 export class MiniMap {
+  kind = '';
+  shown = [];
   constructor(d, rp) {
     this.d = d;
     this.rp = rp;
@@ -170,7 +186,11 @@ export class MiniMap {
     g.font = `750 ${15 * q}px "Sofia Sans Variable", sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (const b of this.rp.businesses) {
+    const kind = MAPKIND.find((k) => k[0] === this.kind)[2];
+    this.shown = !kind
+      ? []
+      : this.rp.businesses.filter((b) => (typeof kind === 'function' ? kind(b) : kind.includes(b.type)));
+    for (const b of kind ? [] : this.rp.businesses) {
       const own = !!b.ownership.owner;
       g.fillStyle = own ? '#0f8a4b' : b.color || '#8a5a1c';
       g.beginPath();
@@ -178,7 +198,8 @@ export class MiniMap {
       g.fill();
     }
     const used = [];
-    for (const p of this.rp.teleports.map((t) => ({ p: t.p, n: t.n }))) {
+    if (kind) this.marks(g, X, Z, q, v, ox, cv.width - ox);
+    for (const p of kind ? [] : this.rp.teleports.map((t) => ({ p: t.p, n: t.n }))) {
       const x = X(p.p[0]),
         y = Z(p.p[1]);
       g.fillStyle = '#d8232a';
@@ -206,6 +227,50 @@ export class MiniMap {
     g.rotate(Math.PI - v.h);
     this.arrow(g, 11 * q);
     g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // tanlangan turdagi bizneslar: katta belgi, nomi joy bo'lsagina yoziladi (yaqini birinchi)
+  marks(g, X, Z, q, v, left, right) {
+    const L = this.shown
+        .map((b) => ({ b, x: X(b.entrance.p[0]), y: Z(b.entrance.p[1]) }))
+        .sort((a, c) => Math.hypot(a.x - X(v.x), a.y - Z(v.z)) - Math.hypot(c.x - X(v.x), c.y - Z(v.z))),
+      used = [];
+    for (const { b, x, y } of L) {
+      g.beginPath();
+      g.arc(x, y, 6.5 * q, 0, 7);
+      g.fillStyle = b.ownership.owner ? '#0f8a4b' : '#0b4c9c';
+      g.strokeStyle = '#fff';
+      g.lineWidth = 2 * q;
+      g.fill();
+      g.stroke();
+      used.push([x, y, 8 * q, 8 * q]);
+    }
+    g.font = `700 ${13 * q}px "Sofia Sans Variable", sans-serif`;
+    for (const { b, x, y } of L) {
+      const w = g.measureText(b.name).width / 2 + 3 * q,
+        tx = Math.max(left + w, Math.min(right - w, x)),
+        ty = y - 15 * q;
+      if (used.some((u) => Math.abs(u[0] - tx) < u[2] + w && Math.abs(u[1] - ty) < u[3] + 7 * q)) continue;
+      used.push([tx, ty, w, 7 * q]);
+      g.lineWidth = 4 * q;
+      g.strokeStyle = '#fff';
+      g.strokeText(b.name, tx, ty);
+      g.fillStyle = '#12305a';
+      g.fillText(b.name, tx, ty);
+    }
+  }
+  // bosilgan joydagi belgi
+  pick(cv, e) {
+    const [x, z] = this.world(cv, e);
+    let best = null,
+      bd = 14 / this.b.s;
+    for (const b of this.shown) {
+      const d = Math.hypot(b.entrance.p[0] - x, b.entrance.p[1] - z);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
   }
   world(cv, e) {
     const r = cv.getBoundingClientRect(),

@@ -6,19 +6,22 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 
 - 11 mingdan ortiq bino, haqiqiy ko'cha nomlari va konturlari (OpenStreetMap)
 - 100 ta alohida modellangan bino: vokzal, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
-- 446 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
+- 447 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
+- Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
+- Do'kon, kafe, avtosalon, bank va uyning ichki xonalari
 - 7 ta mashina: Malibu, Onix, Nexia 2, Nexia 3, Spark, Damas va Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
 
 ## O'yin
 
-- **Ish:** Yandex taksi (J, Damasdan boshqa hamma mashinada), kuryerlik (EVOS, Oqtepa Lavash va Bananzadan), yuk tashish (supermarket, bozor, mebel). GPS yo'lni minixaritada ko'rsatadi.
-- **Hayot:** qorin, suv, kuch va sog'liq. Do'kon, kafe, mehmonxona, dorixona va shifoxonalar ishlaydi.
-- **Mashina:** boshida Nexia 2, qolganlarini menyudan bepul tanlash yoki avtosalondan olish mumkin (bepul olingani sotilmaydi). Har birining bagi, holati va ish haqiga ta'siri alohida. Yoqilg'i shoxobchasi, avtoservis, avtomoyka.
+- **Ish:** Yandex taksi (J, Damasdan boshqa hamma mashinada), kuryerlik (EVOS, Oqtepa Lavash va Bananzadan), pochta posilkalari, yuk tashish (supermarket, bozor, mebel). Vokzaldan olingan yo'lovchi haqi yuqoriroq. GPS yo'lni minixaritada ko'rsatadi.
+- **Topshiriqlar:** 15 ta asosiy va har kuni 3 ta kichik topshiriq, mukofoti bilan. Bir o'yin kuni 24 daqiqa.
+- **Hayot:** qorin, suv, kuch va sog'liq. Deyarli hamma biznesda xizmat bor. Kvartirani ijaraga yoki sotib olsa bo'ladi: bepul uyqu, javon, garaj. Ko'ylak, shim, do'ppi, kurtka, soch va soqol almashadi.
+- **Mashina:** boshida Nexia 2, qolganlarini menyudan bepul tanlash yoki avtosalondan olish mumkin (bepul olingani sotilmaydi, tuning va sug'urta ham faqat sotib olinganiga). Har birining bagi, holati va ish haqiga ta'siri alohida. Yoqilg'i shoxobchasi, avtoservis, avtomoyka.
 - **Biznes:** to'liq yoki kreditga sotib olish, kassa, ombor, daraja, sotish.
-- **Qoidalar:** qizil chiroq va radar jarimalari.
+- **Qoidalar:** qizil chiroq, radar va piyodani urish jarimalari. Jarima 1 mln so'mdan oshsa patrul quvadi; 60 soniya ko'rinmasangiz yo'qotadi. Kassada jarima 10% arzon.
 
-Yutuq brauzerda saqlanadi. Narxlar va muvozanat: `src/game/config.js`.
+Yutuq brauzerda saqlanadi, Sozlamalar oynasida uni faylga saqlab, boshqa brauzerda ochsa bo'ladi. Narxlar va muvozanat: `src/game/config.js`.
 
 ## Ishga tushirish
 
@@ -40,6 +43,7 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 | W A S D, sichqon | yurish yoki haydash, qarash |
 | Shift, Probel | yugurish, sakrash (mashinada qo'l tormozi) |
 | E | mashinaga o'tirish va tushish, biznes oynasi |
+| B | mashinada radio |
 | P, 1–9 | telefon, ro'yxatdan tanlash |
 | J | taksi ishini boshlash va tugatish |
 | G | dron, keyin erkin kamera |
@@ -48,12 +52,14 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 | V, C | piyodada va mashinada kamera |
 | N, L, K, F | vaqt, nomlar, ovoz, FPS |
 
+Tugmalarni Sozlamalar oynasida almashtirsa bo'ladi. Geympad ham ishlaydi.
+
 ## Papkalar
 
 | Papka | Ichida |
 |---|---|
 | `src` | shahar va boshqaruv kodi |
-| `src/game` | o'yin mantig'i: iqtisod, ishlar, GPS, biznes |
+| `src/game` | o'yin mantig'i: iqtisod, ishlar, GPS, biznes, topshiriqlar, uy |
 | `public` | tayyor xarita, modellar va teksturalar |
 | `tools` | xarita generatori, sinovlar, GLB eksport |
 | `blender` | modellarni yasaydigan skriptlar |
@@ -61,7 +67,7 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 
 `npm run shahar` butun shaharni `export/andijon-shahar.glb` fayliga chiqaradi. U 100 MB dan katta, shuning uchun omborda saqlanmaydi.
 
-Kamchiliklar va bo'lingan ishlar: [VAZIFALAR.md](VAZIFALAR.md). Jamoada ishlash tartibi: [CONTRIBUTING.md](CONTRIBUTING.md). Boshqa loyihaga ulash: [INTEGRATSIYA.md](INTEGRATSIYA.md). Har bir modelning aniqligi va manbasi: [MODELLAR.md](MODELLAR.md).
+Qilingan va qolgan ishlar: [VAZIFALAR.md](VAZIFALAR.md). Jamoada ishlash tartibi: [CONTRIBUTING.md](CONTRIBUTING.md). Boshqa loyihaga ulash: [INTEGRATSIYA.md](INTEGRATSIYA.md). Har bir modelning aniqligi va manbasi: [MODELLAR.md](MODELLAR.md).
 
 ## Mashina qo'shish
 

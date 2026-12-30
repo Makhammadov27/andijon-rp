@@ -322,28 +322,24 @@ export class PoliceView {
   }
 }
 
-// Sirena: past va yumshoq ikki ohang
+// Sirena: past va yumshoq ikki ohang. Balandligi umumiy ovoz sozlamasiga bo'ysunadi
 export class Siren {
-  constructor(muted) {
-    this.muted = muted;
+  constructor(snd) {
+    this.snd = snd;
   }
   update(on, dist, t) {
-    const vol = on && !this.muted() ? 0.05 * clamp(1 - dist / 130, 0, 1) : 0;
-    if (!this.c) {
-      if (!vol) return;
-      try {
-        this.c = new AudioContext();
-      } catch {
-        return;
-      }
-      this.o = this.c.createOscillator();
-      this.g = this.c.createGain();
+    const c = this.snd.c,
+      vol = on ? 0.09 * clamp(1 - dist / 130, 0, 1) : 0;
+    if (!c || (!this.o && !vol)) return;
+    if (!this.o) {
+      this.o = c.createOscillator();
+      this.g = c.createGain();
       this.g.gain.value = 0;
       this.o.type = 'sine';
-      this.o.connect(this.g).connect(this.c.destination);
+      this.o.connect(this.g).connect(this.snd.bus.fx.gate);
       this.o.start();
     }
-    this.g.gain.setTargetAtTime(vol, this.c.currentTime, 0.12);
-    this.o.frequency.setTargetAtTime(Math.floor(t * 1.6) % 2 ? 560 : 430, this.c.currentTime, 0.06);
+    this.g.gain.setTargetAtTime(vol, c.currentTime, 0.12);
+    this.o.frequency.setTargetAtTime(Math.floor(t * 1.6) % 2 ? 560 : 430, c.currentTime, 0.06);
   }
 }

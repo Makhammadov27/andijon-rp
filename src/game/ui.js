@@ -76,7 +76,7 @@ export class GameUi {
     hud.append(this.stat, this.carBox, this.job, this.phone);
     document.body.append(this.fade);
   }
-  update(s, jobs, act, nav) {
+  update(s, jobs, act, nav, key) {
     put(this.money, som(s.cash));
     const m = Math.floor(s.clock),
       hh = String(Math.floor(m / 60)).padStart(2, '0'),
@@ -97,8 +97,15 @@ export class GameUi {
     set('cond', s.cond);
 
     const c = jobs.cur;
-    // oyna ochiq bo'lsa topshiriq kartasi xalaqit bermaydi
-    const Q = !c && !jobs.on && !nav && this.phone.hidden && this.panel.hidden && quest(s);
+    // oyna yoki o'rgatish ochiq bo'lsa topshiriq kartasi xalaqit bermaydi
+    const Q =
+      !c &&
+      !jobs.on &&
+      !nav &&
+      this.phone.hidden &&
+      this.panel.hidden &&
+      !document.querySelector('#tut:not([hidden])') &&
+      quest(s);
     this.job.hidden = !c && !jobs.on && !nav && !Q;
     if (this.job.hidden) return;
     if (Q) {
@@ -116,7 +123,7 @@ export class GameUi {
     if (!c) {
       put(this.jt, nav ? 'Navigator' : 'Yandex taksi');
       put(this.jn, nav ? nav.n : 'Buyurtma kutilmoqda');
-      put(this.ji, nav ? d : 'Mashinada bo‘ling. J: ishni tugatish');
+      put(this.ji, nav ? d : `Mashinada bo‘ling. ${key('KeyJ')}: ishni tugatish`);
       this.job.classList.remove('late');
       return;
     }
@@ -304,7 +311,7 @@ export const PAGES = {
       items: [
         {
           n: jobs.on ? 'Yandex taksini tugatish' : 'Yandex taksi',
-          p: 'J',
+          p: g.key('KeyJ'),
           no:
             !jobs.on &&
             ((jobs.cur && 'Sizda buyurtma bor') ||
@@ -385,7 +392,7 @@ export const PAGES = {
       title: 'Bizneslarim',
       rows: K.length
         ? [['Kunlik tushum', short(K.reduce((a, k) => a + s.gross(s.byId.get(k)), 0)) + ' so‘m']]
-        : [['Biznesingiz yo‘q', 'eshigi oldida E ni bosing']],
+        : [['Biznesingiz yo‘q', `eshigi oldida ${g.key('KeyE')} ni bosing`]],
       items: K.slice(0, 9).map((k) => {
         const b = s.byId.get(k),
           q = s.biz[k];

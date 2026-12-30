@@ -172,7 +172,7 @@ export function createGame(h) {
       p.rows,
       items,
       pick,
-      page === 'main' ? 'Raqamni bosing. P yopish' : '0 orqaga   P yopish',
+      page === 'main' ? `Raqamni bosing. ${g.key('KeyP')} yopish` : `0 orqaga   ${g.key('KeyP')} yopish`,
     );
   };
   const drawBiz = () => {
@@ -214,6 +214,7 @@ export function createGame(h) {
 
   const pos = () => (h.getAct() === 'drive' ? v : man);
   const g = {
+    key: h.key || ((k) => k.replace('Key', '')), // almashtirilgan tugma yoki geympad nomi
     state,
     jobs,
     say,
@@ -298,7 +299,7 @@ export function createGame(h) {
       const L = new Set(jobs.sources(kind)),
         b = g.closest((q) => L.has(q));
       g.waypoint(b);
-      say(`${b.name}: eshigi oldida E ni bosing`, 3000);
+      say(`${b.name}: eshigi oldida ${g.key('KeyE')} ni bosing`, 3000);
     },
     // yo'lovchi yoki yuk bor paytda mashina almashtirilmaydi
     carLock: () =>
@@ -596,12 +597,12 @@ export function createGame(h) {
         law.near(v, 130)
       ) {
         radarT = 12;
-        tone(740, 740);
+        api.emit('game', { t: 'warn' });
         say(`Oldinda radar, ${LAW.speed} km/soat`, 1800);
       }
       if ((uiT += dt) > 0.12) {
         info = guide(uiT, p, act);
-        ui.update(state, jobs, act, info);
+        ui.update(state, jobs, act, info, g.key);
         uiT = 0;
         if ((page === 'salon' || page === 'wear' || page === 'store') && phone() && shopAt) {
           const [x, z] = shopAt.interaction.p;

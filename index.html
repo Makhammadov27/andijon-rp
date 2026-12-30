@@ -42,60 +42,8 @@
           <legend>Ob-havo</legend>
           <div id="havo" class="seg"></div>
         </fieldset>
-        <fieldset>
-          <legend>Grafika</legend>
-          <div id="gfx" class="seg"></div>
-        </fieldset>
-        <dl class="keys">
-          <div>
-            <dt>W A S D</dt>
-            <dd>yurish</dd>
-          </div>
-          <div>
-            <dt>Sichqon</dt>
-            <dd>qarash</dd>
-          </div>
-          <div>
-            <dt>E</dt>
-            <dd>harakat</dd>
-          </div>
-          <div>
-            <dt>P</dt>
-            <dd>telefon</dd>
-          </div>
-          <div>
-            <dt>J</dt>
-            <dd>taksi ishi</dd>
-          </div>
-          <div>
-            <dt>G</dt>
-            <dd>dron</dd>
-          </div>
-          <div>
-            <dt>T</dt>
-            <dd>joylar</dd>
-          </div>
-          <div>
-            <dt>M</dt>
-            <dd>xarita</dd>
-          </div>
-          <div>
-            <dt>X</dt>
-            <dd>mashina chaqirish</dd>
-          </div>
-          <div>
-            <dt>N</dt>
-            <dd>kun / tun</dd>
-          </div>
-          <div>
-            <dt>L</dt>
-            <dd>nomlar</dd>
-          </div>
-          <div>
-            <dt>Esc</dt>
-            <dd>menyu</dd>
-          </div>
-        </dl>
+        <button id="setopen" type="button">Sozlamalar</button>
+        <dl id="keylist" class="keys"></dl>
       </section>
       <footer>
         Xarita: ©
@@ -116,11 +64,52 @@
       <small>© OpenStreetMap</small>
     </div>
 
+    <dialog id="settings" aria-labelledby="set-title">
+      <header>
+        <h2 id="set-title">Sozlamalar</h2>
+        <button id="set-close" type="button">Yopish</button>
+      </header>
+      <div class="cols">
+        <div>
+          <section id="set-sound"><h3>Ovoz</h3></section>
+          <section id="set-mouse"><h3>Sichqon</h3></section>
+          <section id="set-view">
+            <h3>Ko‘rinish</h3>
+            <div id="gfx" class="seg" role="group" aria-label="Grafika"></div>
+          </section>
+          <section>
+            <h3>Yutuq</h3>
+            <div class="row">
+              <button id="set-export" type="button">Faylga saqlash</button>
+              <button id="set-import" type="button">Fayldan ochish</button>
+              <button id="set-tut" type="button">O‘rgatishni qaytarish</button>
+            </div>
+            <input id="set-file" type="file" accept=".json,application/json" hidden />
+          </section>
+        </div>
+        <section>
+          <h3>Tugmalar</h3>
+          <div id="set-keys"></div>
+          <div class="row"><button id="set-keysreset" type="button">Boshlang‘ich tugmalar</button></div>
+          <h3>Geympad</h3>
+          <p id="set-pad"></p>
+          <p>
+            Chap stik yurish va rul, o‘ng stik qarash, RT gaz, LT tormoz. Y mashinaga o‘tirish, X taksi ishi,
+            krestovina tepaga telefon, Start menyu. Oynalarda A tanlash, B orqaga.
+          </p>
+        </section>
+      </div>
+      <footer>
+        <p id="set-note" role="status"></p>
+        <button id="set-apply" type="button" class="warn" hidden>Shu yutuqni ochish</button>
+      </footer>
+    </dialog>
+
     <div id="map" class="screen" hidden>
       <div class="maphead">
-        <strong>Andijon markazi</strong><span>Borish uchun ko‘chani bosing</span
-        ><button id="mapx">Yopish</button>
+        <strong>Andijon markazi</strong><span id="maptip"></span><button id="mapx">Yopish</button>
       </div>
+      <div id="mapkinds" class="chips" role="group" aria-label="Xaritada ko‘rsatish"></div>
       <canvas id="big"></canvas>
     </div>
 

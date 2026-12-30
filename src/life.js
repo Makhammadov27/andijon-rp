@@ -21,7 +21,7 @@ export function createLife({
   getAct,
   getMode,
   getGfx,
-  isMuted,
+  snd,
 }) {
   const max = { past: 24, orta: 32, yuqori: 40 },
     streets = new Streets(map, rp, world.signals),
@@ -55,7 +55,7 @@ export function createLife({
     game.fine('Piyodani urib yubordingiz', LAW.person);
   };
   // ---------- patrul ----------
-  const siren = new Siren(isMuted),
+  const siren = new Siren(snd),
     pol = new PoliceView(scene),
     bar = document.createElement('div');
   bar.id = 'patrul';
