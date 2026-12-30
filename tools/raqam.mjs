@@ -1,5 +1,6 @@
 // Davlat raqamini mashinadagi o'z joyiga qo'yadi: node tools/raqam.mjs
 // Haydaladigan (cars/*.glb) va ko'chadagi (kocha.glb) modellarni birga tuzatadi, qayta ishga tushirsa ham bo'ladi.
+// Ko'chadagi modelda raqam umuman bo'lmasa (nexia2), haydaladigan modeldan ko'chirib qo'shadi.
 // Balandliklar blender/mashinalar.py dagi `plate` bilan bir xil bo'lsin.
 import { readFileSync, writeFileSync } from 'node:fs';
 // raqam markazining balandligi (m): old, orqa
@@ -25,18 +26,48 @@ function open(f) {
     const d = new T(b.buffer.slice(at, at + len));
     return { d, a, save: () => Buffer.from(d.buffer).copy(b, at - b.byteOffset) };
   };
-  // faylni saqlash: chegaralar (min/max) JSON ichida, uzunligi o'zgarmasligi uchun BIN qismi ko'chiriladi
+  // accessor oxiriga qiymat qo'shish (saqlaganda yoziladi)
+  const more = new Map();
+  const add = (i, d) => more.set(i, Buffer.from(d.buffer, d.byteOffset, d.byteLength));
+  // faylni saqlash: chegaralar (min/max) JSON ichida, qo'shilgan narsa bo'lsa BIN qismi qayta teriladi
   const save = () => {
+    let rest = b.subarray(20 + n);
+    if (more.size) {
+      const L = [];
+      let at = 0;
+      j.bufferViews.forEach((v, i) => {
+        // har accessorning o'z bufferView'i bor (Blender shunday yozadi)
+        const k = j.accessors.findIndex((a) => a.bufferView === i),
+          o = bin + (v.byteOffset || 0),
+          q = [b.subarray(o, o + v.byteLength)];
+        if (more.has(k)) {
+          const a = j.accessors[k],
+            size = v.byteLength / a.count;
+          q.push(more.get(k));
+          a.count += more.get(k).length / size;
+        }
+        const len = q.reduce((s, p) => s + p.length, 0),
+          pad = (4 - (len % 4)) % 4;
+        v.byteOffset = at;
+        v.byteLength = len;
+        L.push(...q, Buffer.alloc(pad));
+        at += len + pad;
+      });
+      j.buffers[0].byteLength = at;
+      const h = Buffer.alloc(8);
+      h.writeUInt32LE(at, 0);
+      h.write('BIN\0', 4, 'latin1');
+      rest = Buffer.concat([h, ...L]);
+    }
     let s = Buffer.from(JSON.stringify(j));
     s = Buffer.concat([s, Buffer.alloc((4 - (s.length % 4)) % 4, 32)]);
-    const rest = b.subarray(20 + n),
-      h = Buffer.alloc(20);
+    const h = Buffer.alloc(20);
     b.copy(h, 0, 0, 20);
     h.writeUInt32LE(20 + s.length + rest.length, 8);
     h.writeUInt32LE(s.length, 12);
     writeFileSync(u, Buffer.concat([h, s, rest]));
   };
-  return { j, arr, save };
+  return { j, arr, add, save };
 }
 const bounds = (P) => {
   P.a.min = [0, 1, 2].map((k) => P.d.reduce((m, v, i) => (i % 3 === k ? Math.min(m, v) : m), Infinity));
@@ -52,7 +83,8 @@ for (const id in Y) {
     if (m.name === 'carbody')
       for (const p of m.primitives) {
         const P = car.arr(p.attributes.POSITION);
-        if (car.j.materials[p.material].name === 'plate') plate = { P, N: car.arr(p.attributes.NORMAL) };
+        if (car.j.materials[p.material].name === 'plate')
+          plate = { P, N: car.arr(p.attributes.NORMAL), I: car.arr(p.indices).d };
         else tris.push([P.d, car.arr(p.indices).d]);
       }
   // (x, y) nuqtada kuzovning eng tashqi yuzasi; s: 1 old, -1 orqa
@@ -120,8 +152,9 @@ for (const id in Y) {
   car.save();
   for (const m of kocha.j.meshes)
     if (m.name.startsWith(id) && m.name.endsWith('rest')) {
-      const P = kocha.arr(m.primitives[0].attributes.POSITION),
-        N = kocha.arr(m.primitives[0].attributes.NORMAL);
+      const { attributes: A, indices } = m.primitives[0],
+        P = kocha.arr(A.POSITION),
+        N = kocha.arr(A.NORMAL);
       let n = 0;
       for (let i = 0; i < P.d.length; i += 3) {
         const q = moved.find(([o]) => Math.hypot(P.d[i] - o[0], P.d[i + 1] - o[1], P.d[i + 2] - o[2]) < 1e-3);
@@ -133,7 +166,23 @@ for (const id in Y) {
       P.save();
       N.save();
       bounds(P);
-      console.log('  ', m.name, n, 'uch');
+      if (!n) {
+        const v = plate.P.a.count,
+          c = kocha.arr(A.COLOR_0),
+          k = c.d instanceof Float32Array ? 1 : 65535;
+        kocha.add(A.POSITION, plate.P.d);
+        for (const q of ['min', 'max']) P.a[q] = P.a[q].map((v, i) => Math[q](v, plate.P.a[q][i]));
+        kocha.add(A.NORMAL, plate.N.d);
+        kocha.add(
+          A.COLOR_0,
+          new c.d.constructor(v * 4).map((_, i) => (i % 4 === 3 ? 1 : 0.75) * k),
+        );
+        kocha.add(
+          indices,
+          kocha.arr(indices).d.constructor.from(plate.I, (i) => i + P.a.count),
+        );
+      }
+      console.log('  ', m.name, n ? n + ' uch' : 'qo‘shildi');
     }
 }
 kocha.save();
