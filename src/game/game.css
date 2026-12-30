@@ -246,3 +246,19 @@
 #hud:has(#carstat[hidden]) #phone {
   max-height: calc(100vh - 176px);
 }
+/* past ekranda (1366x768) telefonning hamma qatori sig'sin */
+@media (max-height: 820px) {
+  #phone {
+    padding: 14px 18px 12px;
+  }
+  .acts {
+    gap: 3px;
+  }
+  .acts button {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #hud #phone small {
+    margin-top: 6px;
+  }
+}
