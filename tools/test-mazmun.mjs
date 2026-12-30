@@ -438,4 +438,27 @@ const act = (g, b, re) => actions(b, g).find((a) => re.test(a.n)),
     T.map((x) => x.toFixed(2)).join(' ') + ` soat, ${cheap.name}`,
   );
 }
+// ---------- zaryadlash ----------
+{
+  const s = new GameState({ v: 1, cash: 1e6, cars: { seal6: { fuel: 30, bat: 5 } }, car: 'seal6' });
+  ok('gibrid: batareyasi saqlovdan', s.plug && !s.electric && s.bat === 5 && s.batMax === 19);
+  s.drive(1000, 1);
+  ok('gibrid avval tokda yuradi', s.fuel === 30 && s.bat < 5, s.bat.toFixed(2));
+  s.drive(9000, 1);
+  ok('zaryad tugasa benzinga o‘tadi', s.bat === 0 && s.fuel < 30, s.fuel.toFixed(1));
+  s.fuel = 0;
+  ok('ikkalasi tugasa yurmaydi', s.power === 0);
+  const c = s.chargeCost();
+  ok('to‘liq zaryadlash', s.charge() && s.bat === 19 && s.cash === 1e6 - c && s.power > 0, c);
+  ok('to‘la batareyaga pul olinmaydi', !s.charge() && s.cash === 1e6 - c);
+  const n = new GameState({ v: 1, cash: 1e6, cars: { nexia2: { fuel: 5 } } });
+  ok('benzinli mashina zaryadlanmaydi', !n.plug && !n.charge() && n.cash === 1e6);
+  // to'liq elektromobil: ro'yxatda hali yo'q, nexia2 ning o'rniga sinab ko'riladi
+  C.PLUG.nexia2 = {};
+  ok('elektromobilga benzin quyilmaydi', n.electric && !n.refuel(10) && n.fuelCost() === 0);
+  ok('elektromobil zaryadlanadi', n.charge(10) && n.fuel === 15 && n.cash === 1e6 - 25_000, n.cash);
+  n.drive(100_000, 1);
+  ok('zaryadsiz yurmaydi', n.fuel === 0 && n.power === 0);
+  delete C.PLUG.nexia2;
+}
 process.exit(bad ? 1 : 0);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { C, hash } from './citygeo.js';
+import { BIG } from './katta.js';
 import { signTexture } from './textures.js';
 
 const Y0 = -60;
@@ -566,7 +567,7 @@ export class Room {
     }
     // sotuvdagi mashinalar
     if (k.cars) {
-      const ids = Object.keys(o.lods),
+      const ids = Object.keys(o.lods).filter((k) => !BIG.includes(k)),
         CC = [0xe9e9e4, 0x6e0c14, 0x123c70, 0x23262a, 0x9aa1a6];
       const body = new THREE.MeshStandardMaterial({
         vertexColors: true,

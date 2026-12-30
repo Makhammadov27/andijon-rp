@@ -5,6 +5,8 @@ import {
   CAR,
   GARAGE,
   FIRST_CAR,
+  PLUG,
+  TOK,
   CAR_SELL,
   BIZ,
   DAY,
@@ -331,11 +333,13 @@ export class GameState {
 
   // ---------- mashina ----------
   addCar(id, q = {}) {
-    const { tank } = GARAGE[id];
+    const { tank } = GARAGE[id],
+      kwh = PLUG[id]?.kwh;
     this.cars[id] = {
       fuel: clamp(num(q.fuel, tank), 0, tank),
       cond: clamp(num(q.cond, 100)),
       dirt: clamp(num(q.dirt, 0)),
+      ...(kwh && { bat: clamp(num(q.bat, kwh), 0, kwh) }),
       ...(q.free && { free: 1 }), // menyudan bepul tanlangan: sotilmaydi
       ...(q.tune > 0 && !q.free && { tune: clamp(Math.floor(num(q.tune, 0)), 0, TUNE.length) }),
       ...(q.care > 0 && !q.free && { care: num(q.care, 0) }),
@@ -343,6 +347,20 @@ export class GameState {
   }
   get tank() {
     return GARAGE[this.car].tank;
+  }
+  get plug() {
+    return !!PLUG[this.car];
+  }
+  // faqat tokda yuradi: fuel va tank benzin emas, kVt·soat
+  get electric() {
+    return this.plug && !PLUG[this.car].gibrid;
+  }
+  // gibridning batareyasi
+  get bat() {
+    return this.cars[this.car].bat || 0;
+  }
+  get batMax() {
+    return PLUG[this.car]?.kwh || 0;
   }
   buyCar(id) {
     if ((this.cars[id] && !this.cars[id].free) || !this.pay(GARAGE[id].price)) return false;
@@ -396,7 +414,15 @@ export class GameState {
   drive(m, gas) {
     const km = m / 1000;
     const use = this.tuned.reduce((a, t) => a * (t.use || 1), GARAGE[this.car].use);
-    this.fuel = Math.max(0, this.fuel - km * CAR.lPerKm * use * (0.6 + 0.4 * Math.min(1, gas)));
+    let u = km * use * (0.6 + 0.4 * Math.min(1, gas));
+    if (this.bat > 0) {
+      // batareya yetmagan qismi benzinga o'tadi
+      const need = u * TOK.perKm,
+        b = Math.min(need, this.bat);
+      this.cars[this.car].bat -= b;
+      u *= 1 - b / (need || 1);
+    }
+    this.fuel = Math.max(0, this.fuel - u * (this.electric ? TOK.perKm : CAR.lPerKm));
     this.count('km', km);
     this.n.by[this.car] = (this.n.by[this.car] || 0) + m;
     this.dirt = clamp(this.dirt + km * 5);
@@ -408,15 +434,36 @@ export class GameState {
     this.hp = clamp(this.hp - Math.max(0, p - 8) * 2.4);
   }
   get power() {
-    return this.fuel <= 0 ? 0 : this.cond < 15 ? 0.45 : this.tuned.reduce((a, t) => a * (t.gas || 1), 1);
+    return this.fuel <= 0 && this.bat <= 0
+      ? 0
+      : this.cond < 15
+        ? 0.45
+        : this.tuned.reduce((a, t) => a * (t.gas || 1), 1);
   }
   fuelCost(l = this.tank) {
+    if (this.electric) return 0;
     return Math.ceil(Math.min(l, this.tank - this.fuel)) * CAR.fuelPrice;
   }
   refuel(l = this.tank) {
     const c = this.fuelCost(l);
     if (!c || !this.pay(c)) return false;
     this.fuel = Math.min(this.tank, this.fuel + l);
+    this.count('fuel');
+    return true;
+  }
+  // zaryadlash: gibridda batareya, elektromobilda asosiy zaryad
+  chargeLeft() {
+    return !this.plug ? 0 : this.electric ? this.tank - this.fuel : this.batMax - this.bat;
+  }
+  chargeCost(k = 1e9) {
+    return Math.ceil(Math.min(k, this.chargeLeft())) * TOK.price;
+  }
+  charge(k = 1e9) {
+    const c = this.chargeCost(k),
+      n = Math.min(k, this.chargeLeft());
+    if (!c || !this.pay(c)) return false;
+    if (this.electric) this.fuel += n;
+    else this.cars[this.car].bat = this.bat + n;
     this.count('fuel');
     return true;
   }

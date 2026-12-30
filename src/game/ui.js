@@ -58,7 +58,8 @@ export class GameUi {
 
     this.carBox = el('div');
     this.carBox.id = 'carstat';
-    this.carBox.append(bar('fuel', 'Yoqilg‘i'), bar('cond', 'Holati'));
+    this.carBox.append(bar('bat', 'Batareya'), bar('fuel', 'Yoqilg‘i'), bar('cond', 'Holati'));
+    [this.batBox, this.fuelBox] = this.carBox.children;
 
     this.job = el('div');
     this.job.id = 'job';
@@ -94,6 +95,9 @@ export class GameUi {
     for (const [k] of NEEDS) set(k, s[k]);
     this.carBox.hidden = act !== 'drive';
     set('fuel', (s.fuel / s.tank) * 100);
+    put(this.fuelBox.firstChild, s.electric ? 'Batareya' : 'Yoqilg‘i');
+    this.batBox.hidden = !s.batMax;
+    if (s.batMax) set('bat', (s.bat / s.batMax) * 100);
     set('cond', s.cond);
 
     const c = jobs.cur;
@@ -256,7 +260,11 @@ export const PAGES = {
       rows: [
         ['Hozirgi mashina', CARS[s.car].n],
         ['Ish haqi', perks(s.car)],
-        ['Bak', `${Math.round(s.fuel)} / ${s.tank} l`],
+        [
+          s.electric ? 'Batareya' : 'Bak',
+          `${Math.round(s.fuel)} / ${s.tank} ${s.electric ? 'kVt·soat' : 'l'}`,
+        ],
+        ...(s.batMax ? [['Batareya', `${Math.round(s.bat)} / ${s.batMax} kVt·soat`]] : []),
         ['Tozaligi', Math.round(100 - s.dirt) + '%'],
         ['Tuning', s.cars[s.car].free ? 'sotib olingan mashinaga' : `${s.tuned.length} / ${TUNE.length}`],
         ...(s.care ? [['Sug‘urta', `${Math.ceil((s.cars[s.car].care - s.play) / DAY)} kun`]] : []),
@@ -362,6 +370,11 @@ export const PAGES = {
       title: 'Navigator',
       rows: [],
       items: NEAR.map(([n, T]) => {
+        // tokda yuradigan mashinaga zaryadlash joyi ham (yoki faqat o'sha) ko'rsatiladi
+        if (T[0] === 'yoqilgi' && g.state.plug)
+          [n, T] = g.state.electric
+            ? ['Zaryadlash', ['zaryadlash']]
+            : ['Yoqilg‘i yoki zaryad', ['yoqilgi', 'zaryadlash']];
         const b = g.closest((q) => T.includes(q.type));
         return { n, p: b ? b.name : '', no: b ? '' : 'topilmadi', run: () => g.waypoint(b) };
       }),
@@ -426,9 +439,9 @@ export const PAGES = {
           run: () => s.payFines(),
         },
         {
-          n: 'Yo‘lda yordam: 8 l benzin',
+          n: s.electric ? 'Yo‘lda yordam: 8 kVt·soat zaryad' : 'Yo‘lda yordam: 8 l benzin',
           p: som(tow),
-          no: s.fuel > 4 ? 'bakda yoqilg‘i bor' : '',
+          no: s.fuel > 4 ? (s.electric ? 'zaryad bor' : 'bakda yoqilg‘i bor') : '',
           run: () => {
             s.pay(tow);
             s.fuel += 8;

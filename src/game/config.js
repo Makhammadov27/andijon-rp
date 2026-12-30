@@ -38,6 +38,16 @@ export const GARAGE = {
 };
 export const CAR_SELL = 0.6;
 
+// Tokdan zaryadlanadigan mashinalar. gibrid: avval batareyada (kwh), tugasa benzinda yuradi.
+// gibrid emasi faqat tokda yuradi, GARAGE dagi tank uning batareyasi (kVt·soat)
+export const PLUG = {
+  chazor: { gibrid: true, kwh: 18 },
+  seal6: { gibrid: true, kwh: 19 },
+  yuanup: {},
+  songplus: {},
+};
+export const TOK = { perKm: 2.2, price: 2_500 };
+
 export const JOB = {
   taxi: { base: 120_000, perM: 260, xp: 30 },
   courier: { base: 90_000, perM: 240, xp: 18 },

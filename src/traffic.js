@@ -1,6 +1,7 @@
 // Ko'chadagi mashinalar oqimi: yo'l tanlash, svetofor, chorrahada navbat, oldidagini kuzatish.
 // Bu faylda faqat mantiq. Chizish: src/traffic-view.js
-import { CARS, PARKED, parkedKind } from './cars.js';
+import { PARKED, parkedKind } from './cars.js';
+import { BIG, BUS, KINDS, specOf } from './katta.js';
 import { Law } from './game/law.js';
 import { RoadGraph, Rail } from './roadgraph.js';
 
@@ -9,6 +10,15 @@ const V0 = [15.5, 13.5, 12, 8.5]; // yo'l turiga qarab odatdagi tezlik, m/s
 const HALF = 0.9; // mashina yarim kengligi, zaxirasi bilan
 const PATROL = PARKED.indexOf('malibu');
 const LOOK = 95; // oldindan rejalanadigan yo'l, m
+const WIDE = 1.25; // avtobus yarim kengligi, zaxirasi bilan
+// kuzovni qoplaydigan doiralar markazi (uzunasiga)
+const balls = (s) => {
+  if (s.balls) return s.balls;
+  const a = s.front - s.W / 2,
+    b = -s.rear + s.W / 2,
+    n = s.big ? Math.ceil((a - b) / (s.W * 0.6)) : 2;
+  return (s.balls = Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n));
+};
 
 // Doira devor va ustunlarga tegmaydimi
 export function clear(map, x, z, y, r) {
@@ -55,9 +65,52 @@ export class Streets {
     this.zebras(map.d.crossings || []);
     this.zones();
     this.waits();
+    this.large(rp);
+  }
+  // Avtobus va yuk mashinasi sig'adigan yo'llar, burilishlar va bekatlar
+  large(rp) {
+    const ok = this.runs.filter((r) => {
+      if (r.c > 2 || (r.o ? r.W[0] : r.W[0] / 2) / r.lanes.length < 2.7) return false;
+      const L = this.lanes(r, WIDE);
+      return !!L.length && !!(r.broad = L.at(-1));
+    });
+    const at = new Map(ok.map((r, i) => [r, i])),
+      // chetki polosadan chapga burilish ham mumkin, lekin boshqa yo'l bo'lsa tanlanmaydi (choose)
+      fit = (a, b) => at.has(b) && Math.abs(wrap(b.h0 - a.h1)) < 1.9 && this.turnOk(a, b, true);
+    for (const r of ok) r.wide = r.next.filter((q) => fit(r, q));
+    const E = ok.flatMap((r) => r.wide.map((q) => ({ a: at.get(r), b: at.get(q) }))),
+      live = new Set();
+    for (const e of RoadGraph.core(E, ok.length)) live.add(ok[e.a]).add(ok[e.b]);
+    for (const r of ok) r.wide = live.has(r) ? r.wide.filter((q) => live.has(q)) : null;
+    this.big = [...live];
+    // bekatlar: o'ng tomondagi eng yaqin yo'lga
+    this.halts = 0;
+    for (let i = 0; i < rp.bus.length; i += 3) {
+      const [x, z] = [rp.bus[i], rp.bus[i + 1]];
+      let best = null,
+        bd = 1e9;
+      this.G.near(x, z, 0, 40, (r, k0) => {
+        if (!r.wide) return;
+        for (let k = Math.max(16, k0 - 8); k <= Math.min((r.hold ?? r.n) - 22, k0 + 8); k++) {
+          const l = Math.hypot(r.X[k + 1] - r.X[k - 1], r.Z[k + 1] - r.Z[k - 1]) || 1,
+            dx = x - r.X[k],
+            dz = z - r.Z[k],
+            side = (-dx * (r.Z[k + 1] - r.Z[k - 1]) + dz * (r.X[k + 1] - r.X[k - 1])) / l,
+            d = Math.hypot(dx, dz);
+          if (side > 0 && d < r.W[k] / 2 + 8 && d < bd) {
+            bd = d;
+            best = [r, k];
+          }
+        }
+      });
+      if (!best) continue;
+      (best[0].halts ||= []).push(best[1] + 3);
+      this.halts++;
+    }
   }
   // Har polosa uchun o'qdan siljish (metrma-metr): turgan mashina bo'lsa chetlab o'tadi
-  lanes(r) {
+  // R: yarim kenglik; keng transport uchun kattaroq olinadi
+  lanes(r, R = HALF) {
     const w = r.W[0],
       out = [];
     if (r.c > 3 || w < 5) return out;
@@ -65,7 +118,7 @@ export class Streets {
       half = w / 2;
     for (let k = 0; k < n; k++) {
       const want = r.o ? w * ((k + 0.5) / n - 0.5) : (half * (k + 0.5)) / n,
-        lo = r.o ? want - 1.3 : Math.max(1, want - 1.6),
+        lo = r.o ? want - 1.3 : Math.max(R + 0.1, want - 1.6),
         off = new Float32Array(r.n);
       let good = true;
       for (let i = 0; i < r.n && good; i++) {
@@ -76,7 +129,7 @@ export class Streets {
           uz = (r.Z[b] - r.Z[a]) / l;
         good = false;
         for (let o = Math.max(want, lo); o >= lo - 1e-6; o -= 0.2)
-          if (clear(this.map, r.X[i] - uz * o, r.Z[i] + ux * o, r.Y[i], HALF)) {
+          if (clear(this.map, r.X[i] - uz * o, r.Z[i] + ux * o, r.Y[i], R)) {
             off[i] = o;
             good = true;
             break;
@@ -112,15 +165,15 @@ export class Streets {
         const [ax, az] = q(i - 2),
           [bx, bz] = q(i + 2);
         good =
-          clear(this.map, ...q(i), r.Y[i], 0.85) &&
-          clear(this.map, (ax + bx) / 2, (az + bz) / 2, r.Y[i], 0.85);
+          clear(this.map, ...q(i), r.Y[i], R - 0.05) &&
+          clear(this.map, (ax + bx) / 2, (az + bz) / 2, r.Y[i], R - 0.05);
       }
       if (good) out.push(e);
     }
     return out;
   }
   // Burilishda mashina ajratgich, ustun yoki burchakdagi uyga tegmaydimi
-  turnOk(a, b) {
+  turnOk(a, b, big) {
     const R = new Rail(),
       cut = (r, o, i0, i1) => ({
         n: i1 - i0,
@@ -129,12 +182,31 @@ export class Streets {
         Y: r.Y.subarray(i0, i1),
         o: o.subarray(i0, i1),
       }),
-      A = cut(a, a.lanes[wrap(b.h0 - a.h1) < -0.5 ? a.lanes.length - 1 : 0], Math.max(0, a.n - 26), a.n),
-      B = cut(b, b.lanes[wrap(b.h0 - a.h1) > 0.5 ? 0 : b.lanes.length - 1], 0, Math.min(b.n, 26));
+      e = wrap(b.h0 - a.h1),
+      A = cut(a, big ? a.broad : a.lanes[e < -0.5 ? a.lanes.length - 1 : 0], Math.max(0, a.n - 26), a.n),
+      B = cut(b, big ? b.broad : b.lanes[e > 0.5 ? 0 : b.lanes.length - 1], 0, Math.min(b.n, 26));
     R.add(A, A.o);
     R.add(B, B.o);
     R.fill(true);
     for (let i = 4; i < R.x.length - 4; i++) if (!clear(this.map, R.x[i], R.z[i], R.y[i], 0.84)) return false;
+    // uzun kuzov burilishni vatar bo'ylab kesadi, dumi va burni tashqariga chiqadi
+    if (big)
+      for (let i = 8; i < R.x.length - 8; i++) {
+        const dx = R.x[i + 2] - R.x[i - 2],
+          dz = R.z[i + 2] - R.z[i - 2],
+          l = Math.hypot(dx, dz) || 1;
+        for (const q of [-3.4, -1.7, 0, 1.7, 2.6])
+          if (
+            !clear(
+              this.map,
+              (R.x[i + 2] + R.x[i - 2]) / 2 + (dx / l) * q,
+              (R.z[i + 2] + R.z[i - 2]) / 2 + (dz / l) * q,
+              R.y[i],
+              1.2,
+            )
+          )
+            return false;
+      }
     return true;
   }
   lights(rp) {
@@ -266,14 +338,16 @@ export class Traffic {
     this.H = new Map();
     this.R = { spawn: 150, gone: 270, view: 215 };
     this.patrols = 2;
+    this.bigs = [3, 2]; // avtobus, yuk mashinasi
     this.onMan = () => {};
   }
   // ---------- yo'l rejasi ----------
   // k: turgan polosasi. Chetki polosadan o'ngga, ichkisidan chapga buriladi
-  choose(r, k) {
+  choose(r, k, big) {
     let sum = 0;
     const n = r.lanes.length,
-      W = r.next.map((q) => {
+      L = (big && r.wide) || r.next,
+      W = L.map((q) => {
         const e = wrap(q.h0 - r.h1),
           d = Math.abs(e),
           bad = (e < -0.5 && k < n - 1) || (e > 0.5 && k > 0),
@@ -282,25 +356,30 @@ export class Traffic {
         return w;
       });
     let u = this.rng() * sum;
-    for (let i = 0; i < W.length; i++) if ((u -= W[i]) <= 0) return r.next[i];
-    return r.next.at(-1) || null;
+    for (let i = 0; i < W.length; i++) if ((u -= W[i]) <= 0) return L[i];
+    return L.at(-1) || null;
   }
   push(c, r) {
     const n = r.lanes.length,
       was = c.plan.at(-1)?.r,
       e = was ? wrap(r.h0 - was.h1) : 0,
-      lane = (c.lane = !was
-        ? Math.floor(this.rng() * n)
-        : e < -0.5
-          ? n - 1
-          : e > 0.5
-            ? 0
-            : Math.min(n - 1, c.lane)),
-      q = this.choose(r, lane),
+      lane = (c.lane = c.spec.big
+        ? n - 1
+        : !was
+          ? Math.floor(this.rng() * n)
+          : e < -0.5
+            ? n - 1
+            : e > 0.5
+              ? 0
+              : Math.min(n - 1, c.lane)),
+      q = this.choose(r, lane, c.spec.big),
       s0 = c.rail.raw ? c.rail.raw - 1 : 0;
-    c.rail.add(r, r.lanes[lane]);
+    c.rail.add(r, (c.spec.big && r.broad) || r.lanes[lane]);
     c.plan.push({ r, s: s0 });
     for (const p of r.stops) if (p.zebra && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, zebra: p.zebra });
+    if (c.kind === BUS)
+      for (const k of r.halts || [])
+        if (s0 + k > c.s + 12) c.stops.push({ s: s0 + k, stay: 6 + this.rng() * 5 });
     this.lamps(c);
     c.next = q;
     // chorraha hududlari; to'xtash chizig'i hudud ichida bo'lsa, hudud chiziqdan boshlanadi
@@ -351,7 +430,7 @@ export class Traffic {
     c.stops.sort((p, q) => p.s - q.s);
   }
   spawn(r, k, kind) {
-    const spec = CARS[PARKED[kind]],
+    const spec = specOf(kind),
       c = {
         id: this.n++,
         kind,
@@ -365,7 +444,8 @@ export class Traffic {
         v: 0,
         lane: 0,
         color: Math.floor(this.rng() * 100),
-        mood: 0.88 + this.rng() * 0.24,
+        mood: (0.88 + this.rng() * 0.24) * (spec.big ? 0.8 : 1),
+        acc: spec.big ? 1.3 : 1.9,
         wait: 0,
         stuck: 0,
         shift: 0,
@@ -392,7 +472,9 @@ export class Traffic {
     if (c.stops.some((p) => p.s > k - 2 && p.s < k + 35)) return null;
     c.v = this.speed(c, k) * 0.7;
     this.pose(c);
-    if (this.cars.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 13 && Math.abs(q.y - c.y) < 3)) return null;
+    const room = (q) => 13 + (spec.big ? 3 : 0) + (q.spec.big ? 3 : 0);
+    if (this.cars.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < room(q) && Math.abs(q.y - c.y) < 3))
+      return null;
     this.cars.push(c);
     return c;
   }
@@ -433,12 +515,22 @@ export class Traffic {
       if (!fill && d < view && env.sees(r.X[k], r.Z[k], 6)) continue;
       if (d < 35 || d > gone - 8) continue;
       const cop = this.cars.filter((c) => c.police).length < this.patrols,
-        c = this.spawn(r, k, cop ? PATROL : parkedKind(this.rng() * 900, this.rng() * 900));
+        big = !cop && r.wide && this.large(),
+        c = this.spawn(
+          r,
+          k,
+          cop ? PATROL : big ? KINDS.indexOf(big) : parkedKind(this.rng() * 900, this.rng() * 900),
+        );
+      if (c?.kind === BUS) c.paint = 0xf4f4f0;
       if (c && cop) {
         c.police = true;
         c.paint = 0xf4f4f0;
       }
     }
+  }
+  // atrofda nechta avtobus va yuk mashinasi yetishmayotgani
+  large() {
+    return BIG.find((id, i) => this.cars.filter((c) => c.spec.id === id).length < this.bigs[i]);
   }
   // erkin yurgan patrul yana oqimga qo'shiladi
   rejoin(c, r, k) {
@@ -495,12 +587,13 @@ export class Traffic {
   // ikki mashinaning hudud ichidagi yo'li kesishadimi
   cross(c, q, o, p) {
     const a0 = Math.max(q.a, c.s - c.spec.rear),
-      b0 = Math.max(p.a, o.s - o.spec.rear);
+      b0 = Math.max(p.a, o.s - o.spec.rear),
+      R = c.spec.big || o.spec.big ? ((c.spec.W + o.spec.W) / 2 + 0.7) ** 2 : 5.3;
     for (let i = Math.ceil(a0); i <= q.b + 1; i += 1.5) {
       c.rail.at(i, A);
       for (let j = Math.ceil(b0); j <= p.b + 1; j += 1.5) {
         o.rail.at(j, B);
-        if ((A.x - B.x) ** 2 + (A.z - B.z) ** 2 < 5.3) return true;
+        if ((A.x - B.x) ** 2 + (A.z - B.z) ** 2 < R) return true;
       }
     }
     return false;
@@ -640,6 +733,12 @@ export class Traffic {
             break;
           }
         }
+      } else if (p.stay !== undefined) {
+        // bekat: to'xtab, yo'lovchi olib ketadi
+        if (p.stay <= 0) continue;
+        c.halt = Math.min(c.halt, d);
+        if (c.v < 0.3 && d < 1.5) p.stay -= dt;
+        break;
       } else if (p.zebra.busy > 0 && c.v * c.v < 2 * 5.5 * Math.max(0.3, d)) {
         c.halt = Math.min(c.halt, d);
         break;
@@ -703,12 +802,11 @@ export class Traffic {
         dz = o.z - c.z,
         s = Math.sin(o.h),
         k = Math.cos(o.h);
-      if (dx * Math.sin(c.h) + dz * Math.cos(c.h) < -6 || dx * dx + dz * dz > (D + 9) ** 2) continue;
+      if (dx * Math.sin(c.h) + dz * Math.cos(c.h) < -6 || dx * dx + dz * dz > (D + 6 + o.spec.L / 1.5) ** 2)
+        continue;
       const face = s * Math.sin(c.h) + k * Math.cos(c.h) < -0.5,
-        r = o.spec.W / 2 + (face ? -0.05 : 0.2),
-        a = o.spec.front - o.spec.W / 2,
-        b = -o.spec.rear + o.spec.W / 2;
-      for (const q of [a, (a + b) / 2, b]) scan(o.x + s * q, o.z + k * q, r, s * o.v, k * o.v, o, o.y);
+        r = o.spec.W / 2 + (face ? -0.05 : 0.2);
+      for (const q of balls(o.spec)) scan(o.x + s * q, o.z + k * q, r, s * o.v, k * o.v, o, o.y);
     }
     const v = env.v;
     if (v) {
@@ -745,10 +843,11 @@ export class Traffic {
       V = c.rail.v;
     for (let i = i0; i < V.length && i < i0 + 40; i += 2)
       if (V[i] < 90) v0 = Math.min(v0, Math.sqrt(V[i] ** 2 + 2 * 2.2 * Math.max(0, i - i0 - 2)));
-    let a = 1.9 * (1 - (c.v / Math.max(0.5, v0)) ** 4);
+    const U = c.acc;
+    let a = U * (1 - (c.v / Math.max(0.5, v0)) ** 4);
     const idm = (g, u, s0) => {
-      const s = s0 + c.v * 1.1 + (c.v * (c.v - u)) / (2 * Math.sqrt(1.9 * 2.6));
-      a = Math.min(a, 1.9 * (1 - (c.v / Math.max(0.5, v0)) ** 4 - (Math.max(0, s) / Math.max(0.1, g)) ** 2));
+      const s = s0 + c.v * 1.1 + (c.v * (c.v - u)) / (2 * Math.sqrt(U * 2.6));
+      a = Math.min(a, U * (1 - (c.v / Math.max(0.5, v0)) ** 4 - (Math.max(0, s) / Math.max(0.1, g)) ** 2));
     };
     if (who) idm(gap, lead, who === 'man' || who === 'odam' ? 1.6 : who === 'v' && !c.shiftTo ? 4.6 : 1.7);
     const stop = (d) => {
@@ -757,7 +856,7 @@ export class Traffic {
       else
         a = Math.min(
           a,
-          1.9 - 0,
+          U,
           d > 3 + c.v * c.v * 0.2
             ? 9
             : -(c.v * c.v) / (2 * Math.max(0.2, d - 0.2)) + (c.v < 0.8 && d > 0.8 ? 0.7 : 0),
@@ -866,15 +965,13 @@ export class Traffic {
     for (const c of this.cars) {
       const s = Math.sin(c.h),
         k = Math.cos(c.h),
-        w = c.spec.W / 2,
-        a = c.spec.front - w,
-        b = -c.spec.rear + w;
-      if (env.drive && Math.hypot(c.x - v.x, c.z - v.z) < 7 && Math.abs(c.y - v.y) < 1.6) {
+        w = c.spec.W / 2;
+      if (env.drive && Math.hypot(c.x - v.x, c.z - v.z) < 4.6 + c.spec.L / 2 && Math.abs(c.y - v.y) < 1.6) {
         const vs = Math.sin(v.h),
           vk = Math.cos(v.h);
         let best = null;
         for (const [o, R] of v.p.CIRC)
-          for (const q of [a, (a + b) / 2, b]) {
+          for (const q of balls(c.spec)) {
             const dx = v.x + vs * o - c.x - s * q,
               dz = v.z + vk * o - c.z - k * q,
               d = Math.hypot(dx, dz) || 1e-3,
@@ -894,18 +991,19 @@ export class Traffic {
           v.vz += cz;
           if (hit > 0.5) {
             // zarbaning bo'ylama qismi tezligiga, yon qismi surilishga o'tadi
-            const f = -(nx * s + nz * k) * hit * 0.55,
-              l = -(nx * k - nz * s) * hit * 0.45;
+            const M = c.spec.big ? 0.25 : 1, // og'ir mashina kam siljiydi
+              f = -(nx * s + nz * k) * hit * 0.55 * M,
+              l = -(nx * k - nz * s) * hit * 0.45 * M;
             c.v = Math.max(0, c.v + f);
             c.kx += k * l;
             c.kz -= s * l;
-            c.kh += (k * nx - s * nz) * -q * hit * 0.08;
+            c.kh += (k * nx - s * nz) * -q * hit * 0.08 * M * M;
             c.hold = Math.max(c.hold, hit > 3 ? 4 : 1.2);
             this.onCar?.(hit, c);
           }
         }
       }
-      if (man && Math.hypot(c.x - man.x, c.z - man.z) < 4 && Math.abs(c.y - man.y) < 1.4) {
+      if (man && Math.hypot(c.x - man.x, c.z - man.z) < 1.8 + c.spec.L / 2 && Math.abs(c.y - man.y) < 1.4) {
         const dx = man.x - c.x,
           dz = man.z - c.z,
           l = dx * k - dz * s,

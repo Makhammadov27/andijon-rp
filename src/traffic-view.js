@@ -1,7 +1,8 @@
 // Oqimdagi mashinalarni chizish: har tur va uzoqlik uchun bitta InstancedMesh.
 // Yaqindagi mashinaning g'ildiragi alohida aylanadi, chiroqlari kechasi va tormozda yonadi.
 import * as THREE from 'three';
-import { CARS, PARKED } from './cars.js';
+import { KINDS, specOf } from './katta.js';
+import { bigLods } from './katta-view.js';
 
 const NEAR = 26, // shundan yaqinda batafsil model
   M = new THREE.Matrix4(),
@@ -107,9 +108,17 @@ export class TrafficView {
       scene.add(o);
       return o;
     };
-    this.K = PARKED.map((id, k) => {
-      const L = world.parked.m[k],
-        s = CARS[id],
+    const P0 = world.parked.m,
+      ready = (L) => L?.length === 2 && L.every((q) => q[0] && q[1]);
+    this.K = KINDS.map((id, k) => {
+      const s = specOf(k),
+        own = world.A.lods[id],
+        // avtobus va yuk mashinasi: tayyor modeli bo'lmasa oddiysi
+        L =
+          P0[k] ||
+          (ready(own) ? own : bigLods(s)).map((q, l) =>
+            q.map((geometry, i) => ({ geometry, material: P0[0][l][i].material })),
+          ),
         [body, wheel] = splitWheels(L[0][1].geometry, s);
       return {
         s,
@@ -169,7 +178,7 @@ export class TrafficView {
     this.head.count = this.tail.count = this.under.count = 0;
     for (const c of cars) {
       const d = Math.hypot(c.x - cam.x, c.z - cam.z);
-      if (d > world.far || (!world.view.sees(c.x, c.z, 5) && d > 40)) continue;
+      if (d > world.far || (!world.view.sees(c.x, c.z, c.spec.big ? 9 : 5) && d > 40)) continue;
       const k = this.K[c.kind],
         L = k.lod[d < NEAR || !k.lod[1] ? 0 : 1],
         i = L[0].count;
@@ -194,7 +203,9 @@ export class TrafficView {
           k.wheel.setMatrixAt(k.wheel.count++, W);
         }
       const lit = (o, a) => {
-        W.makeScale(k.s.W, 1, k.s.L).setPosition(0, 0, (k.s.front - k.s.rear) / 2);
+        // katta mashinada chiroq balandroq va kuzovdan sal oldinda
+        W.makeScale(k.s.W, k.s.big ? 1.26 : 1, k.s.L + (k.s.big ? 0.2 : 0));
+        W.setPosition(0, 0, (k.s.front - k.s.rear) / 2);
         o.setMatrixAt(o.count, W.premultiply(M));
         o.setColorAt(o.count++, C.setScalar(a));
       };

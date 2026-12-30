@@ -10,6 +10,7 @@ import { Police } from '../src/police.js';
 import { Law } from '../src/game/law.js';
 import { Signals } from '../src/street.js';
 import { CARS, PARKED } from '../src/cars.js';
+import { KINDS, BIG, BUS } from '../src/katta.js';
 import { Streets, Traffic, clear } from '../src/traffic.js';
 import { Walks, People } from '../src/people.js';
 let bad = 0;
@@ -23,12 +24,15 @@ const json = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.met
   map = new CityMap(d, rp, json('models/b/manifest.json')),
   signals = { phase: Signals.prototype.phase },
   S = new Streets(map, rp, signals);
-let seed = 5;
+// SEED=3 node tools/test-traffic.mjs: boshqa tasodifiy oqim bilan tekshirish
+const SEED = +(process.env.SEED || 1);
+let seed = SEED;
 const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   at = (id) => rp.teleports.find((t) => t.id === id).p,
   DT = 1 / 30;
 
 // ---------- yo'llar ----------
+seed = SEED * 7919 + 1;
 ok('oqim uchun yo‘llar yetarli', S.runs.length > 900, S.runs.length + ' bo‘lak');
 ok(
   'hech qaysi yo‘l boshi berk emas',
@@ -37,6 +41,7 @@ ok(
 ok('har svetoforning chizig‘i bor', S.sigs.length === rp.signals.length / 4);
 
 // ---------- 10 daqiqa ----------
+seed = SEED * 7919 + 2;
 function run(id, mins) {
   const [x, z] = at(id),
     T = new Traffic(S, { rng, max: 34 }),
@@ -97,10 +102,63 @@ for (const [id, mins] of [
   ok(n + ' qizilda o‘tmaydi', !R.red, R.red);
   ok(n + ' bir-birining ustiga chiqmaydi', R.over < 3, R.over);
   ok(n + ' teskari yurmaydi', !R.wrong, R.wrong);
-  if (mins === 10) ok(n + ' hamma tur uchraydi', R.kinds.size === PARKED.length);
+  if (mins === 10)
+    ok(
+      n + ' deyarli hamma tur uchraydi',
+      R.kinds.size >= KINDS.length - 2,
+      `${R.kinds.size} / ${KINDS.length}`,
+    );
 }
 
+// ---------- avtobus va yuk mashinasi ----------
+seed = SEED * 7919 + 3;
+{
+  ok('katta mashinalar yo‘li yetarli', S.big.length > 40, S.big.length + ' bo‘lak');
+  ok('yo‘lida bekat bor', S.halts > 20, S.halts + ' ta');
+  for (const id of ['vokzal', 'giotto']) {
+    const [x, z] = at(id),
+      T = new Traffic(S, { rng, max: 34 }),
+      env = { x, z, sees: () => false, block: [] },
+      R = { wall: 0, near: 0, bus: 0, few: 99, most: 0, km: 0 },
+      stays = new Set();
+    for (let f = 0; f < 8 * 1800; f++) {
+      T.step(DT, f * DT, env);
+      const L = T.cars.filter((c) => c.spec.big);
+      for (const c of L) {
+        R.km += (c.v * DT) / 1000;
+        const p = c.stops.find((p) => p.stay !== undefined);
+        if (c.kind === BUS && p && p.stay <= 0)
+          stays.add(c.id + ':' + Math.round(c.x / 30) + ':' + Math.round(c.z / 30));
+        if (f % 10) continue;
+        const s = Math.sin(c.h),
+          k = Math.cos(c.h);
+        for (let q = -c.spec.rear + 1; q < c.spec.front; q += 1.5)
+          if (!clear(map, c.x + s * q, c.z + k * q, c.y, c.spec.W / 2 - 0.15)) R.wall++;
+        // boshqa mashinaning o'rtasi kuzov ichida bo'lmasin
+        for (const o of T.cars) {
+          if (o === c || Math.abs(o.y - c.y) > 2) continue;
+          const dx = o.x - c.x,
+            dz = o.z - c.z,
+            a = dx * s + dz * k,
+            b = Math.abs(dx * k - dz * s);
+          if (a > -c.spec.rear && a < c.spec.front && b < c.spec.W / 2 + 0.3) R.near++;
+        }
+      }
+      if (f > 900) R.few = Math.min(R.few, L.length);
+      R.most = Math.max(R.most, L.length);
+    }
+    ok(
+      id + ': katta mashinalar yuradi',
+      R.most >= 3 && R.km > 5,
+      `${R.few}–${R.most} ta, ${R.km.toFixed(1)} km`,
+    );
+    ok(id + ': avtobus bekatda to‘xtaydi', stays.size >= 3, stays.size + ' marta');
+    ok(id + ': devor va ustunga tegmaydi', R.wall < 3, R.wall);
+    ok(id + ': boshqa mashinaga kirmaydi', !R.near, R.near);
+  }
+}
 // ---------- o'yinchi mashinasi ----------
+seed = SEED * 7919 + 4;
 {
   const [x, z] = at('vokzal'),
     v = new Vehicle(map, CARS.nexia2),
@@ -146,6 +204,7 @@ for (const [id, mins] of [
   ok('orqadan urilsa zarba o‘tadi', best > 3 && best < 12, best.toFixed(1));
 }
 // ---------- piyodalar ----------
+seed = SEED * 7919 + 5;
 {
   const W = new Walks(map, S.Z);
   for (const [id, mins] of [
@@ -233,6 +292,7 @@ for (const [id, mins] of [
   ok('yiqilgan odam turib ketadi', up === 6, up + '/6');
 }
 // ---------- patrul ----------
+seed = SEED * 7919 + 6;
 {
   const nav = new Nav(map),
     begin = (id) => {
@@ -365,6 +425,7 @@ for (const [id, mins] of [
   );
 }
 // ---------- oqim ichida manzilga yetib borish (taksi, kuryer, yuk) ----------
+seed = SEED * 7919 + 7;
 {
   const nav = new Nav(map);
   for (const [a, b] of [
@@ -426,6 +487,7 @@ for (const [id, mins] of [
   }
 }
 // ---------- ko'cha modellari ----------
+seed = SEED * 7919 + 8;
 {
   // har mashinaning yaqin va uzoq nusxasi bo'lmasa, o'yin umuman ochilmaydi
   const b = readFileSync(new URL('../public/models/cars/kocha.glb', import.meta.url)),

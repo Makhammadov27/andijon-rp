@@ -71,7 +71,7 @@ export function actions(b, g) {
       add(
         l === 10 ? 'Benzin 10 l' : 'Bakni to‘ldirish',
         som(c),
-        c ? car() || poor(c) : 'Bak to‘la',
+        s.electric ? 'Mashinangiz tokda yuradi' : c ? car() || poor(c) : 'Bak to‘la',
         () => s.refuel(l) && say('Yoqilg‘i quyildi', 1400),
       );
     }

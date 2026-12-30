@@ -67,7 +67,8 @@
   right: 24px;
   bottom: 116px;
   display: grid;
-  grid-template-columns: 90px 90px;
+  grid-auto-flow: column;
+  grid-auto-columns: 90px;
   gap: 12px;
   text-shadow: 0 1px 6px rgba(0, 12, 30, 0.85);
 }

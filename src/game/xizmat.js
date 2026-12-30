@@ -120,5 +120,20 @@ export function services(b, g, add) {
         say('Mayda nosozliklar tuzatildi', 1500);
       },
     );
-  if (b.type === 'zaryadlash') add('Elektromobilni zaryadlash', '', 'tez orada', () => {});
+  if (b.type === 'zaryadlash')
+    for (const k of [10, 1e9]) {
+      const c = s.chargeCost(k);
+      add(
+        k === 10 ? 'Zaryad 10 kVt·soat' : 'To‘liq zaryadlash',
+        som(c),
+        !s.plug
+          ? 'Bu mashina tokda yurmaydi'
+          : !c
+            ? 'Batareya to‘la'
+            : g.carNear(b)
+              ? poor(c)
+              : 'Mashinani yaqinroq qo‘ying',
+        () => s.charge(k) && say('Mashina zaryadlandi', 1400),
+      );
+    }
 }

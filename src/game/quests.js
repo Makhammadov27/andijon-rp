@@ -29,7 +29,7 @@ export const QUESTS = [
   {
     id: 'fuel',
     n: 'Yo‘lga tayyor',
-    d: 'Mashinaga yoqilg‘i quying',
+    d: 'Mashinaga yoqilg‘i quying yoki zaryadlang',
     at: N('fuel', 1),
     pay: 200_000,
     go: go('yoqilgi'),
