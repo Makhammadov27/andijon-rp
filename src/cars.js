@@ -11,6 +11,7 @@ const SPEC = {
   nexia2: { n: 'Nexia 2', m: 1080, nm: 126, final: 3.9, drag: 0.44, eye: [1.16, 0.45], lamps: true },
   spark: { n: 'Spark', m: 970, nm: 100, final: 4.2, drag: 0.46, eye: [1.24, 0.4] },
   damas: { n: 'Damas', m: 860, nm: 57, final: 5.1, drag: 0.62, eye: [1.42, 0.95] },
+  labo: { n: 'Labo', m: 820, nm: 58, final: 5.0, drag: 0.6, eye: [1.38, 0.85] },
   matiz: { n: 'Matiz', m: 800, nm: 72, final: 4.4, drag: 0.48, eye: [1.26, 0.35] },
   lacetti: { n: 'Lacetti', m: 1240, nm: 150, final: 3.9, drag: 0.42, eye: [1.18, 0.45] },
   cobalt: { n: 'Cobalt', m: 1170, nm: 141, final: 4.0, drag: 0.43, eye: [1.24, 0.45] },
@@ -30,15 +31,16 @@ export const CARS = Object.fromEntries(
 
 // Ko'chada turgan mashinalar: Andijonda ko'p uchraydigani ko'proq (jami 100)
 const MIX = [
-  ['cobalt', 14],
+  ['cobalt', 12],
   ['gentra', 11],
   ['nexia2', 11],
   ['nexia3', 10],
   ['spark', 10],
-  ['damas', 10],
+  ['damas', 8],
   ['matiz', 7],
   ['lacetti', 6],
   ['onix', 5],
+  ['labo', 4],
   ['tracker', 4],
   ['malibu', 3],
   ['chazor', 3],

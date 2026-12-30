@@ -10,7 +10,7 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
 - Do'kon, kafe, avtosalon, bank va uyning ichki xonalari
-- 17 ta mashina: Matiz, Damas, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
+- 18 ta mashina: Matiz, Damas, Labo, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
 
 ## O'yin
 
@@ -83,6 +83,7 @@ Qilingan va qolgan ishlar: [VAZIFALAR.md](VAZIFALAR.md). Jamoada ishlash tartibi
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Spark                                          | [2012 Chevrolet Spark GT](https://sketchfab.com/3d-models/2012-chevrolet-spark-gt-12-lt-78557059b7194451a8ac2ad8f9a04d7d), Ddiaz Design               | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | Damas                                          | [Damas v2](https://sketchfab.com/3d-models/damas-v2-35c6a1c8e09a4b18a122fc50841c9ff0), Jamshidbek                                                     | CC BY 4.0                                             |
+| Labo                                           | [Suzuki Carry Kei Truck 1993](https://sketchfab.com/3d-models/suzuki-carry-kei-truck-1993-bf028ba79f854d7b80ec038a27894ad7), 777angels777             | CC BY 4.0                                             |
 | Tracker                                        | [2022 Chevrolet Tracker RS 335T](https://sketchfab.com/3d-models/2022-chevrolet-tracker-rs-335t-43e7378889b34e9cabf23e6f386d4b87), Ddiaz Design       | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | Captiva                                        | [2024 Chevrolet Captiva Premier XL](https://sketchfab.com/3d-models/2024-chevrolet-captiva-premier-xl-e951a6fb3c8640cf9090cb7974d080ad), Ddiaz Design | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | BYD Chazor                                     | [2025 BYD Seal 5 DM-i](https://sketchfab.com/3d-models/2025-byd-seal-5-dm-i-chazor-king-destroyer-05-c3bdefa332384e95a9fd249d0abb25c3), Ddiaz Design  | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |

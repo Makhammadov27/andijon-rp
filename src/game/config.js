@@ -22,6 +22,7 @@ export const GARAGE = {
   asaka: { price: 20e6, tank: 42, use: 1, taxi: 1.05, cargo: 1.05 },
   matiz: { price: 22e6, tank: 35, use: 0.7, taxi: 1, cargo: 0.85 },
   damas: { price: 24e6, tank: 36, use: 0.9, taxi: 0, cargo: 1.5 },
+  labo: { price: 28e6, tank: 36, use: 0.9, taxi: 1, cargo: 1.7 },
   spark: { price: 34e6, tank: 35, use: 0.75, taxi: 1.1, cargo: 0.9 },
   nexia3: { price: 48e6, tank: 45, use: 0.95, taxi: 1.15, cargo: 1.1 },
   lacetti: { price: 55e6, tank: 52, use: 1, taxi: 1.2, cargo: 1.1 },

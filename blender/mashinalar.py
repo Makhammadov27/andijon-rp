@@ -172,6 +172,18 @@ def lacetti(m, o, c, uv):
     if m in ('chassis.4', 'chassis.10', 'door_lf_ok.6'): return 'chrome'
     if m in ('chassis.5', 'chassis.8', 'chassis.9', 'chassis.11', 'door_lf_ok.7', 'boot.2', 'bumper_r.3', 'bumper_r.4'): return 'black'
     return 'mat'
+def labo(m, o, c, uv):
+    if m == 'Car_paint': return 'paint'
+    if m == 'Glass_clean': return 'glass'
+    if m in ('License_plate', 'Licence_plate_metal'): return DEL
+    if m == 'headlights_chrome': return 'head'
+    if m == 'taillights': return 'tail'
+    if m == 'blink_lights': return 'amber'
+    if m == 'Tyre': return 'rubber'
+    if m == 'Steel': return 'alloy'
+    if m == 'mirrors': return 'chrome'
+    if m in ('ext_plastic', 'Black_plastic_PL', 'insta_black', 'Carbon_Fiber_Procedural', 'Metal_Mesh_Grill', 'Iron_Clean_Distorted'): return 'black'
+    return 'mat'
 def gentra(m, o, c, uv):
     if m == 'carpaint': return 'paint'
     if m in ('LicPlate_black', 'LicPlate_white', 'LicPlate_yellow', 'LicPlate_blue'): return DEL
@@ -207,6 +219,7 @@ CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'k3': dict(src='kia-k3-hatchback-2024.zip', f=k3, L=4.30, body=42000, skip=lambda o, v: 'Lights_On' in o.name or 'Turn_Signal' in o.name or o.name == '00_mi005 f_signal_ramp'),
  'k5': dict(src='kia-k5-2025.zip', f=k5, L=4.91, body=42000, plate=(.44, .74), shift=k5_shift),
  'lacetti': dict(src='lacetti_uzb.glb', f=lacetti, L=4.515, body=42000, plate=(.44, .78), wdmin=.1),
+ 'labo': dict(src='suzuki_carry_kei_truck_1993.glb', f=labo, L=3.30, body=42000, dmin=.42, plate=(.42, None)),
  'gentra': dict(src='ravon_gentra_2015_3ds.glb', f=gentra, L=4.52, body=42000),
 }
 

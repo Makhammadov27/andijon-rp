@@ -218,6 +218,7 @@ const TEXT = {
   nexia3: '60 S 164 FB',
   spark: '60 H 257 LA',
   damas: '60 L 295 YA',
+  labo: '60 L 418 CA',
   tracker: '60 M 310 BA',
   captiva: '60 C 777 AA',
   chazor: '60 B 505 DA',
