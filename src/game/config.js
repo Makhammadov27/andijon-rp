@@ -33,6 +33,7 @@ export const GARAGE = {
   tracker: { price: 125e6, tank: 44, use: 0.95, taxi: 1.4, cargo: 1.25 },
   chazor: { price: 160e6, tank: 48, use: 0.55, taxi: 1.55, cargo: 1.1 },
   malibu: { price: 170e6, tank: 60, use: 1.3, taxi: 1.55, cargo: 1.1 },
+  songplus: { price: 175e6, tank: 60, use: 0.45, taxi: 1.6, cargo: 1.3 },
   captiva: { price: 185e6, tank: 52, use: 1.25, taxi: 1.5, cargo: 1.4 },
   seal6: { price: 195e6, tank: 55, use: 0.6, taxi: 1.6, cargo: 1.3 },
   k5: { price: 210e6, tank: 60, use: 1.2, taxi: 1.65, cargo: 1.15 },

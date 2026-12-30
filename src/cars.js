@@ -19,6 +19,7 @@ const SPEC = {
   k3: { n: 'Kia K3', m: 1260, nm: 175, final: 3.8, drag: 0.4, eye: [1.18, 0.45] },
   tracker: { n: 'Tracker', m: 1280, nm: 190, final: 3.8, drag: 0.45, eye: [1.36, 0.45], lamps: true },
   chazor: { n: 'BYD Chazor', m: 1500, nm: 230, final: 3.7, drag: 0.38, eye: [1.18, 0.45] },
+  songplus: { n: 'BYD Song Plus', m: 1750, nm: 280, final: 3.6, drag: 0.38, eye: [1.34, 0.45] },
   captiva: { n: 'Captiva', m: 1620, nm: 250, final: 3.7, drag: 0.48, eye: [1.44, 0.45] },
   seal6: { n: 'BYD Seal 6', m: 1650, nm: 260, final: 3.6, drag: 0.39, eye: [1.22, 0.45] },
   k5: { n: 'Kia K5', m: 1510, nm: 240, final: 3.6, drag: 0.38, eye: [1.18, 0.45] },
@@ -31,7 +32,7 @@ export const CARS = Object.fromEntries(
 
 // Ko'chada turgan mashinalar: Andijonda ko'p uchraydigani ko'proq (jami 100)
 const MIX = [
-  ['cobalt', 12],
+  ['cobalt', 11],
   ['gentra', 11],
   ['nexia2', 11],
   ['nexia3', 10],
@@ -43,7 +44,8 @@ const MIX = [
   ['labo', 4],
   ['tracker', 4],
   ['malibu', 3],
-  ['chazor', 3],
+  ['chazor', 2],
+  ['songplus', 2],
   ['captiva', 2],
   ['k5', 1],
   ['k3', 1],

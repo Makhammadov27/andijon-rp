@@ -148,6 +148,19 @@ def k5(m, o, c, uv):
     if o.startswith(('interior', 'seats', 'steeringwheel', 'dials', 'dlf', 'dlr', 'drf', 'drr', 'extra_')): return 'mat'
     if o.startswith(('grill', 'bumper_', 'motor', 'suspension', 'chassis', 'bodyshell', 'bonnet', 'boot', 'boorstuff', 'door_', 'misc_c')): return np.where(c.mean(1) > .45, I['chrome'], I['black'])
     return 'mat'
+def songplus(m, o, c, uv):
+    ol = o.lower()
+    if m == 'CarPaint': return 'paint'
+    if m == 'glass': return 'glass'
+    if m in ('red_glass', 'Light_ON', 'Red_Diam_N'): return 'tail'
+    if m in ('mk_Led', 'Whilte_Emiss'): return 'head'
+    if m == 'NCF_Light': return 'reflector'
+    if m == 'tire': return 'rubber'
+    if m == 'Metal': return 'disc'
+    if m in ('material', 'alum'): return 'alloy'
+    if m == 'chrome_1': return 'black' if ('black' in ol or 'piano' in ol) else 'chrome'
+    if m in ('Black_Ext', 'Black_R', 'Black_S', 'B_Plas', 'mk_Plastic_Skin_Black'): return 'black'
+    return 'mat'
 def lacetti(m, o, c, uv):
     ol = o.lower()
     if m == 'primary': return 'paint'
@@ -220,6 +233,7 @@ CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'k5': dict(src='kia-k5-2025.zip', f=k5, L=4.91, body=42000, plate=(.44, .74), shift=k5_shift),
  'lacetti': dict(src='lacetti_uzb.glb', f=lacetti, L=4.515, body=42000, plate=(.44, .78), wdmin=.1),
  'labo': dict(src='suzuki_carry_kei_truck_1993.glb', f=labo, L=3.30, body=42000, dmin=.42, plate=(.42, None)),
+ 'songplus': dict(src='2022_byd_song_plus_ev.glb', f=songplus, L=4.71, body=42000, plate=(.44, .78)),
  'gentra': dict(src='ravon_gentra_2015_3ds.glb', f=gentra, L=4.52, body=42000),
 }
 

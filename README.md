@@ -10,7 +10,7 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
 - Do'kon, kafe, avtosalon, bank va uyning ichki xonalari
-- 18 ta mashina: Matiz, Damas, Labo, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
+- 19 ta mashina: Matiz, Damas, Labo, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor, Song Plus va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
 
 ## O'yin
 
@@ -87,6 +87,7 @@ Qilingan va qolgan ishlar: [VAZIFALAR.md](VAZIFALAR.md). Jamoada ishlash tartibi
 | Tracker                                        | [2022 Chevrolet Tracker RS 335T](https://sketchfab.com/3d-models/2022-chevrolet-tracker-rs-335t-43e7378889b34e9cabf23e6f386d4b87), Ddiaz Design       | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | Captiva                                        | [2024 Chevrolet Captiva Premier XL](https://sketchfab.com/3d-models/2024-chevrolet-captiva-premier-xl-e951a6fb3c8640cf9090cb7974d080ad), Ddiaz Design | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | BYD Chazor                                     | [2025 BYD Seal 5 DM-i](https://sketchfab.com/3d-models/2025-byd-seal-5-dm-i-chazor-king-destroyer-05-c3bdefa332384e95a9fd249d0abb25c3), Ddiaz Design  | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
+| BYD Song Plus EV                               | [2022 BYD Song Plus EV](https://sketchfab.com/3d-models/2022-byd-song-plus-ev-dbc8a20d557042c5be32dd60bf470ae1), Ddiaz Design                        | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | BYD Seal 6                                     | [2025 BYD Seal 6 DM-i Touring](https://sketchfab.com/3d-models/2025-byd-seal-6-dm-i-touring-5cb99da87d6e4df4909d7d9e684dc456), Ddiaz Design           | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
 | Cobalt                                         | [Chevrolet Cobalt LTZ 2014](https://sketchfab.com/3d-models/chevrolet-cobalt-ltz-2014-f91cbef731444f939e263041400216ca), Q.SARDOR                     | CC BY 4.0                                             |
 | Lacetti                                        | [Gentra](https://sketchfab.com/3d-models/gentra-99f158337e2741ac9af2848675f9128a), uzb_rx7                                                            | CC BY 4.0                                             |

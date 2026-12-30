@@ -222,6 +222,7 @@ const TEXT = {
   tracker: '60 M 310 BA',
   captiva: '60 C 777 AA',
   chazor: '60 B 505 DA',
+  songplus: '60 B 707 YA',
   seal6: '60 D 606 SA',
   cobalt: '60 K 412 FA',
   matiz: '60 H 184 KA',
