@@ -21,6 +21,7 @@ import { trunk, box, lampGeos, propGeos, Signals, fountain } from './street.js';
 import { Signs, tileSigns } from './signs.js';
 import { Landmarks } from './landmarks.js';
 import { Weather, GREY } from './weather.js';
+import { Room, roomKind } from './interior.js';
 
 const TILE = 160,
   TMP = new THREE.Color();
@@ -1189,8 +1190,6 @@ export class World {
     u.sun.value.set(...t.sun);
     U.gnd.value.set(t.gnd);
     U.night.value = t.night;
-    this.sun.color.set(t.sunC);
-    this.hemi.groundColor.set(t.hemi[1]);
     this.dir = new THREE.Vector3(...t.sun).normalize();
     if (this.glowMat) this.glowMat.opacity = t.night > 0.9 ? 0.8 : t.night > 0 ? 0.16 : 0;
     U.dir.value.copy(this.dir);
@@ -1226,6 +1225,8 @@ export class World {
     mix(this.scene.fog.color.set(t.fog), g, cover * 0.9);
     U.fogc.value.copy(this.scene.fog.color).convertLinearToSRGB();
     U.sunC.value.set(t.sunC).multiplyScalar((t.night > 0.9 ? 0.15 : 1) * sun);
+    this.sun.color.set(t.sunC);
+    this.hemi.groundColor.set(t.hemi[1]);
     this.sun.intensity = t.sunI * sun;
     mix(this.hemi.color.set(t.hemi[0]), g, cover * 0.5);
     this.hemi.intensity = t.hemi[2] * hemi;
@@ -1234,6 +1235,49 @@ export class World {
     U.haze.value = haze;
     U.wet.value = wet;
     U.rain.value = rain;
+    if (this.room) this.roomLight();
+  }
+  // ---------- ichki xona ----------
+  // biznes ichiga kirish; xonasi yo'q bo'lsa null. body: o'yinchi, u xonada ham ko'rinadi
+  enter(b, body) {
+    if (!roomKind(b)) return null;
+    this.leave();
+    this.room = new Room(this.scene, {
+      b,
+      man: this.people.m[0][0].map((m) => m.geometry),
+      lods: this.A.lods,
+      night: this.t.night,
+    });
+    this.body = body;
+    this.hid = new Set();
+    this.shadowBox(11);
+    this.roomLight();
+    return this.room;
+  }
+  leave() {
+    if (!this.room) return;
+    this.room.close();
+    this.room = null;
+    for (const o of this.hid) o.visible = true;
+    this.shadowBox(62);
+    this.tint();
+  }
+  shadowBox(r) {
+    const c = this.sun.shadow.camera;
+    c.left = c.bottom = -r;
+    c.right = c.top = r;
+    c.updateProjectionMatrix();
+  }
+  // xonada: shiftdan tushgan bir tekis iliq yorug'lik
+  roomLight() {
+    const { x, y, z } = this.room;
+    this.sun.color.set(0xfff0d8);
+    this.sun.intensity = 1.5;
+    this.sun.target.position.set(x, y, z);
+    this.sun.position.set(x + 9, y + 30, z + 11);
+    this.hemi.color.set(0xfff6ea);
+    this.hemi.groundColor.set(0xd2c6b4);
+    this.hemi.intensity = 2.3;
   }
   setFar(f, low) {
     this.low = low;
@@ -1245,13 +1289,29 @@ export class World {
   }
   // x, z: soya markazi (o'yinchi)
   update(x, z, camera, t) {
+    const far = this.room ? 45 : 2400; // xonadan shahar ko'rinmaydi
+    if (camera.far !== far) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+    if (this.room) {
+      this.scene.fog.near = 200;
+      this.scene.fog.far = 400;
+      // shaharni umuman chizmaymiz
+      for (const o of this.scene.children)
+        if (o.visible && !o.isLight && o !== this.body && o !== this.room.group) {
+          o.visible = false;
+          this.hid.add(o);
+        }
+      return this.room.update(t, camera);
+    }
     const cam = camera.position,
       view = this.view.set(camera, SLACK);
     {
       const a = (U.alt.value = Math.max(0, Math.min(1, (cam.y - 18) / 90))),
         F = (this.F = this.lm.far = this.far * (1 + a * (this.low ? 0.5 : 0.9)));
       // osmon o'zgarsa mashina kuzovidagi aksni ham yangilash kerak: onSky (main.js), har 3 soniyada va oxirida
-      const ch = this.havo.step(t, this.inside);
+      const ch = this.havo.step(t);
       if (ch) this.tint();
       if (ch ? t - (this.envT || 0) > 3 : this.envCh) {
         this.envT = t;

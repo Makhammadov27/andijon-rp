@@ -71,7 +71,7 @@ export class Weather {
     this.left = 200 + Math.random() * 280;
   }
   // true: ko'rinish o'zgardi, yorug'likni qayta hisoblash kerak
-  step(t, inside) {
+  step(t) {
     const dt = Math.min(0.1, Math.max(0, t - (this.t ?? t)));
     this.t = t;
     if (this.auto && (this.left -= dt) < 0) this.roll();
@@ -88,7 +88,7 @@ export class Weather {
     }
     this.u.t.value = t % 1000;
     this.u.k.value = n.rain;
-    this.drops.visible = n.rain > 0.02 && !inside;
+    this.drops.visible = n.rain > 0.02;
     return ch;
   }
 }

@@ -259,7 +259,27 @@ async function boot() {
     cp = -0.1;
     pull = 1;
   };
+  // qism-shahar: ichki xona
+  const enter = (b) => {
+    const r = world.enter(b, man.group);
+    if (!r) return false;
+    man.map = r;
+    man.reset(...r.start, Math.PI, r.y);
+    cy = Math.PI;
+    cp = -0.12;
+    pull = 0.6;
+    say(b.name, 1500);
+    return true;
+  };
+  const leave = () => {
+    const b = world.room?.b;
+    if (!b) return;
+    world.leave();
+    man.map = map;
+    stand(...b.interaction.p, b.entrance.h);
+  };
   const teleport = async (x, z, h = 0, o = {}) => {
+    leave();
     // joyga ko'chish: yaqin binolar tayyor bo'lguncha kutiladi
     const near = world.lm.prime(x, z);
     await Promise.race([near, new Promise((r) => setTimeout(r, 6000))]);
@@ -317,7 +337,7 @@ async function boot() {
           rz = Math.sin(cy) * 0.42,
           tx = ex + rx - sx * zoom,
           tz = ez + rz - sz * zoom,
-          k = map.sight(ex, ez, tx - sx * 0.3, tz - sz * 0.3, ey);
+          k = (world.room || map).sight(ex, ez, tx - sx * 0.3, tz - sz * 0.3, ey);
         pull += (clamp(k < 1 ? k * 0.88 : 1, 0.12, 1) - pull) * Math.min(1, dt * (k < pull ? 20 : 4));
         const e = zoom * pull;
         camera.position.set(
@@ -403,6 +423,7 @@ async function boot() {
     drone: 'W A S D uchish   Probel / Q balandlik   Shift tez   G erkin kamera   E shu yerga tushish',
   };
   const setAct = (a) => {
+    if (a !== 'walk') leave();
     act = a;
     first = first && a === 'walk';
     $('#speed').hidden = a === 'walk';
@@ -523,6 +544,8 @@ async function boot() {
       pull = 1;
       return;
     }
+    if (target.exit) return leave();
+    if (!world.room && enter(target)) return;
     panel(target);
   };
   addEventListener('keydown', (e) => {
@@ -850,7 +873,15 @@ async function boot() {
       if (n !== shown && (n || !q || q.d > 3)) $('#street').textContent = shown = n;
       target = null;
       let tip = '';
-      if (act === 'walk') {
+      if (world.room) {
+        if (world.room.atDoor(man.x, man.z)) {
+          target = { exit: true };
+          tip = 'Tashqariga chiqish';
+        } else if (Math.hypot(world.room.x - man.x, world.room.z - man.z) < 2.6) {
+          target = world.room.b;
+          tip = target.name;
+        }
+      } else if (act === 'walk') {
         if (Math.hypot(v.x - man.x, v.z - man.z) < 3.1 && Math.abs(v.y - man.y) < 2) {
           target = { car: true };
           tip = 'Mashinaga o‘tirish';
