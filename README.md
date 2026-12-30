@@ -8,6 +8,7 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 - 100 ta alohida modellangan bino: vokzal, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
 - 446 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
+- 7 ta mashina: Malibu, Onix, Nexia 2, Nexia 3, Spark, Damas va Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
 
 ## Ishga tushirish
 
@@ -48,6 +49,23 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 `npm run shahar` butun shaharni `export/andijon-shahar.glb` fayliga chiqaradi. U 100 MB dan katta, shuning uchun omborda saqlanmaydi.
 
 Jamoada ishlash tartibi: [CONTRIBUTING.md](CONTRIBUTING.md). Boshqa loyihaga ulash: [INTEGRATSIYA.md](INTEGRATSIYA.md). Har bir modelning aniqligi va manbasi: [MODELLAR.md](MODELLAR.md).
+
+## Mashina qo'shish
+
+1. Modelni (`.glb`, `.fbx` yoki ularning zip'i) `cars/` papkasiga tashlang. Bu papka og'ir, GitHub'ga chiqmaydi.
+2. `blender/mashinalar.py` dagi `CARS` ga yozuv qo'shing: fayl nomi, haqiqiy uzunligi va materiallarning vazifasi.
+3. `blender -b --factory-startup -P blender/mashinalar.py -- <id>` ni ishga tushiring. Hammasini qayta yasash uchun `<id>` ni yozmang.
+4. `src/cars.js` ga nomi, og'irligi va dvigatelini kiriting, keyin `npm test`.
+
+## Mashina modellari mualliflari
+
+| Mashina | Muallif | Litsenziya |
+|---|---|---|
+| Spark | [2012 Chevrolet Spark GT](https://sketchfab.com/3d-models/2012-chevrolet-spark-gt-12-lt-78557059b7194451a8ac2ad8f9a04d7d), Ddiaz Design | CC BY-NC-SA 4.0, **pul ishlashda ishlatib bo'lmaydi** |
+| Damas | [Damas v2](https://sketchfab.com/3d-models/damas-v2-35c6a1c8e09a4b18a122fc50841c9ff0), Jamshidbek | CC BY 4.0 |
+| Malibu, Onix, Nexia 2, Nexia 3 | faylda ko'rsatilmagan | aniqlanmagan |
+
+Modellar o'yin uchun yengillashtirilgan va qismlarga ajratilgan.
 
 ## Ma'lumot manbasi
 

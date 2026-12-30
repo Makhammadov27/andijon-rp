@@ -34,7 +34,7 @@ Bir vaqtda bitta faylni ikki kishi o'zgartirmasin, shunda to'qnashuv chiqmaydi.
 
 | Yo'nalish | Fayllar |
 |---|---|
-| Mashina va fizika | `src/physics.js`, `src/car.js`, `src/audio.js`, `src/map.js` |
+| Mashina va fizika | `src/cars.js`, `src/physics.js`, `src/car.js`, `src/audio.js`, `src/map.js` |
 | Piyoda, dron, bizneslar | `src/rp.js`, `src/city-api.js` |
 | Interfeys va xarita oynasi | `index.html`, `src/style.css`, `src/minimap.js` |
 | Shahar ko'rinishi | `src/world.js`, `src/citygeo.js`, `src/landmarks.js`, `src/street.js`, `src/signs.js` |
@@ -45,7 +45,7 @@ Bir vaqtda bitta faylni ikki kishi o'zgartirmasin, shunda to'qnashuv chiqmaydi.
 
 ## Qoidalar
 
-- `public/andijon.json`, `public/rp.json` va `public/models/b/` skriptlar bilan yasaladi, ularni qo'lda tahrirlamang. `tools/` ni o'zgartiring va `npm run map` ni ishga tushiring.
+- `public/andijon.json`, `public/rp.json` va `public/models/b/`, `public/models/cars/` va `src/cars.json` skriptlar bilan yasaladi, ularni qo'lda tahrirlamang. Xarita uchun `tools/` ni o'zgartirib `npm run map`, mashina uchun `blender/mashinalar.py` ni ishga tushiring.
 - Generator seed'ini o'zgartirmang, aks holda butun shahar boshqacha bo'lib qoladi.
 - O'yindagi barcha yozuvlar o'zbekcha.
 - Parol, token va `.env` fayllarini repoga qo'shmang.

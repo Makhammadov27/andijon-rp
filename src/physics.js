@@ -1,30 +1,51 @@
 // Avtomobil fizikasi: velosiped modeli, shina sirpanishi, avtomat uzatma, to'qnashuv
-const M = 1090,
-  I = 1750,
-  A = 1.18,
-  B = 1.36,
-  G = 9.81,
-  RW = 0.29;
-const GEARS = [3.55, 1.95, 1.3, 0.97, 0.78],
-  FINAL = 3.9;
+import { CARS } from './cars.js';
+const G = 9.81;
+const GEARS = [3.55, 1.95, 1.3, 0.97, 0.78];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const torque = (rpm) => {
+const torque = (rpm, k) => {
   const t = rpm / 1000;
-  return clamp(105 + 48 * Math.sin(clamp((t - 0.8) / 5.6, 0, 1) * 2.4) - Math.max(0, t - 5.6) * 60, 0, 170);
+  // k: eng katta moment, 153 N·m ga nisbatan
+  return (
+    k * clamp(105 + 48 * Math.sin(clamp((t - 0.8) / 5.6, 0, 1) * 2.4) - Math.max(0, t - 5.6) * 60, 0, 170)
+  );
 };
-const CIRC = [
-  [1.42, 0.8],
-  [0.5, 0.84],
-  [-0.45, 0.84],
-  [-1.42, 0.8],
-];
+// Mashina o'lchamidan fizika kattaliklari
+function setup(c) {
+  const L = c.zf - c.zr,
+    r = c.W / 2 - 0.03,
+    f = c.front - r,
+    b = c.rear - r;
+  return {
+    M: c.m,
+    I: ((c.m * (c.L * c.L + c.W * c.W)) / 12) * 0.87,
+    A: L * 0.465,
+    B: L * 0.535,
+    RW: c.R,
+    K: c.nm / 153,
+    FINAL: c.final,
+    DRAG: c.drag,
+    // to'qnashuv doiralari: [oldinga siljish, radius]
+    CIRC: [
+      [f, r],
+      [f - (f + b) / 3, r + 0.03],
+      [-b + (f + b) / 3, r + 0.03],
+      [-b, r],
+    ],
+  };
+}
 
 export class Vehicle {
-  constructor(map) {
+  constructor(map, spec = CARS.asaka) {
     this.map = map;
+    this.setCar(spec);
     this.reset(0, 0, 0);
     this.in = { gas: 0, brake: 0, steer: 0, hand: 0 };
     this.onHit = () => {};
+  }
+  setCar(spec) {
+    this.spec = spec;
+    this.p = setup(spec);
   }
   reset(x, z, h, y = 0) {
     Object.assign(this, {
@@ -58,7 +79,8 @@ export class Vehicle {
     for (let i = 0; i < n; i++) this.sub(dt / n);
   }
   sub(dt) {
-    const q = this.in,
+    const { M, I, A, B, RW, K, FINAL, DRAG } = this.p,
+      q = this.in,
       s = Math.sin(this.h),
       c = Math.cos(this.h);
     let f = this.vx * s + this.vz * c,
@@ -104,7 +126,7 @@ export class Vehicle {
         this.shift = 0.12;
       }
     }
-    let drive = this.shift && gas > 0 ? 0 : (gas * torque(this.rpm) * ratio * FINAL * 0.9) / RW;
+    let drive = this.shift && gas > 0 ? 0 : (gas * torque(this.rpm, K) * ratio * FINAL * 0.9) / RW;
     if (wr > 6400) drive = 0;
     if (this.rev && sp > 9) drive = 0;
     const road = this.surface ?? 1,
@@ -117,7 +139,7 @@ export class Vehicle {
     let Fx = drive;
     const brk = brake * mu * M * G * 0.92 + q.hand * mu * Nr * 0.62;
     const dir = Math.abs(f) < 0.05 ? 0 : Math.sign(f);
-    const drag = 0.42 * f * sp + (gas ? 0.013 : 0.03) * M * G * dir * (road < 1 ? 2.6 : 1);
+    const drag = DRAG * f * sp + (gas ? 0.013 : 0.03) * M * G * dir * (road < 1 ? 2.6 : 1);
     Fx -= drag;
     Fx -= M * G * Math.sin(this.slope);
     // shinalar
@@ -189,7 +211,7 @@ export class Vehicle {
     this.roll += (clamp(this.ay * 0.0085, -0.09, 0.09) - this.roll) * Math.min(1, dt * 7);
   }
   collide(s, c) {
-    for (const [o, R] of CIRC) {
+    for (const [o, R] of this.p.CIRC) {
       const cx = this.x + s * o,
         cz = this.z + c * o;
       let hit = null,
@@ -232,6 +254,7 @@ export class Vehicle {
     this.atEdge = 2;
   }
   push(nx, nz, d, rx, rz) {
+    const { M, I } = this.p;
     this.x += nx * d;
     this.z += nz * d;
     // aylanish: h oshsa (sin,cos) chapga buriladi, nuqta tezligi = v + r*(rz, -rx)

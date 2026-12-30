@@ -11,17 +11,17 @@ export const COLORS = [
   ['Yashil', 0x123c2d],
 ];
 const SH = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-const ZF = 1.3,
-  ZR = -1.25,
-  WR = 0.3;
 
 export class Car {
-  constructor(model, color = COLORS[0][1]) {
+  // model: loadCar natijasi, spec: cars.js dagi yozuv, shade: soya uchun yengil geometriyalar
+  constructor(model, spec, shade, color = COLORS[0][1]) {
+    this.spec = spec;
+    const DS = spec.id === 'asaka' ? THREE.FrontSide : THREE.DoubleSide;
     const g = (this.group = new THREE.Group()),
       body = (this.body = new THREE.Group());
     g.add(body);
     g.rotation.order = 'YXZ';
-    const S = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+    const S = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, side: DS, ...o });
     const m = (this.m = {
       paint: new THREE.MeshPhysicalMaterial({
         color,
@@ -85,11 +85,26 @@ export class Car {
       amber: S({ color: 0xd97614, roughness: 0.2, vertexColors: false }),
       plate: S({ map: plateTexture(), roughness: 0.5, vertexColors: false, side: THREE.DoubleSide }),
     });
+    m.mat = S({ color: 0xffffff, roughness: 0.72 });
+    m.gloss = S({ color: 0xffffff, roughness: 0.2 });
     m.plate.map.flipY = false;
     this.paint = m.paint;
+    // rasmli chiroqlar: rasm yorug'lik manbai ham bo'ladi
+    const textured = (n, map) => {
+      if (map && !m[n])
+        m[n] = S({
+          map,
+          roughness: 0.15,
+          emissiveMap: map,
+          emissive: n === 'headtex' ? 0xfff0d2 : n === 'tailtex' ? 0xff2a18 : 0,
+          emissiveIntensity: 0,
+        });
+      return m[n];
+    };
     const make = (list, to, mirror) => {
       for (const s of list) {
-        const o = new THREE.Mesh(s.geometry, m[s.material.name] || m.black);
+        const n = s.material.name,
+          o = new THREE.Mesh(s.geometry, (/tex$/.test(n) ? textured(n, s.material.map) : m[n]) || m.black);
         o.receiveShadow = s.material.name === 'paint';
         if (/glass|lens/.test(s.material.name)) o.renderOrder = 3;
         to.add(o);
@@ -100,17 +115,17 @@ export class Car {
     body.traverse((o) => {
       o.castShadow = false;
     });
-    for (const k of ['lodpaint', 'lodrest']) body.add(shadowOnly(new THREE.Mesh(model[k][0].geometry, SH)));
+    for (const q of shade) body.add(shadowOnly(new THREE.Mesh(q, SH)));
     this.wheels = [
-      [0.735, ZF],
-      [-0.735, ZF],
-      [0.735, ZR],
-      [-0.735, ZR],
+      [spec.x, spec.zf],
+      [-spec.x, spec.zf],
+      [spec.x, spec.zr],
+      [-spec.x, spec.zr],
     ].map(([x, z], i) => {
       const st = new THREE.Group(),
         w = new THREE.Group(),
         in2 = new THREE.Group();
-      st.position.set(x, WR, z);
+      st.position.set(x, spec.R, z);
       st.add(w);
       w.add(in2);
       make(model.wheel, in2, x < 0);
@@ -129,7 +144,7 @@ export class Car {
       q.fillStyle = '#1c1c1c';
       q.fillRect(13, 14, 38, 100);
       const sh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2),
+        new THREE.PlaneGeometry(spec.W * 1.6, spec.L * 1.26).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({
           map: new THREE.CanvasTexture(c),
           blending: THREE.MultiplyBlending,
@@ -140,20 +155,63 @@ export class Car {
           toneMapped: false,
         }),
       );
-      sh.position.y = 0.035;
+      sh.position.set(0, 0.035, (spec.front - spec.rear) / 2);
       sh.renderOrder = 2;
       g.add(sh);
     }
+    if (spec.lamps) this.addLamps(model.carbody);
     this.beam = new THREE.SpotLight(0xffefcf, 0, 80, 0.55, 0.75, 0.9);
-    this.beam.position.set(0, 0.68, 2.2);
+    this.beam.position.set(0, 0.68, spec.front);
     this.beam.target.position.set(0, -0.35, 16);
     g.add(this.beam, this.beam.target);
+  }
+  // Salon kamerasi: oyna tiniq bo'ladi, chiroqlarning orqasi ko'rinmaydi
+  inside(on) {
+    if (this.in === on) return;
+    this.in = on;
+    this.m.glass.opacity = on ? 0.1 : 0.66;
+    this.m.head.visible = this.m.reflector.visible = !on;
+    if (this.m.headtex) this.m.headtex.visible = !on;
+  }
+  // Modelida lampochkasi yo'q mashinalar: old shisha markaziga kechasi yonadigan doira
+  addLamps(parts) {
+    const lens = parts.find((q) => q.material.name === 'lens');
+    if (!lens) return;
+    const a = lens.geometry.attributes.position,
+      c = [0, 0, 0, 0];
+    for (let i = 0; i < a.count; i++) {
+      const x = Math.abs(a.getX(i)),
+        y = a.getY(i),
+        z = a.getZ(i);
+      if (z < this.spec.front - 0.75 || y < 0.5) continue;
+      c[0] += x;
+      c[1] += y;
+      c[2] += z;
+      c[3]++;
+    }
+    if (!c[3]) return;
+    this.lamps = new THREE.Group();
+    const m = new THREE.MeshBasicMaterial({ color: 0xfff3da }),
+      g = new THREE.CircleGeometry(0.075, 20);
+    for (const s of [1, -1]) {
+      const o = new THREE.Mesh(g, m);
+      o.position.set((s * c[0]) / c[3], c[1] / c[3], c[2] / c[3] + 0.07);
+      this.lamps.add(o);
+    }
+    this.lamps.visible = false;
+    this.body.add(this.lamps);
   }
   lights(night) {
     this.night = night;
     this.beam.intensity = night > 0.2 ? 210 * night : 0;
     this.beam.visible = night > 0.2;
     this.m.head.emissiveIntensity = night > 0.2 ? 5 : 0;
+    if (this.lamps) this.lamps.visible = night > 0.2;
+    if (this.m.headtex) this.m.headtex.emissiveIntensity = night > 0.2 && !this.lamps ? 3 : 0;
+    if (this.spec.id !== 'asaka') {
+      this.m.reflector.emissive.set(0xfff0d2);
+      this.m.reflector.emissiveIntensity = night > 0.2 ? 0.9 : 0;
+    }
   }
   update(v) {
     const g = this.group;
@@ -166,6 +224,7 @@ export class Car {
       w.w.rotation.x = v.spin;
     }
     this.m.tail.emissiveIntensity = v.braking ? 1.5 : this.night > 0.2 ? 0.22 : 0.05;
+    if (this.m.tailtex) this.m.tailtex.emissiveIntensity = this.m.tail.emissiveIntensity * 2;
     this.m.reverse.emissiveIntensity = v.rev && v.in.brake > 0 ? 1.5 : 0;
   }
 }

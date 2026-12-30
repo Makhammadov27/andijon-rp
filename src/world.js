@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PARKED, parkedKind } from './cars.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noiseTexture, signTexture } from './textures.js';
 import {
@@ -647,9 +648,14 @@ export class World {
         vertexColors: true,
         roughness: 0.32,
         metalness: 0.15,
-        shadowSide: THREE.DoubleSide,
+        side: THREE.DoubleSide,
       }),
-      rm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.2 }),
+      rm = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.18,
+        metalness: 0.2,
+        side: THREE.DoubleSide,
+      }),
       CC = [
         0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe4e4df, 0xf0f0ea, 0x9aa1a6, 0x8b9196, 0x0d0e10, 0x23262a,
         0x123c70, 0x6e0c14, 0x5c6b58, 0xb9a98a,
@@ -658,17 +664,15 @@ export class World {
       sc,
       d.parked,
       4,
-      [
-        [
-          [
-            [A.car.lodpaint[0].geometry, pm, true],
-            [A.car.lodrest[0].geometry, rm],
-          ],
-        ],
-      ],
-      [160],
-      [],
-      (D, o) => [0, D[o + 2], 0.97 + (D[o + 3] % 7) * 0.012],
+      PARKED.map((id) =>
+        A.lods[id].map(([p, q]) => [
+          [p, pm, true],
+          [q, rm],
+        ]),
+      ),
+      [18, 70],
+      [24],
+      (D, o) => [parkedKind(D[o], D[o + 1]), D[o + 2], 1],
     );
     this.parked.tint = (P, i, D, o) => P[0].setColorAt(i, CC[D[o + 3] % CC.length]);
     const pc = C(0xaaa79f),

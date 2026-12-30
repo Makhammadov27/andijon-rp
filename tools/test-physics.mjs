@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { CityMap } from '../src/map.js';
 import { Vehicle } from '../src/physics.js';
+import { CARS } from '../src/cars.js';
 const d = JSON.parse(readFileSync(new URL('../public/andijon.json', import.meta.url))),
   map = new CityMap(d);
 let bad = 0;
@@ -56,6 +57,32 @@ for (const k of [30, 60, 100, 140]) {
     `${k} da to'liq rul`,
     m < 0.7 && v.h > 0.3 && isFinite(v.x),
     `burildi ${(v.h * 57.3).toFixed(0)}°, sirpanish ${(m * 57.3).toFixed(0)}°`,
+  );
+}
+// har bir mashina: tezlanish, eng yuqori tezlik va rulda barqarorlik
+for (const c of Object.values(CARS)) {
+  const u = new Vehicle(free, c);
+  let s = 0,
+    h = 0,
+    a = 0;
+  u.in.gas = 1;
+  while (s < 90) {
+    u.step(1 / 60);
+    s += 1 / 60;
+    if (!h && u.fwd > 27.78) h = s;
+  }
+  const top = u.fwd * 3.6;
+  u.reset(0, 0, 0);
+  u.vz = 22;
+  u.in = { gas: 0.4, brake: 0, steer: 1, hand: 0 };
+  for (let i = 0; i < 180; i++) {
+    u.step(1 / 60);
+    a = Math.max(a, Math.abs(Math.atan2(u.lat, Math.abs(u.fwd))));
+  }
+  ok(
+    `mashina: ${c.n}`,
+    h > 6 && h < 40 && top > 100 && top < 240 && a < 0.7,
+    `0-100 ${h.toFixed(1)} s, ${top.toFixed(0)} km/soat`,
   );
 }
 v.reset(0, 0, 0);

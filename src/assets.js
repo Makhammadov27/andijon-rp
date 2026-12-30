@@ -52,6 +52,29 @@ async function layers(files, N, wantNormal) {
   };
   return [tex(col, true), nor && tex(nor, false)];
 }
+// GLB ichidagi meshlarni nomi bo'yicha guruhlash
+const pick = (g) => {
+  const o = {};
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse((m) => {
+    if (m.isMesh) {
+      const n =
+        m.parent && m.parent.name && !m.parent.isScene && m.parent !== g.scene ? m.parent.name : m.name;
+      (o[n] ||= []).push(m);
+    }
+  });
+  return o;
+};
+// Haydaladigan mashina faqat tanlanganda yuklanadi
+const cars = {};
+export const loadCar = (id) =>
+  (cars[id] ||= new GLTFLoader()
+    .loadAsync(BASE + (id === 'asaka' ? 'models/asaka.glb' : `models/cars/${id}.glb`))
+    .then(pick)
+    .catch((e) => {
+      delete cars[id];
+      throw e;
+    }));
 export async function loadAssets(low, tick) {
   const gl = new GLTFLoader(),
     model = (u) => gl.loadAsync(BASE + 'models/' + u),
@@ -61,8 +84,9 @@ export async function loadAssets(low, tick) {
     if (!r.ok) throw new Error('Yuklanmadi: ' + u);
     return r.json();
   };
-  const [car, trees, leaf, odam, rp, manifest] = await Promise.all([
-    model('asaka.glb'),
+  const [asaka, street, trees, leaf, odam, rp, manifest] = await Promise.all([
+    loadCar('asaka'),
+    model('cars/kocha.glb'),
     model('trees.glb'),
     image('models/trees.png'),
     model('odam.glb'),
@@ -104,22 +128,16 @@ export async function loadAssets(low, tick) {
   lt.anisotropy = 1;
   lt.needsUpdate = true;
   lt.flipY = false;
-  const pick = (g) => {
-    const o = {};
-    g.scene.updateMatrixWorld(true);
-    g.scene.traverse((m) => {
-      if (m.isMesh) {
-        const n =
-          m.parent && m.parent.name && !m.parent.isScene && m.parent !== g.scene ? m.parent.name : m.name;
-        (o[n] ||= []).push(m);
-      }
-    });
-    return o;
-  };
   const man = {};
   odam.scene.updateMatrixWorld(true);
   odam.scene.traverse((m) => {
     if (m.isMesh) man[m.name] = m.geometry;
   });
-  return { man, rp, manifest, car: pick(car), trees: pick(trees), leaf: lt, fac, gc, gn };
+  // turgan mashinalar: id -> [[yaqin bo'yoq, qolgani], [uzoq bo'yoq, qolgani]]
+  const lods = { asaka: [[asaka.lodpaint[0].geometry, asaka.lodrest[0].geometry]] };
+  for (const [n, [m]] of Object.entries(pick(street))) {
+    const [id, far, part] = n.split('_');
+    ((lods[id] ||= [[], []])[+(far === 'uzoq')] ||= [])[+(part === 'rest')] = m.geometry;
+  }
+  return { man, rp, manifest, lods, trees: pick(trees), leaf: lt, fac, gc, gn };
 }

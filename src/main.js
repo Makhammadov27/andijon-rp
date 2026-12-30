@@ -6,9 +6,10 @@ import { World, TIMES } from './world.js';
 import { CityMap } from './map.js';
 import { Vehicle } from './physics.js';
 import { Car, COLORS } from './car.js';
+import { CARS } from './cars.js';
 import { Sound } from './audio.js';
 import { MiniMap } from './minimap.js';
-import { loadAssets } from './assets.js';
+import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
 import { cityApi } from './city-api.js';
 
@@ -36,6 +37,7 @@ const GFX = {
 let gfx = store.get('gfx', 'orta'),
   time = store.get('time', 'day'),
   colorI = +store.get('color', 0),
+  carId = store.get('car', 'malibu'),
   spawnI = +store.get('spawn2', 0),
   startAct = store.get('act', 'walk'),
   camI = 0,
@@ -45,6 +47,7 @@ let gfx = store.get('gfx', 'orta'),
 if (!GFX[gfx]) gfx = 'orta';
 if (!TIMES[time]) time = 'day';
 if (!COLORS[colorI]) colorI = 0;
+if (!CARS[carId]) carId = 'asaka';
 if (!ACTS[startAct]) startAct = 'walk';
 
 const progress = (t, p) => {
@@ -102,9 +105,17 @@ async function boot() {
     map = new CityMap(d, rp, A.manifest),
     world = new World(scene, d, A, rp, A.manifest);
   for (const [t, p] of world.build()) await progress(t, p);
-  const car = new Car(A.car, COLORS[colorI][1]);
+  const garage = {}; // bir marta yuklangan mashinalar
+  const getCar = async (id) =>
+    (garage[id] ||= new Car(await loadCar(id), CARS[id], A.lods[id][0], COLORS[colorI][1]));
+  let car;
+  try {
+    car = await getCar(carId);
+  } catch {
+    car = await getCar((carId = 'asaka'));
+  }
   scene.add(car.group);
-  const v = new Vehicle(map),
+  const v = new Vehicle(map, CARS[carId]),
     snd = new Sound(),
     mm = new MiniMap(d, rp),
     man = new Walker(map, A.man),
@@ -141,6 +152,32 @@ async function boot() {
     scene.environment = env.texture;
     scene.environmentIntensity = k === 'night' ? 0.8 : 0.9;
     o?.dispose();
+  };
+  let carBusy = '';
+  const setCar = async (id) => {
+    if (!CARS[id] || id === carBusy || (id === carId && !carBusy)) return;
+    carBusy = id;
+    ui();
+    let c;
+    try {
+      c = await getCar(id);
+    } catch {
+      if (carBusy === id) carBusy = '';
+      say('Mashina yuklanmadi. Internetni tekshiring.', 3000);
+      return ui();
+    }
+    if (carBusy !== id) return; // shu orada boshqasi tanlandi
+    carBusy = '';
+    scene.remove(car.group);
+    car = c;
+    car.paint.color.set(COLORS[colorI][1]);
+    car.lights(TIMES[time].night);
+    scene.add(car.group);
+    carId = id;
+    store.set('car', id);
+    v.setCar(CARS[id]);
+    if (v.fwd > 0) v.gear = 1;
+    ui();
   };
   const resize = () => {
     const w = innerWidth,
@@ -305,13 +342,15 @@ async function boot() {
     offT -= dt;
     if (offT < 0) off *= Math.exp(-dt * 3);
     if (camI === 2) {
-      camera.position.copy(car.group.localToWorld(new THREE.Vector3(0, 1.16, 0.72)));
+      camera.position.copy(car.group.localToWorld(new THREE.Vector3(0, ...car.spec.eye)));
       look.copy(
-        car.group.localToWorld(new THREE.Vector3(Math.sin(off) * 14, 0.95 - v.pitch * 3, Math.cos(off) * 14)),
+        car.group.localToWorld(
+          new THREE.Vector3(Math.sin(off) * 14, car.spec.eye[0] - 0.21 - v.pitch * 3, Math.cos(off) * 14),
+        ),
       );
     } else {
-      const D = camI ? 12 : 5.6 + sp * 0.035,
-        H = camI ? 6.5 : 2.05 + sp * 0.006,
+      const D = camI ? 12 : 3.4 + car.spec.rear + sp * 0.035,
+        H = camI ? 6.5 : 1.4 + car.spec.H * 0.46 + sp * 0.006,
         sx = Math.sin(yaw + off),
         sz = Math.cos(yaw + off),
         tx = v.x - sx * D,
@@ -692,6 +731,12 @@ async function boot() {
       $('#start').textContent = 'Boshlash';
     });
     opt(
+      $('#cars'),
+      Object.entries(CARS).map(([k, c]) => [k, c.n]),
+      carBusy || carId,
+      setCar,
+    );
+    opt(
       $('#colors'),
       COLORS.map(([n, c], q) => [q, '', '#' + c.toString(16).padStart(6, '0'), n]),
       colorI,
@@ -754,10 +799,12 @@ async function boot() {
     if (mode === 'shot') {
       man.pose(T, true);
       car.update(v);
+      car.inside(false);
       world.update(camera.position.x, camera.position.z, camera.position, T);
       return renderer.render(scene, camera);
     }
     car.update(v);
+    car.inside(mode === 'play' && act === 'drive' && camI === 2);
     car.group.updateMatrixWorld();
     man.pose(T, act === 'drive' ? false : !(act === 'walk' && first && mode !== 'menu'));
     cameraStep(dt, T);
@@ -855,7 +902,10 @@ async function boot() {
     dr,
     map,
     world,
-    car,
+    get car() {
+      return car;
+    },
+    setCar,
     scene,
     camera,
     renderer,

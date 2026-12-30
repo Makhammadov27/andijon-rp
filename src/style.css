@@ -170,6 +170,10 @@ legend {
   background: var(--white);
   color: var(--blue);
 }
+.seg.wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+}
 .swatches {
   display: flex;
   gap: 9px;

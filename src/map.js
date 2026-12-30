@@ -1,4 +1,5 @@
 // Xarita ma'lumoti ustida tezkor qidiruv: ko'cha nomi, yo'l balandligi, to'siqlar
+import { CARS, PARKED, parkedKind } from './cars.js';
 const S = 20;
 const key = (i, j) => i * 10007 + j;
 
@@ -89,14 +90,18 @@ export class CityMap {
         z = d.parked[i + 1],
         s = Math.sin(d.parked[i + 2]),
         c = Math.cos(d.parked[i + 2]),
+        k = CARS[PARKED[parkedKind(x, z)]],
+        w = k.W / 2 - 0.04,
+        F = k.front - 0.06,
+        R = 0.06 - k.rear,
         q = [
-          [2.15, 0.8],
-          [2.15, -0.8],
-          [-2.15, -0.8],
-          [-2.15, 0.8],
+          [F, w],
+          [F, -w],
+          [R, -w],
+          [R, w],
         ].map(([f, l]) => [x + s * f + c * l, z + c * f - s * l]);
-      q.forEach((a, k) => {
-        const b = q[(k + 1) % 4];
+      q.forEach((a, j) => {
+        const b = q[(j + 1) % 4];
         wall(a[0], a[1], b[0], b[1], -1, 1.15, false);
       });
     }
