@@ -290,9 +290,9 @@ export const PAGES = {
               }),
           };
         return {
-          n: `${n}\n${s.cars[k] ? 'tuning va sug‘urta ochiladi' : perks(k)}`,
+          n: `${n}\n${s.cars[k] ? 'tuning ochiladi' : perks(k)}`,
           p: short(c.price) + ' so‘m',
-          no: (k !== s.car && g.carLock()) || (c.price > s.money ? short(c.price) + ', pul yetmaydi' : ''),
+          no: (k !== s.car && g.carLock()) || (c.price > s.money ? short(c.price) + ',\npul yetmaydi' : ''),
           run: () =>
             g.confirm('car:' + k, 'Sotib olish uchun yana bir marta bosing', () => {
               if (!s.buyCar(k)) return;
@@ -393,7 +393,7 @@ export const PAGES = {
       rows: K.length
         ? [['Kunlik tushum', short(K.reduce((a, k) => a + s.gross(s.byId.get(k)), 0)) + ' so‘m']]
         : [['Biznesingiz yo‘q', `eshigi oldida ${g.key('KeyE')} ni bosing`]],
-      items: K.slice(0, 9).map((k) => {
+      items: K.map((k) => {
         const b = s.byId.get(k),
           q = s.biz[k];
         return {

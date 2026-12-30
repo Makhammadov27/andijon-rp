@@ -97,6 +97,7 @@ def seal6(m, o, c, uv):
 def cobalt(m, o, c, uv):
     if m == 'Realistic_Car_Paint': return 'paint'
     if m == 'Car_windshield_glass': return 'glass'
+    if o.startswith('lanterna_glass'): return 'tail'
     if m in ('left_front_light', 'right_front_light'): return 'head'
     if m in ('left_rear_light', 'right_rear_light'): return 'tail'
     if m == 'roda': return 'alloy'
@@ -107,6 +108,7 @@ def cobalt(m, o, c, uv):
 def matiz(m, o, c, uv):
     if m == 'Car_Paint': return 'paint'
     if m == 'Car_windshield_glass': return 'glass'
+    if o.startswith('lanterna_glass'): return 'tail'
     if m in ('Car_windshield_glass_rearlights', 'rear_light_glass'): return 'lens'
     if m in ('rear_lamp', 'rear_brake_light', 'material'): return 'tail'
     if m == 'Material': return 'tail' if 'lights' in o.lower() else 'black'
@@ -546,7 +548,7 @@ if __name__ == '__main__':
             for o in list(bpy.context.scene.objects):
                 if o.type != 'MESH': continue
                 nm = re.sub(r'\.\d{3}$', '', o.name)
-                if nm.split('_')[0] in bset: continue
+                if nm.split('_')[0] in bset: d = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(d); continue  # eskisi qolsa yangisining nomi .001 bo'lib ketadi
                 M = o.matrix_world.copy(); o.parent = None; o.data.transform(M); o.matrix_world.identity()
                 o.name = o.data.name = nm
                 if o.data.color_attributes:

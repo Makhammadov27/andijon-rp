@@ -425,4 +425,17 @@ for (const [id, mins] of [
     ok(`oqim ichida ${a} → ${b}`, done, `${R.len.toFixed(0)} m, ${t.toFixed(0)} s, ${hits} zarba`);
   }
 }
+// ---------- ko'cha modellari ----------
+{
+  // har mashinaning yaqin va uzoq nusxasi bo'lmasa, o'yin umuman ochilmaydi
+  const b = readFileSync(new URL('../public/models/cars/kocha.glb', import.meta.url)),
+    g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))),
+    has = new Set(g.nodes.filter((n) => n.mesh != null).map((n) => n.name)),
+    miss = PARKED.filter((k) => k !== 'asaka').flatMap((k) =>
+      ['yaqin_paint', 'yaqin_rest', 'uzoq_paint', 'uzoq_rest']
+        .map((p) => `${k}_${p}`)
+        .filter((n) => !has.has(n)),
+    );
+  ok('ko‘cha modellari to‘liq', !miss.length, miss.length ? miss.slice(0, 3).join() : has.size + ' qism');
+}
 process.exit(bad ? 1 : 0);

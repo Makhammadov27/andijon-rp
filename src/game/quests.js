@@ -6,7 +6,8 @@ const N = (k, need) => (s) => [s.n[k] || 0, need],
     (...T) =>
     (g) =>
       g.waypoint(g.closest((b) => T.includes(b.type)));
-const CARS_M = 500;
+const CARS_M = 500,
+  CARS_N = 7;
 
 // at(s) -> [hozir, kerak]; go(g) — yo'l ko'rsatadi
 export const QUESTS = [
@@ -106,11 +107,11 @@ export const QUESTS = [
   },
   {
     id: 'cars',
-    n: 'Hamma mashina',
-    d: 'Har bir mashinada 500 m yuring, ularni menyudan tanlasa ham bo‘ladi',
+    n: 'Har xil mashina',
+    d: '7 xil mashinada 500 m dan yuring, ularni menyudan tanlasa ham bo‘ladi',
     at: (s) => [
-      Object.keys(GARAGE).filter((k) => (s.n.by?.[k] || 0) >= CARS_M).length,
-      Object.keys(GARAGE).length,
+      Math.min(CARS_N, Object.keys(GARAGE).filter((k) => (s.n.by?.[k] || 0) >= CARS_M).length),
+      CARS_N,
     ],
     pay: 3_000_000,
   },

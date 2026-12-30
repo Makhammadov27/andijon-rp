@@ -164,9 +164,21 @@ export function createGame(h) {
 
   // ---------- telefon va oynalar ----------
   const phone = () => !ui.phone.hidden;
+  // 9 tadan uzun ro'yxat bo'laklab ko'rsatiladi: 1-6 tanlaydi, 7 keyingisiga o'tkazadi
+  const PAGE = 6;
+  let part = 0;
+  const split = (all) => {
+    if (all.length < 10) return all;
+    const n = Math.ceil(all.length / PAGE);
+    part %= n;
+    return [
+      ...all.slice(part * PAGE, (part + 1) * PAGE),
+      { n: part < n - 1 ? 'Keyingilari' : 'Boshiga', p: `${part + 1} / ${n}`, run: () => part++ },
+    ];
+  };
   const draw = () => {
     const p = PAGES[page](g);
-    items = p.items;
+    items = split(p.items);
     ui.screen(
       p.title,
       p.rows,
@@ -242,6 +254,7 @@ export function createGame(h) {
     },
     open(p) {
       page = p;
+      part = 0;
       document.querySelector('#panel').hidden = true;
       draw();
     },

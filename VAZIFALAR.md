@@ -11,6 +11,8 @@ To'rtala qism tayyor va 2026-yil 30-dekabrda `oyin-logikasi` branch'iga jamlanga
 
 Jamlashda ulangani: yomg'irda yo'l sirpanchiq va yomg'ir ovozi bor, o'tayotgan mashinalar va patrul ovoz chiqaradi, almashtirilgan tugmalar telefonda ham to'g'ri yoziladi, o'rgatish tugagach topshiriqlar chiqadi.
 
+10 ta yangi mashina qo'shildi: Matiz, Lacetti, Cobalt, Gentra, Kia K3 va K5, Tracker, Captiva, BYD Chazor va Seal 6. Telefondagi uzun ro'yxat 6 tadan bo'lib ko'rsatiladi, 7 keyingisiga o'tkazadi.
+
 Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 32 FPS.
 
 ## Qolgan ishlar
@@ -18,7 +20,7 @@ Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 
 | Ish | Izoh |
 |---|---|
 | 61 ta bino taxminiy | surati yo'q, ro'yxati `MODELLAR.md` da. Birinchi navbatda surat kerak: kutubxona, avtosalon-1, avtosalon-3, avtosalon-4, restoran-2, restoran-3 |
-| Yangi mashinalar | modeli `blender/mashinalar.py` bilan yasaladi, keyin `src/cars.js` va `src/game/config.js` dagi `GARAGE` ga kiritiladi |
+| Yana mashina qo'shish | hozir 17 ta bor. Modeli `blender/mashinalar.py` bilan yasaladi, keyin `src/cars.js` va `src/game/config.js` dagi `GARAGE` ga kiritiladi |
 | Zaryadlash | xizmati "tez orada", elektromobil qo'shilganda ochiladi |
 | Ovozlarni quloqda baholash | sirena, yomg'ir va o'tayotgan mashinalar balandligi `src/police.js` va `src/ambient.js` da |
 | `main` ga qo'shish | `oyin-logikasi` dan `main` ga PR ochiladi |
