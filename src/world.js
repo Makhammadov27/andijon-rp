@@ -571,7 +571,7 @@ class Scatter {
       if (d > SHADOW ? see : see || L[l].some((m) => m.castShadow))
         G[q[0]][l][d > SHADOW ? 2 : see ? 0 : 1].push([o, q]);
     }
-    const put = (o, [k, a, s, tall = 1], l) => {
+    const put = (o, [k, a, s, tall = 1, y = 0], l) => {
       const P = this.m[k][l],
         q0 = n[k][l];
       if (q0 >= P[0].instanceMatrix.count) return;
@@ -593,7 +593,7 @@ class Scatter {
       e[q + 10] = c;
       e[q + 11] = 0;
       e[q + 12] = D[o];
-      e[q + 13] = 0;
+      e[q + 13] = y;
       e[q + 14] = D[o + 1];
       e[q + 15] = 1;
       if (this.tint) this.tint(P, q0, D, o);
@@ -1051,6 +1051,28 @@ export class World {
         }
         return mergeGeometries(out);
       };
+    // supa yoki zinadagi odam beligacha botib qolmasin: bino zinalari balandligi
+    const decks = rp.landmarks.flatMap((l) =>
+      (this.A.manifest[l.id]?.deck || []).map((q) => [
+        q[0] + l.x,
+        q[1] + l.z,
+        q[2] + l.x,
+        q[3] + l.z,
+        ...q.slice(4),
+      ]),
+    );
+    const deckY = (x, z) => {
+      let y = 0;
+      for (const [ax, az, bx, bz, h0, h1, w] of decks) {
+        const dx = bx - ax,
+          dz = bz - az,
+          t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1);
+        if (t < 0 || t > 1 || Math.hypot(x - ax - dx * t, z - az - dz * t) > w / 2) continue;
+        const h = h0 + (h1 - h0) * t;
+        if (h < 2) y = Math.max(y, h);
+      }
+      return y;
+    };
     rp.businesses.forEach((b, i) => {
       if (b.type === 'infratuzilma') return;
       const n = /bozor|vokzal|savdo/.test(b.type) ? 7 : hash(i + 4) < 0.7 ? 1 + Math.floor(hash(i) * 2) : 0,
@@ -1059,18 +1081,15 @@ export class World {
       for (let k = 0; k < n; k++) {
         const s = (hash(i * 3 + k) - 0.5) * (n > 3 ? 26 : 3),
           o = hash(i * 7 + k) * (n > 3 ? 7 : 1.6);
-        D.push(
-          x + Math.cos(h) * s + Math.sin(h) * o,
-          z - Math.sin(h) * s + Math.cos(h) * o,
-          hash(i + k * 5) * 6.28,
-          i * 7 + k,
-        );
+        const X = x + Math.cos(h) * s + Math.sin(h) * o,
+          Z = z - Math.sin(h) * s + Math.cos(h) * o;
+        D.push(X, Z, hash(i + k * 5) * 6.28, i * 7 + k, deckY(X, Z));
       }
     });
     const S = new Scatter(
         this.scene,
         D,
-        4,
+        5,
         [
           [
             [
@@ -1081,7 +1100,7 @@ export class World {
         ],
         [120],
         [],
-        (Q, o) => [0, Q[o + 2], 0.94 + hash(o) * 0.1],
+        (Q, o) => [0, Q[o + 2], 0.94 + hash(Q[o + 3] * 4) * 0.1, 1, Q[o + 4]],
       ),
       CC = [
         0xf2f2ee, 0x2f4f7a, 0x7a2f33, 0x3b5a44, 0x8a8f96, 0x1f2226, 0xc9a26a, 0x5a7fa8, 0xd8d2c4, 0x64406e,

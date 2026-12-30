@@ -11,8 +11,8 @@ def post(f, s, o, r, h=9): kit.COL.append(['c', *f.xz(s, o), r, h])
 def boxc(f, s0, s1, o0, o1, h):
     for a, b, c, d in ((s0, o0, s1, o0), (s1, o0, s1, o1), (s1, o1, s0, o1), (s0, o1, s0, o0)):
         kit.COL.append(['w', *f.xz(a, b), *f.xz(c, d), -1, h])
-def stairs(f, s0, s1, h, n, o, col, t=.34): # yurib chiqiladigan zina: h balandlikdan yergacha
-    steps(f, s0, s1, n, o, col, h/n, t)
+def stairs(f, s0, s1, h, n, o, col, t=.34, mat='granit'): # yurib chiqiladigan zina: h balandlikdan yergacha
+    steps(f, s0, s1, n, o, col, h/n, t, mat)
     m = (s0+s1)/2; kit.DECK.append([*f.xz(m, o), *f.xz(m, o+n*t), h, 0, s1-s0])
 def terrace(f, s0, s1, h, o0, o1, mat, col):
     box(f, s0, s1, 0, h, o0, o1, mat, col); m = (s0+s1)/2; kit.DECK.append([*f.xz(m, o0), *f.xz(m, o1), h, h, s1-s0])
@@ -154,14 +154,14 @@ def ozbekiston(b):
     face('tosh', W, f.p(c-3.6, H, .35), f.p(c+3.6, H, .35), *[f.p(s, y, .35) for s, y in Q[::-1]]); [face('tosh', GN, f.p(a, y, .5), f.p(a2, y2, .5), f.p(a2, y2+.22, .5), f.p(a, y+.22, .5)) for (a, y), (a2, y2) in zip(Q, Q[1:])]; [face('tosh', k(W, .8), f.p(a2, y2, .35), f.p(a, y, .35), f.p(a, y, -.5), f.p(a2, y2, -.5)) for (a, y), (a2, y2) in zip(Q, Q[1:])]
     text(f, c, H+.95, .72, "O'ZBEKISTON", GD, .37, .12, 6.2); text(f, c-5.6, H+.25, .5, 'TANTANALAR', GD, .27, .1, 3.5); text(f, c+5.6, H+.25, .5, 'SAROYI', GD, .27, .1, 3.2)
     # ayvon: qora ustunlar, naqshli peshayvon
-    pl = [(c-hw, 0), (c-hw, 3.4), (c-3.2, o), (c+3.2, o), (c+hw, 3.4), (c+hw, 0)]; xz = [f.xz(s, d) for s, d in pl]; slab(xz, 5.35, 'tosh', W); slab(xz, 4.3, 'tosh', 0xe9dfca, False); slab(xz, .75, 'granit', 0x57504a)
+    pl = [(c-hw, 0), (c-hw, 3.4), (c-3.2, o), (c+3.2, o), (c+hw, 3.4), (c+hw, 0)]; xz = [f.xz(s, d) for s, d in pl]; slab(xz, 5.35, 'tosh', W); slab(xz, 4.3, 'tosh', 0xe9dfca, False); slab(xz, .75, 'tosh', 0xcfc8ba)
     for (s0, d0), (s1, d1) in zip(pl, pl[1:]):
         a, z = f.p(s0, 0, d0), f.p(s1, 0, d1); u = lambda y: (face('tosh', W, (a[0], 4.3, a[2]), (z[0], 4.3, z[2]), (z[0], 5.35, z[2]), (a[0], 5.35, a[2])),) if y else face('granit', 0x3a3532, (a[0], 0, a[2]), (z[0], 0, z[2]), (z[0], .75, z[2]), (a[0], .75, a[2])); u(1); u(0)
         l = math.hypot(z[0]-a[0], z[2]-a[2]); nn = ((z[2]-a[2])/l, -(z[0]-a[0])/l); nn = nn if nn[0]*f.n[0]+nn[1]*f.n[1] > -.01 and (nn[0]*f.n[0]+nn[1]*f.n[1] > .1 or True) else (-nn[0], -nn[1]); g = F(a[0], a[2], nn, l)
         if (g.p(l, 0)[0]-z[0])**2+(g.p(l, 0)[2]-z[2])**2 > .01: g = F(z[0], z[2], (-nn[0], -nn[1]) if (F(z[0], z[2], nn).p(l, 0)[0]-a[0])**2+(F(z[0], z[2], nn).p(l, 0)[2]-a[2])**2 > .01 else nn, l)
         box(g, 0, l, 5.35, 5.6, -.2, .15, 'tosh', GN, True); lv() > 1 or [box(g, l*j/3+.2, l*(j+1)/3-.2, 4.5, 5.1, 0, .05, 'tosh', GN) for j in range(3)]
     for s, d in ((c-hw+.4, 3.1), (c-3, o-.4), (c+3, o-.4), (c+hw-.4, 3.1), (c-3, .5), (c+3, .5)): column(*f.xz(s, d), .24, .75, 4.3, 'granit', 0x22282a, n=12); post(f, s, d, .28, 4.3)
-    kit.DECK.append([*f.xz(c, 0), *f.xz(c, o-.3), .75, .75, 12]); stairs(f, c-3, c+3, .75, 5, o, 0x4a4541)
+    kit.DECK.append([*f.xz(c, 0), *f.xz(c, o-.3), .75, .75, 12]); stairs(f, c-3, c+3, .75, 5, o, 0xb9b1a2, mat='tosh')
     glaze(f, c-2.1, c+2.1, .8, 4, 4, 0x3a2418, 0x3a2a20, (3,)); [glaze(f, c+d*4.9-1.7, c+d*4.9+1.7, .9, 3.9, 3, 0x3a2418, 0x4a3326) for d in (-1, 1)]; [box(f, c+d*2.7-.35, c+d*2.7+.35, .8, 4, 0, .06, 'tosh', 0x9c7436) for d in (-1, 1)]
 
 # ---------- Islomobod choyxonasi turgan burchak: Samarqand va Muhiddinov ko'chalari, 77-uy ----------

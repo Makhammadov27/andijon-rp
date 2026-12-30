@@ -277,6 +277,7 @@ async function boot() {
     world.leave();
     man.map = map;
     stand(...b.interaction.p, b.entrance.h);
+    man.y = man.vis = map.ground(man.x, man.z, 1.9); // eshik oldi supa bo'lsa, ustida tursin
   };
   const teleport = async (x, z, h = 0, o = {}) => {
     leave();
