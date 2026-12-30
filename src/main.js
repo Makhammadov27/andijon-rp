@@ -807,7 +807,7 @@ async function boot() {
       man.pose(T, true);
       car.update(v);
       car.inside(false);
-      world.update(camera.position.x, camera.position.z, camera.position, T);
+      world.update(camera.position.x, camera.position.z, camera, T);
       return renderer.render(scene, camera);
     }
     car.update(v);
@@ -816,7 +816,7 @@ async function boot() {
     man.pose(T, act === 'drive' ? false : !(act === 'walk' && first && mode !== 'menu'));
     cameraStep(dt, T);
     const m = mode === 'menu' && act === 'drone' ? man : me();
-    world.update(m.x, m.z, camera.position, T);
+    world.update(m.x, m.z, camera, T);
     renderer.render(scene, camera);
     hudT += dt;
     if (play && hudT > 0.06) {

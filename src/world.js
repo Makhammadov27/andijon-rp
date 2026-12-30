@@ -247,6 +247,33 @@ function facadeMaterial(tex) {
   return m;
 }
 
+// Uzoqdagi mashina: PBR o'rniga oddiy yorug'lik va osmon aksi (videokartaga bir necha barobar yengil)
+function farCarMaterial(k) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uHor: U.hor, uTop: U.top, uGnd: U.gnd });
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvW = (instanceMatrix * vec4(position, 1.)).xyz; vN = mat3(instanceMatrix) * normal;',
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vW; varying vec3 vN; uniform vec3 uHor, uTop, uGnd;',
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `vec3 vd = normalize(vW - cameraPosition), N = normalize(vN); if (dot(vd, N) > 0.) N = -N; vec3 r = reflect(vd, N);
+        vec3 sk = r.y > 0. ? mix(uHor, uTop, sqrt(r.y)) : mix(uHor, uGnd, min(1., -r.y * 5.));
+        outgoingLight = mix(outgoingLight, sk, ${k} + .5 * pow(1. + dot(vd, N), 4.));\n#include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'mashina' + k;
+  return m;
+}
+
 // ---------- daraxt va chiroq ----------
 const IMP = [10.11, 13.73, 7.19, 10.77]; // Blender'dagi rasm o'lchami (metr)
 function treeMaterial(map, board) {
@@ -338,6 +365,122 @@ export function shadowOnly(m) {
   m.onBeforeRender = () => g.setDrawRange(0, 0);
   return m;
 }
+// Kamera ko'radigan sektor (tepadan qaraganda). Pastga tik qaralsa sektor yo'q: hammasi ko'rinadi
+class View {
+  constructor() {
+    Object.assign(this, { x: 0, z: 0, sin: 0, cos: 1, half: 4, yaw: 0, v: new THREE.Vector3() });
+  }
+  // q: yangilanishlar orasida kamera burilishiga zaxira (radian)
+  set(cam, q) {
+    this.x = cam.position.x;
+    this.z = cam.position.z;
+    const f = cam.getWorldDirection(this.v),
+      yaw = (this.yaw = Math.atan2(f.x, f.z)),
+      sy = Math.sin(yaw),
+      cy = Math.cos(yaw),
+      t = Math.tan((cam.fov * Math.PI) / 360);
+    let half = 0;
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        this.v.set(a * t * cam.aspect, b * t, -1).applyQuaternion(cam.quaternion);
+        const k = this.v.x * sy + this.v.z * cy;
+        half = Math.max(half, k < 0.05 ? 4 : Math.abs(Math.atan2(this.v.x * cy - this.v.z * sy, k)));
+      }
+    this.half = half + q;
+    this.sin = sy;
+    this.cos = cy;
+    return this;
+  }
+  // markazi (x, z), radiusi r bo'lgan narsa ko'rinishi mumkinmi
+  sees(x, z, r) {
+    if (this.half > 2.6) return true;
+    const dx = x - this.x,
+      dz = z - this.z,
+      d = Math.sqrt(dx * dx + dz * dz);
+    if (d < r + 14) return true;
+    const a = Math.abs(Math.atan2(dx * this.cos - dz * this.sin, dx * this.sin + dz * this.cos));
+    return a < this.half + Math.asin(Math.min(1, r / d));
+  }
+}
+const SLACK = 0.22, // sektor zaxirasi, kamera shuncha burilsa qayta tanlanadi
+  SHADOW = 115; // bundan uzoqdagining soyasi soya xaritasiga tushmaydi
+
+// Yer to'ri butun shaharniki. Har kadrda faqat ko'rinadigan bo'laklari chiziladi.
+// Uchburchaklar tartibi saqlanadi: ustki qatlam oldin chiziladi.
+class Ground {
+  constructor(mesh) {
+    const S = (this.S = 100),
+      g = mesh.geometry,
+      P = g.attributes.position.array,
+      I = (this.I = g.index.array),
+      n = I.length / 3,
+      ids = new Map(),
+      cell = new Uint16Array(n);
+    this.C = [null]; // 0: katta uchburchaklar, doim chiziladi
+    for (let i = 0; i < n; i++) {
+      const [a, b, c] = [I[i * 3] * 3, I[i * 3 + 1] * 3, I[i * 3 + 2] * 3],
+        x0 = Math.min(P[a], P[b], P[c]),
+        x1 = Math.max(P[a], P[b], P[c]),
+        z0 = Math.min(P[a + 2], P[b + 2], P[c + 2]),
+        z1 = Math.max(P[a + 2], P[b + 2], P[c + 2]);
+      if (x1 - x0 > S || z1 - z0 > S) continue;
+      const u = Math.floor((x0 + x1) / 2 / S),
+        w = Math.floor((z0 + z1) / 2 / S),
+        k = u * 10007 + w;
+      let q = ids.get(k);
+      if (!q) {
+        ids.set(k, (q = this.C.length));
+        this.C.push([(u + 0.5) * S, (w + 0.5) * S]);
+      }
+      cell[i] = q;
+    }
+    // bir katakdagi ketma-ket uchburchaklar bitta bo'lak: [katak, boshi, oxiri]
+    const run = [];
+    for (let i = 0, s = 0; i < n; i++)
+      if (i + 1 === n || cell[i + 1] !== cell[i]) {
+        run.push(cell[i], s * 3, (i + 1) * 3);
+        s = i + 1;
+      }
+    this.run = new Uint32Array(run);
+    this.on = new Uint8Array(this.C.length);
+    this.near = new Uint32Array(run.length / 3);
+    this.at = [1e9, 1e9, 0];
+    this.yaw = 1e9;
+    this.out = new Uint32Array(I.length);
+    this.g = g;
+    g.setIndex(new THREE.BufferAttribute(this.out, 1).setUsage(THREE.DynamicDrawUsage));
+  }
+  update(view, R) {
+    const { C, on, run, near, at, S, I, out } = this,
+      moved = Math.hypot(view.x - at[0], view.z - at[1]) > 40 || Math.abs(R - at[2]) > 40;
+    if (!moved && this.half === view.half > 2.6 && Math.abs(wrapA(view.yaw - this.yaw)) < SLACK * 0.8) return;
+    on[0] = 1;
+    if (moved) {
+      this.at = [view.x, view.z, R];
+      for (let i = 1; i < C.length; i++)
+        on[i] = Math.hypot(C[i][0] - view.x, C[i][1] - view.z) < R + S * 1.42 + 80 ? 1 : 0;
+      let n = 0;
+      for (let i = 0; i < run.length; i += 3) if (on[run[i]]) near[n++] = i;
+      this.n = n;
+    }
+    this.yaw = view.yaw;
+    this.half = view.half > 2.6;
+    // 40 m siljiguncha o'zgarmaydi, shuning uchun radiusga zaxira qo'shiladi
+    for (let i = 1; i < C.length; i++) on[i] = view.sees(C[i][0], C[i][1], S * 1.42 + 45) ? 1 : 0;
+    let m = 0;
+    for (let i = 0; i < this.n; i++) {
+      const t = near[i];
+      if (on[run[t]]) for (let j = run[t + 1], e = run[t + 2]; j < e; j++) out[m++] = I[j];
+    }
+    const q = this.g.index;
+    q.clearUpdateRanges();
+    q.addUpdateRange(0, m);
+    q.needsUpdate = true;
+    this.g.setDrawRange(0, m);
+  }
+}
+const wrapA = (a) => ((((a + Math.PI) % 6.28319) + 6.28319) % 6.28319) - Math.PI;
+
 class Scatter {
   // kamera atrofidagi obyektlarni oz sonli chizishda ko'rsatadi; lods = [[geo, mat, soya], ...]
   constructor(scene, data, stride, kinds, max, dist, look) {
@@ -358,37 +501,61 @@ class Scatter {
           m.castShadow = !!sh;
           m.receiveShadow = false;
           if (sh === 2) shadowOnly(m);
+          if (sh) {
+            // soyaga orqadagilar ham kerak, ekranga esa yo'q
+            const a = m.onBeforeShadow;
+            m.onBeforeShadow = (...q) => {
+              a.apply(m, q);
+              m.count = m.userData.sh;
+            };
+            m.onAfterShadow = () => {
+              m.count = m.userData.n;
+            };
+          }
           scene.add(m);
           return m;
         });
       }),
     );
   }
-  update(x, z, R, force) {
-    if (!force && Math.hypot(x - this.last[0], z - this.last[1]) < 9) return;
-    this.last = [x, z];
+  update(view, R, force) {
+    const { x, z } = view,
+      still = !force && Math.hypot(x - this.last[0], z - this.last[1]) < 9;
+    if (still && this.last[3] === view.half > 2.6 && Math.abs(wrapA(view.yaw - this.last[2])) < SLACK * 0.8)
+      return;
+    this.last = still
+      ? [this.last[0], this.last[1], view.yaw, view.half > 2.6]
+      : [x, z, view.yaw, view.half > 2.6];
     const D = this.data,
       S = this.stride,
       n = this.m.map((l) => l.map(() => 0)),
-      near = [];
-    for (let i = Math.floor((x - R) / 60); i <= Math.floor((x + R) / 60); i++)
-      for (let j = Math.floor((z - R) / 60); j <= Math.floor((z + R) / 60); j++)
-        for (const o of this.cells.get(i * 10007 + j) || []) {
-          const dx = D[o] - x,
-            dz = D[o + 1] - z,
-            d = Math.sqrt(dx * dx + dz * dz);
-          if (d > R) continue;
-          near.push([d, o]);
-        }
-    near.sort((a, b) => a[0] - b[0]); // yaqini birinchi: ortidagilar bekorga bo'yalmaydi
+      G = this.m.map((l) => l.map(() => [[], [], []])), // ko'rinadigan yaqin, faqat soyasi kerak, ko'rinadigan uzoq
+      near = still ? this.near : (this.near = []);
+    if (!still) {
+      for (let i = Math.floor((x - R) / 60); i <= Math.floor((x + R) / 60); i++)
+        for (let j = Math.floor((z - R) / 60); j <= Math.floor((z + R) / 60); j++)
+          for (const o of this.cells.get(i * 10007 + j) || []) {
+            const dx = D[o] - x,
+              dz = D[o + 1] - z,
+              d = Math.sqrt(dx * dx + dz * dz);
+            if (d > R) continue;
+            near.push([d, o]);
+          }
+      near.sort((a, b) => a[0] - b[0]); // yaqini birinchi: ortidagilar bekorga bo'yalmaydi
+    }
     for (const [d, o] of near) {
-      const [k, a, s, tall = 1] = this.look(D, o),
-        L = this.m[k];
+      const q = this.look(D, o),
+        L = this.m[q[0]];
       let l = 0;
       while (l < L.length - 1 && d > this.dist[l]) l++;
-      const P = L[l],
+      const see = view.sees(D[o], D[o + 1], 9 + (this.wide || 0));
+      if (d > SHADOW ? see : see || L[l].some((m) => m.castShadow))
+        G[q[0]][l][d > SHADOW ? 2 : see ? 0 : 1].push([o, q]);
+    }
+    const put = (o, [k, a, s, tall = 1], l) => {
+      const P = this.m[k][l],
         q0 = n[k][l];
-      if (q0 >= P[0].instanceMatrix.count) continue;
+      if (q0 >= P[0].instanceMatrix.count) return;
       n[k][l]++;
       const c = Math.cos(a) * s,
         h = Math.sin(a) * s,
@@ -411,16 +578,26 @@ class Scatter {
       e[q + 14] = D[o + 1];
       e[q + 15] = 1;
       if (this.tint) this.tint(P, q0, D, o);
-    }
+    };
     this.m.forEach((L, k) =>
-      L.forEach((P, l) =>
+      L.forEach((P, l) => {
+        const g = G[k][l],
+          c = g.map((Q) => {
+            for (const [o, q] of Q) put(o, q, l);
+            return n[k][l];
+          });
         P.forEach((m) => {
-          m.count = n[k][l];
-          m.instanceMatrix.needsUpdate = true;
-          if (m.instanceColor) m.instanceColor.needsUpdate = true;
-          m.visible = m.count > 0;
-        }),
-      ),
+          m.userData.sh = c[1];
+          m.userData.n = m.count = g[2].length ? c[2] : c[0];
+          for (const a of [m.instanceMatrix, m.instanceColor])
+            if (a) {
+              a.clearUpdateRanges();
+              a.addUpdateRange(0, c[2] * a.itemSize);
+              a.needsUpdate = true;
+            }
+          m.visible = c[2] > 0;
+        });
+      }),
     );
   }
 }
@@ -535,6 +712,7 @@ export class World {
     this.scene = scene;
     this.d = d;
     this.tiles = [];
+    this.view = new View();
     this.far = 650;
     const nt = noiseTexture();
     this.sky = sky(nt);
@@ -568,6 +746,7 @@ export class World {
       m.renderOrder = 1;
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
+      this.ground = new Ground(m);
       sc.add(m, contactShade(d));
     }
     yield ['Shahar bo\u2018laklarga ajratilmoqda', 0.5]; // chunk: mazmuni oldindan, geometriyasi yaqinlashganda quriladi
@@ -657,6 +836,8 @@ export class World {
         metalness: 0.2,
         side: THREE.DoubleSide,
       }),
+      pf = farCarMaterial('.05'),
+      rf = farCarMaterial('.12'),
       CC = [
         0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe4e4df, 0xf0f0ea, 0x9aa1a6, 0x8b9196, 0x0d0e10, 0x23262a,
         0x123c70, 0x6e0c14, 0x5c6b58, 0xb9a98a,
@@ -666,13 +847,13 @@ export class World {
       d.parked,
       4,
       PARKED.map((id) =>
-        A.lods[id].map(([p, q]) => [
-          [p, pm, true],
-          [q, rm],
+        A.lods[id].map(([p, q], l) => [
+          [p, l ? pf : pm, true],
+          [q, l ? rf : rm],
         ]),
       ),
       [18, 70],
-      [24],
+      [16],
       (D, o) => [parkedKind(D[o], D[o + 1]), D[o + 2], 1],
     );
     this.parked.tint = (P, i, D, o) => P[0].setColorAt(i, CC[D[o + 3] % CC.length]);
@@ -748,6 +929,7 @@ export class World {
       [],
       lk,
     );
+    this.glow.wide = 14;
     this.gm = this.glow.m[0][0][0];
     this.gm.renderOrder = 5;
     {
@@ -1010,7 +1192,10 @@ export class World {
     for (const q of [this.trees, this.lamps, this.parked, this.poles, this.glow, this.props, this.people])
       if (q) q.last = [1e9, 1e9];
   }
-  update(x, z, cam, t) {
+  // x, z: soya markazi (o'yinchi)
+  update(x, z, camera, t) {
+    const cam = camera.position,
+      view = this.view.set(camera, SLACK);
     {
       const a = (U.alt.value = Math.max(0, Math.min(1, (cam.y - 18) / 90))),
         F = (this.F = this.lm.far = this.far * (1 + a * (this.low ? 0.5 : 0.9)));
@@ -1020,16 +1205,17 @@ export class World {
     this.stream(cam, 4);
     this.lm.update(cam.x, cam.z, cam.y);
     U.t.value = t;
-    this.trees.update(cam.x, cam.z, Math.min(this.F * 0.85, 900));
-    this.lamps.update(cam.x, cam.z, this.far * 0.6);
-    this.parked.update(cam.x, cam.z, Math.min(210, this.far * 0.34));
-    this.poles.update(cam.x, cam.z, Math.min(300, this.far * 0.5));
-    this.props.update(cam.x, cam.z, Math.min(190, this.far * 0.32));
-    this.people.update(cam.x, cam.z, Math.min(110, this.far * 0.2));
+    this.ground.update(view, this.F);
+    this.trees.update(view, Math.min(this.F * 0.85, 900));
+    this.lamps.update(view, this.far * 0.6);
+    this.parked.update(view, Math.min(210, this.far * 0.34));
+    this.poles.update(view, Math.min(300, this.far * 0.5));
+    this.props.update(view, Math.min(190, this.far * 0.32));
+    this.people.update(view, Math.min(110, this.far * 0.2));
     this.signals.update(t);
     this.gm.visible = false;
     if (this.glowMat.opacity > 0) {
-      this.glow.update(cam.x, cam.z, this.far * 0.7);
+      this.glow.update(view, this.far * 0.7);
       this.gm.visible = this.gm.count > 0;
     }
     const s = 124 / this.sun.shadow.mapSize.x,
