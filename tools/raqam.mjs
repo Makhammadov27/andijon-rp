@@ -218,6 +218,16 @@ const TEXT = {
   nexia3: '60 S 164 FB',
   spark: '60 H 257 LA',
   damas: '60 L 295 YA',
+  tracker: '60 M 310 BA',
+  captiva: '60 C 777 AA',
+  chazor: '60 B 505 DA',
+  seal6: '60 D 606 SA',
+  cobalt: '60 K 412 FA',
+  matiz: '60 H 184 KA',
+  k3: '60 F 330 LA',
+  k5: '60 A 555 MA',
+  lacetti: '60 S 218 HA',
+  gentra: '60 Y 842 CA',
 };
 const FONT = {
   0: '01110 10001 10001 10001 10001 10001 01110',

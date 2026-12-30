@@ -1,7 +1,7 @@
 # Tayyor (yuklab olingan) mashina modellarini o'yin uchun yengil GLB qiladi.
 #   blender -b --factory-startup -P blender/mashinalar.py -- [malibu onix ...] [--preview papka]
 # Manba: cars/ (GitHub'ga chiqmaydi). Natija: public/models/cars/<id>.glb va kocha.glb (turgan mashinalar)
-import bpy, bmesh, sys, os, math, zipfile, tempfile, json
+import bpy, bmesh, sys, os, math, zipfile, tempfile, json, subprocess, shutil, re
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -40,6 +40,143 @@ def damas(m, o, c, uv):
     if m == 'Mat.3': return 'amber'
     if m == 'RandomColor_17': return 'rubber'
     return 'mat'
+def tracker(m, o, c, uv):
+    if m in ('CarPaint', 'Car_P_Normal'): return 'paint'
+    if m == 'Plate1': return DEL
+    if m in ('Windows', 'D_windows', 'Roof_glass', 'Glass_N', 'Glass_N_2'): return 'glass'
+    if m in ('Light_Glass1', 'Light_glaass', 'EXT_L_Glass'): return 'lens'
+    if m in ('Light_Red_glass', 'EXT_Red_glass'): return 'tail'
+    if m == 'Light_Chorme': return 'reflector'
+    if m == 'RimChrome': return 'alloy'
+    if m == 'Disk': return 'disc'
+    if m in ('Tire', 'rubber', 'EXT_rubber'): return 'rubber'
+    if m in ('EXT_Chrome1', 'Chrome_N1', 'Chrome_Normal_2', 'mirrors', 'Roof_Chrome1', 'Dash_Chrome', 'Seat_Chrome', 'Door_Chrome1'): return 'chrome'
+    if m in ('EXT_Plastic1', 'EXT_Black_Metal', 'Light_BlasckP', 'Glass_surr', 'Chassis', 'Black_Normal', 'Ext_Metal', 'METN_Normal', 'Rim_C2', 'Rim_Black', 'black_Screen'): return 'black'
+    return 'mat'
+def captiva(m, o, c, uv):
+    ol = o.lower()
+    if m in ('CarPaint_Mat', 'CarPaint_sencor'): return 'paint'
+    if m == 'plates': return DEL
+    if m in ('material', 'windows', 'glass_stinted'): return 'glass'
+    if m in ('red_glass', 'chromered', 'Chromered__beehive'): return 'tail'
+    if m == 'd_chromered': return 'tail' if 'rear' in ol or 'trunk' in ol else 'black'
+    if m == 'chromeorange': return 'amber'
+    if m in ('Lights', 'lightcold'): return 'head'
+    if m == 'tyres': return 'rubber'
+    if m == 'discbrake': return 'disc'
+    if m in ('Alum_Br', 'metalgraphite_Airbag'): return 'alloy'
+    if m in ('chrome1', 'Chrome_Br', 'template_chrome', 'Chrome_Lines1', 'sqare_chrome', 'gold1', 'Gold_SQ', 'chevrolet', 'CAPTIVA', 'aluminiumshiny_D'): return 'chrome'
+    if m in ('blackp', 'plasticrough', 'SQ_Blackp', 'Sensor_Plas'): return 'black'
+    if m == 'plasticdiffuse': return 'mat' if ol.startswith('int') else 'black'
+    return 'mat'
+def chazor(m, o, c, uv):
+    if m == 'CarPaint': return 'paint'
+    if m in ('Glass', 'D_Glass'): return 'glass'
+    if m == 'Light_glass': return 'lens'
+    if m in ('Red_emiss', 'mk_reflector_red'): return 'tail'
+    if m == 'mk_reflector_white': return 'head'
+    if m in ('tire', 'rubber'): return 'rubber'
+    if m == 'CHROME': return 'chrome'
+    if m in ('Bkack_SH', 'Plastic', 'Plastic_R', 'Plastic_B', 'Chassis'): return 'black'
+    return 'mat'
+def seal6(m, o, c, uv):
+    ol = o.lower()
+    if m == 'phong1AO_CarPaint': return 'paint'
+    if m in ('windows', 'D_glass', 'map_C_plast_c', 'dfrost'): return 'glass'
+    if m in ('light_glass1', 'glass_L_HL', 'tl_gl', 'map_C_glass'): return 'lens'
+    if m in ('red_mapr_glass', 'red_Light', 'material_31', 'phong31'): return 'tail'
+    if m == 'material': return 'head'
+    if m == 'reflector': return 'reflector'
+    if m in ('tire_1_R', 'tire_2_R', 'rubber'): return 'rubber'
+    if m in ('rimAO', 'rim_Metal'): return 'alloy'
+    if m == 'disk_AO': return 'disc'
+    if m == 'MAPC': return 'tail' if 'red' in ol else 'chrome'
+    if m in ('chrome', 'chrome_AO', 'metal_HL', 'logo_AO', 'TL_MET'): return 'chrome'
+    if m in ('plstic_R', 'plastic_SH', 'llight_Black_SH', 'TL_PLASt_SH', 'under', 'HL_PR', 'tl_R'): return 'black'
+    return 'mat'
+def cobalt(m, o, c, uv):
+    if m == 'Realistic_Car_Paint': return 'paint'
+    if m == 'Car_windshield_glass': return 'glass'
+    if m in ('left_front_light', 'right_front_light'): return 'head'
+    if m in ('left_rear_light', 'right_rear_light'): return 'tail'
+    if m == 'roda': return 'alloy'
+    if m == 'escape': return 'disc' if 'roda' in o else 'chrome'
+    if m == 'bump_front_ok': return 'rubber' if 'roda' in o else 'black'
+    if m == 'bancos.4': return 'chrome' if 'bump' in o else 'mat'
+    return 'mat'
+def matiz(m, o, c, uv):
+    if m == 'Car_Paint': return 'paint'
+    if m == 'Car_windshield_glass': return 'glass'
+    if m in ('Car_windshield_glass_rearlights', 'rear_light_glass'): return 'lens'
+    if m in ('rear_lamp', 'rear_brake_light', 'material'): return 'tail'
+    if m == 'Material': return 'tail' if 'lights' in o.lower() else 'black'
+    if m in ('turn_signals', 'front_turn_signals', 'rear_turn_signals'): return 'amber'
+    if m == 'wheelrim': return 'alloy'
+    if m == 'tire': return 'rubber'
+    if m in ('Brake_disck_coroded', 'brake_disc1'): return 'disc'
+    if m in ('Chrome', 'mirrors'): return 'chrome'
+    if m in ('black', 'Car_plastic_dark', 'Car_antichrome', 'chassis', 'fail', 'material_30', 'material_32', 'material_36'): return 'black'
+    return 'mat'
+def k3(m, o, c, uv):
+    if m.startswith('carpaint'): return 'paint'
+    if m.startswith('name_plate'): return DEL
+    if m.startswith('glass'): return 'glass'
+    if m.startswith(('head_lamp_turn', 'side_mirror_lamp', 'rear_signal_turn')): return 'amber'
+    if m.startswith('head_lamp'): return 'head'
+    if m.startswith(('rear_signal', 'rear_straight_light', 'tailgate_light', 'reflector')): return 'tail'
+    if m.startswith('backup_light'): return 'reverse'
+    if m.startswith('Tire_RL'): return 'rubber'
+    if m.startswith(('wheel_chrome', 'bolt', 'wheellogo')): return 'alloy'
+    if m.startswith(('Disk', 'caliper')): return 'disc'
+    if m.startswith(('silver', 'kia_logo', 'k3_logo', 'mirror', 'dark_chrome', 'metal_paint')): return 'chrome'
+    if m.startswith(('black', 'nonglossy_paint_black', 'highglossy_paint_black', 'wheel_black_metal', 'gray_plastic')): return 'black'
+    return 'mat'
+def k5(m, o, c, uv):
+    if m.startswith('primary'): return 'paint'
+    if m.startswith('window_lf'): return 'glass'
+    if m == 'bumper_r.1': return DEL
+    if o.startswith('headlight'): return 'head'
+    if o.startswith(('taillight', 'brakelight')): return 'tail'
+    if o.startswith('reversinglight'): return 'reverse'
+    if o.startswith('indicator'): return 'amber'
+    if o.startswith('fara'): return 'tail' if o == 'fara.002' else 'lens'
+    if o.startswith('wheel_lf'): return 'alloy'
+    if o.startswith('hub_'): return 'disc'
+    if m.startswith('secondary'): return 'black'
+    if o.startswith(('interior', 'seats', 'steeringwheel', 'dials', 'dlf', 'dlr', 'drf', 'drr', 'extra_')): return 'mat'
+    if o.startswith(('grill', 'bumper_', 'motor', 'suspension', 'chassis', 'bodyshell', 'bonnet', 'boot', 'boorstuff', 'door_', 'misc_c')): return np.where(c.mean(1) > .45, I['chrome'], I['black'])
+    return 'mat'
+def lacetti(m, o, c, uv):
+    if m == 'Material': return 'paint'
+    if m == 'Material4': return 'glass'
+    if m == 'Material14': return 'lens'
+    if m == 'HeadLights': return 'head'
+    if m == 'SideLights': return 'amber'
+    if m in ('Material8', 'Material___586'): return 'tail'
+    if m == 'Material5': return 'alloy'
+    if m in ('Sidewall', 'Tread'): return 'rubber'
+    if m == 'Material7': return 'disc'
+    if m == 'chrome': return 'chrome'
+    if m in ('Material___585', 'Material___593', 'Material11', 'Suspension', 'Aerials'): return 'black'
+    return 'mat'
+def gentra(m, o, c, uv):
+    if m == 'carpaint': return 'paint'
+    if m in ('LicPlate_black', 'LicPlate_white', 'LicPlate_yellow', 'LicPlate_blue'): return DEL
+    if m in ('windowglass', 'darkglass'): return 'glass'
+    if m == 'clearglass': return 'lens'
+    if m == 'redglass': return 'tail'
+    if m == 'orangeglass': return 'amber'
+    if m == 'material': return 'alloy'
+    if m == 'tire': return 'rubber'
+    if m == 'brakedisk': return 'disc'
+    if m == 'chrome': return 'chrome'
+    if m == 'black': return 'black'
+    return 'mat'
+def k5_shift(o, v):
+    if o.name == 'wheel_lf.2':
+        v = v.copy()
+        v[:, 2] += 0.07
+    return v
 tab = lambda t: lambda m, o, c, uv: t.get(m, 'mat')
 CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'malibu': dict(src='chevrolet-malibu-xl-2023.zip', f=malibu, L=4.93, body=42000, flip=True, tyre=.69),
@@ -48,6 +185,16 @@ CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'nexia3': dict(src='nexia3.zip', f=nexia3, L=4.33, body=40000),
  'spark': dict(src='2012_chevrolet_spark_gt_1.2_lt.glb', f=tab(SP), L=3.64, body=42000, plate=(.44, .80)),
  'damas': dict(src='damas_v2.glb', f=damas, L=3.485, body=40000, group=True, rest=(3000, 1700), plate=(.50, .94)),
+ 'tracker': dict(src='2022_chevrolet_tracker_rs_335t.glb', f=tracker, L=4.27, body=42000),
+ 'captiva': dict(src='2024_chevrolet_captiva_premier_xl.glb', f=captiva, L=4.71, body=42000),
+ 'chazor': dict(src='2025_byd_seal_5_dm-i_chazor_king_destroyer_05.glb', f=chazor, L=4.78, body=42000, plate=(.44, .72)),
+ 'seal6': dict(src='2025_byd_seal_6_dm-i_touring.glb', f=seal6, L=4.83, body=42000, plate=(.44, .74)),
+ 'cobalt': dict(src='chevrolet_cobalt_ltz_2014.glb', f=cobalt, L=4.48, body=42000, plate=(.44, .74), skip=lambda o, v: o.name.startswith('roda') and not o.name.startswith(('roda.002_', 'roda.004_', 'roda.008_', 'roda.012_'))),
+ 'matiz': dict(src='daewoo_matiz.glb', f=matiz, L=3.50, body=40000, plate=(.42, .64), skip=lambda o, v: v[:, 2].min() < -0.75),
+ 'k3': dict(src='kia-k3-hatchback-2024.zip', f=k3, L=4.30, body=42000, skip=lambda o, v: 'Lights_On' in o.name or 'Turn_Signal' in o.name or o.name == '00_mi005 f_signal_ramp'),
+ 'k5': dict(src='kia-k5-2025.zip', f=k5, L=4.91, body=42000, plate=(.44, .74), shift=k5_shift),
+ 'lacetti': dict(src='lacetti.glb', f=lacetti, L=4.52, body=40000, plate=(.44, .78)),
+ 'gentra': dict(src='ravon_gentra_2015_3ds.glb', f=gentra, L=4.52, body=42000),
 }
 
 def image(im, cache={}):
@@ -84,16 +231,34 @@ def load(spec):
     bpy.ops.wm.read_factory_settings(use_empty=True); image.__defaults__[0].clear()
     p = SRC+spec['src']
     if p.endswith('.zip'):
-        t = tempfile.mkdtemp(); z = zipfile.ZipFile(p); n = next(n for n in z.namelist() if n.startswith('source/') and n.lower().endswith(('.glb', '.fbx'))); p = z.extract(n, t)
+        t = tempfile.mkdtemp(); z = zipfile.ZipFile(p); nl = z.namelist()
+        n = next((n for n in nl if n.startswith('source/') and n.lower().endswith(('.glb', '.fbx'))), None)
+        if not n: n = next((n for n in nl if n.lower().endswith(('.glb', '.fbx'))), None)
+        if n: p = z.extract(n, t)
+        else:
+            n7 = next(n for n in nl if n.lower().endswith('.7z'))
+            p7 = z.extract(n7, t)
+            wr = r'C:\Program Files\WinRAR\WinRAR.exe'
+            if os.path.exists(wr): subprocess.run([wr, 'x', '-ibck', '-y', p7, t+os.sep], check=True)
+            else:
+                z7 = shutil.which('7z')
+                assert z7, '7z yoki WinRAR topilmadi'
+                subprocess.run([z7, 'x', '-y', f'-o{t}', p7], check=True)
+            found = [os.path.join(r, fn) for r, _, fns in os.walk(t) for fn in fns if fn.lower().endswith(('.glb', '.fbx'))]
+            assert found, ('arxiv ichida model topilmadi', nl)
+            p = found[0]
     (bpy.ops.import_scene.gltf if p.endswith('.glb') else bpy.ops.import_scene.fbx)(filepath=p); bpy.context.view_layer.update()
     V, F, U, K, Q, N, G, tex, off = [], [], [], [], [], [], [], {}, 0
     for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
         me = o.data; me.calc_loop_triangles(); n, t = len(me.vertices), len(me.loop_triangles)
         if not t: continue
         M = np.array(o.matrix_world); v = np.empty(n*3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3)@M[:3, :3].T+M[:3, 3]
+        if spec.get('skip') and spec['skip'](o, v): continue
+        if spec.get('shift'): v = spec['shift'](o, v)
         f = np.empty(t*3, np.int32); me.loop_triangles.foreach_get('vertices', f); l = np.empty(t*3, np.int32); me.loop_triangles.foreach_get('loops', l)
         mi = np.empty(t, np.int32); me.loop_triangles.foreach_get('material_index', mi)
-        nr = np.empty(len(me.loops)*3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3)[l]@np.linalg.inv(M[:3, :3])
+        invM = np.linalg.pinv(M[:3, :3]) if abs(np.linalg.det(M[:3, :3])) < 1e-8 else np.linalg.inv(M[:3, :3])
+        nr = np.empty(len(me.loops)*3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3)[l]@invM
         nr /= np.linalg.norm(nr, axis=1, keepdims=True)+1e-9
         uv = np.zeros((t*3, 2), np.float32)
         if me.uv_layers: a = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', a); uv = a.reshape(-1, 2)[l]
@@ -247,7 +412,7 @@ def strip(o, uv): # ishlatilmagan material va qatlamlar
     bpy.context.view_layer.objects.active = o; bpy.ops.object.material_slot_remove_unused()
 def export(objs, path):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_yup=True, export_animations=False, export_image_format='JPEG', export_jpeg_quality=82); print('  ', os.path.basename(path), os.path.getsize(path)//1024, 'KB')
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_yup=True, export_animations=False, export_extras=True, export_image_format='JPEG', export_jpeg_quality=82); print('  ', os.path.basename(path), os.path.getsize(path)//1024, 'KB')
 
 def materials(tex):
     global MT; MT = {}
@@ -268,7 +433,7 @@ def process(k, spec):
     g = K != DEL; F, U, K, Q, N, GR = F[g], U[g], K[g], Q[g], N[g], GR[g]
     # g'ildiraklar
     L = islands(F, len(V)); i, lo, hi = box(V, F, L); d = hi-lo; c = (lo+hi)/2
-    ty = (np.abs(d[:, 1]/d[:, 2].clip(1e-9)-1) < .06) & (d[:, 0] < .4) & (d[:, 2] > .48) & (d[:, 2] < .75) & (lo[:, 2] < .06)
+    ty = (np.abs(d[:, 1]/d[:, 2].clip(1e-9)-1) < .06) & (d[:, 0] < .4) & (d[:, 2] > .48) & (d[:, 2] < .75) & (lo[:, 2] < .11)
     T = [np.flatnonzero(ty & (c[:, 0]*x > 0) & (c[:, 1]*y > 0)) for y in (-1, 1) for x in (1, -1)]; assert all(len(t) for t in T), [len(t) for t in T]
     wh = np.full(len(d), -1); info = []
     for n, t in enumerate(T):
@@ -343,7 +508,7 @@ def process(k, spec):
     if PREV: preview(k, B, demo, LO, G)
     has = any(c.endswith('tex') for c in (C[i] for i in {p.material_index for p in B.data.polygons})); small(tex)
     strip(B, True); strip(W, False); W.hide_render = False; os.makedirs(OUT, exist_ok=True); export([B, W], OUT+k+'.glb'); tmp = tempfile.mkdtemp()+'/l.blend'; bpy.data.libraries.write(tmp, set(LO))
-    return tmp, dict(R=round(R, 3), zf=round(zf, 3), zr=round(zr, 3), x=round(hw, 3), L=round(float(ye[1]-ye[0]), 2), W=round(hw*2+info[0][2], 2), H=round(float(np.percentile(V[F[K == I['paint']]].reshape(-1, 3)[:, 2], 99.9)), 2), front=round(float(-ye[0]), 2), rear=round(float(ye[1]), 2))
+    return tmp, dict(R=round(R, 3), zf=round(zf, 3), zr=round(zr, 3), x=round(hw, 3), L=round(float(ye[1]-ye[0]), 2), W=round(float(hw*2+info[0][2]), 2), H=round(float(np.percentile(V[F[K == I['paint']]].reshape(-1, 3)[:, 2], 99.9)), 2), front=round(float(-ye[0]), 2), rear=round(float(ye[1]), 2))
 
 def preview(k, B, demo, LO, G):
     sc = bpy.context.scene; w = sc.world; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.7, .78, .9, 1); sc.render.resolution_x, sc.render.resolution_y = 760, 480; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'Standard'
@@ -371,9 +536,25 @@ if __name__ == '__main__':
     ids = [a for a in arg if a in CARS] or list(CARS); jp = ROOT+'/src/cars.json'; J = json.load(open(jp)) if os.path.exists(jp) else {}; keepdir = tempfile.gettempdir()+'/andijon-lod/'; os.makedirs(keepdir, exist_ok=True)
     for k in ids: t, J[k] = process(k, CARS[k]); print('  ', J[k]); os.replace(t, keepdir+k+'.blend') if os.path.splitdrive(t)[0] == os.path.splitdrive(keepdir)[0] else None
     os.makedirs(OUT, exist_ok=True); json.dump({k: J[k] for k in CARS if k in J}, open(jp, 'w'), indent=1)
-    if all(os.path.exists(keepdir+k+'.blend') for k in CARS):
+    kocha = OUT+'kocha.glb'
+    built = [k for k in CARS if os.path.exists(keepdir+k+'.blend')]
+    if built and (len(built) == len(CARS) or os.path.exists(kocha)):
         bpy.ops.wm.read_factory_settings(use_empty=True); obs = []
-        for k in CARS:
-            with bpy.data.libraries.load(keepdir+k+'.blend') as (a, b): b.objects = [n for n in a.objects if n.startswith(k)]
+        if os.path.exists(kocha) and len(built) < len(CARS):
+            bpy.ops.import_scene.gltf(filepath=kocha); bpy.context.view_layer.update()
+            bset = set(built)
+            for o in list(bpy.context.scene.objects):
+                if o.type != 'MESH': continue
+                nm = re.sub(r'\.\d{3}$', '', o.name)
+                if nm.split('_')[0] in bset: continue
+                M = o.matrix_world.copy(); o.parent = None; o.data.transform(M); o.matrix_world.identity()
+                o.name = o.data.name = nm
+                if o.data.color_attributes:
+                    ca = o.data.color_attributes[0]
+                    o.data.color_attributes.active_color = ca
+                    o.data.color_attributes.render_color_index = 0
+                obs.append(o)
+        for k in built:
+            with bpy.data.libraries.load(keepdir+k+'.blend') as (a, b): b.objects = [n for n in a.objects if n.startswith(k+'_')]
             for o in b.objects: bpy.context.scene.collection.objects.link(o); obs.append(o)
-        export(obs, OUT+'kocha.glb')
+        export(obs, kocha)
