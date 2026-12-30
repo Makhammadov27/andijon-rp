@@ -1,5 +1,6 @@
 // Biznes oynasidagi amallar. Har biri: { n: nomi, p: narx yozuvi, no: nega bo'lmasligi, run }
-import { SHOP, ITEMS, CAR, BIZ, BAG_MAX, COURIER_FROM, CARGO_FROM, SHIRTS, som, short } from './config.js';
+import { SHOP, ITEMS, CAR, BIZ, BAG_MAX, CARGO_FROM, SHIRTS, som, short } from './config.js';
+import { oshxona } from './oshxona.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -131,7 +132,7 @@ export function actions(b, g) {
     });
   }
 
-  if (COURIER_FROM.includes(b.type))
+  if (oshxona(b))
     add('Kuryerlik buyurtmasi', 'ish', jobs.cur ? 'Sizda buyurtma bor' : jobs.blocked(), () =>
       g.begin(jobs.courier(b)),
     );

@@ -12,7 +12,7 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 
 ## O'yin
 
-- **Ish:** Yandex taksi (J, Damasdan boshqa hamma mashinada), kuryerlik (kafe va restoranlarda), yuk tashish (supermarket, bozor, mebel). GPS yo'lni minixaritada ko'rsatadi.
+- **Ish:** Yandex taksi (J, Damasdan boshqa hamma mashinada), kuryerlik (EVOS, Oqtepa Lavash va Bananzadan), yuk tashish (supermarket, bozor, mebel). GPS yo'lni minixaritada ko'rsatadi.
 - **Hayot:** qorin, suv, kuch va sog'liq. Do'kon, kafe, mehmonxona, dorixona va shifoxonalar ishlaydi.
 - **Mashina:** boshida Nexia 2, qolganlarini menyudan bepul tanlash yoki avtosalondan olish mumkin (bepul olingani sotilmaydi). Har birining bagi, holati va ish haqiga ta'siri alohida. Yoqilg'i shoxobchasi, avtoservis, avtomoyka.
 - **Biznes:** to'liq yoki kreditga sotib olish, kassa, ombor, daraja, sotish.

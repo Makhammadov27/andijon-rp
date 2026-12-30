@@ -1,5 +1,6 @@
 // Ishlar: taksi, kuryer va yuk tashish. Faqat mantiq, ekranga chiqarish index.js va ui.js'da.
-import { JOB, GARAGE, COURIER_FROM, CARGO_FROM, CARGO_TO, LAW } from './config.js';
+import { JOB, GARAGE, CARGO_FROM, CARGO_TO, LAW } from './config.js';
+import { oshxona, taom } from './oshxona.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const KIND = { taxi: 'Yandex taksi', courier: 'Kuryer', cargo: 'Yuk tashish' };
@@ -91,6 +92,7 @@ export class Jobs {
       kind: 'courier',
       stage: 'deliver',
       src,
+      food: taom(src, this.rng),
       drops,
       i: 0,
       target: { x: d.x, z: d.z, r: 3, n: d.b.name },
@@ -123,8 +125,9 @@ export class Jobs {
     );
   }
   sources(kind) {
-    const T = kind === 'courier' ? COURIER_FROM : CARGO_FROM;
-    return this.all.filter((b) => T.includes(b.type) && (kind === 'courier' || b.access.ok));
+    return this.all.filter((b) =>
+      kind === 'courier' ? oshxona(b) : CARGO_FROM.includes(b.type) && b.access.ok,
+    );
   }
   shift(on) {
     this.on = on;

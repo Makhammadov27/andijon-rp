@@ -232,7 +232,7 @@ export const PAGES = {
               (GARAGE[s.car].taxi ? jobs.blocked() : 'Damasda mumkin emas')),
           run: () => (g.taxi(), g.close()),
         },
-        { n: 'Kuryerlik', p: 'eng yaqin oshxona', run: () => g.guide('courier') },
+        { n: 'Kuryerlik', p: 'EVOS, Oqtepa, Bananza', run: () => g.open('kuryer') },
         { n: 'Yuk tashish', p: 'eng yaqin ombor', run: () => g.guide('cargo') },
         { n: 'Navigator', p: '', run: () => g.open('nav') },
         { n: 'Sumka', p: `${s.bagN} / ${BAG_MAX}`, run: () => g.open('bag') },
@@ -245,6 +245,18 @@ export const PAGES = {
             ? [{ n: 'Yo‘nalishni o‘chirish', p: '', run: () => g.waypoint(null) }]
             : []),
       ],
+    };
+  },
+  // buyurtma beradigan oshxonalar, yaqinidan boshlab
+  kuryer(g) {
+    return {
+      title: 'Kuryerlik',
+      rows: [['Buyurtma shu joylarda olinadi', 'ichkarida, kassada']],
+      items: g.kitchens().map(({ b, d }) => ({
+        n: b.name,
+        p: d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m',
+        run: () => g.waypoint(b),
+      })),
     };
   },
   nav(g) {

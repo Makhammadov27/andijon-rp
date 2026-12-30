@@ -106,7 +106,6 @@ export const SHOP = {
   talim: { study: 200_000 },
   park: { rest: true },
 };
-export const COURIER_FROM = ['restoran', 'fastfud', 'kafe'];
 export const CARGO_FROM = ['supermarket', 'bozor', 'savdo-markazi', 'mebel'];
 export const CARGO_TO = ['dokon', 'supermarket', 'kafe', 'restoran', 'fastfud', 'mehmonxona', 'elektronika'];
 export const SHIRTS = [0xeef0ee, 0x2b4a7a, 0x7a1f2b, 0x2f5a3c, 0x26262a, 0xc9a24a, 0x6f8fa8];

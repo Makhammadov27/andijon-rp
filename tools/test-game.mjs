@@ -6,17 +6,7 @@ import { Nav, along } from '../src/game/nav.js';
 import { Jobs } from '../src/game/jobs.js';
 import { Law } from '../src/game/law.js';
 import { CARS } from '../src/cars.js';
-import {
-  GARAGE,
-  FIRST_CAR,
-  BIZ,
-  DAY,
-  LAW,
-  SHOP,
-  ITEMS,
-  CARGO_FROM,
-  COURIER_FROM,
-} from '../src/game/config.js';
+import { GARAGE, FIRST_CAR, BIZ, DAY, LAW, SHOP, ITEMS, CARGO_FROM } from '../src/game/config.js';
 const J = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.meta.url))),
   d = J('andijon.json'),
   rp = J('rp.json'),
@@ -245,7 +235,7 @@ const nav = new Nav(map);
   );
   ok(
     'ish manbalari',
-    COURIER_FROM.concat(CARGO_FROM).every((k) => rp.businesses.some((b) => b.type === k)),
+    CARGO_FROM.every((k) => rp.businesses.some((b) => b.type === k)),
   );
 }
 

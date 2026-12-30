@@ -268,6 +268,13 @@ export function createGame(h) {
       g.close();
       if (b) say('Yo‘nalish: ' + b.name, 1500);
     },
+    kitchens() {
+      const { x, z } = pos();
+      return jobs
+        .sources('courier')
+        .map((b) => ({ b, d: Math.hypot(b.interaction.p[0] - x, b.interaction.p[1] - z) }))
+        .sort((p, q) => p.d - q.d);
+    },
     guide(kind) {
       const L = new Set(jobs.sources(kind)),
         b = g.closest((q) => L.has(q));
@@ -296,9 +303,9 @@ export function createGame(h) {
       tone(520, 780);
       say(
         c.kind === 'courier'
-          ? `Buyurtma olindi: ${c.drops.length} manzil`
+          ? `${c.src.name}: ${c.food}. ${c.drops.length} ta manzil`
           : 'Yuk ortildi. Ehtiyot bo‘lib haydang',
-        2200,
+        c.kind === 'courier' ? 4200 : 2200,
       );
     },
     taxi() {

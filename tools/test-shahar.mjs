@@ -4,9 +4,12 @@ import * as THREE from 'three';
 import { Weather, WEATHER } from '../src/weather.js';
 import { Room, roomKind, SIZE } from '../src/interior.js';
 import { pushOut } from '../src/rp.js';
+import { CityMap } from '../src/map.js';
+import { Vehicle } from '../src/physics.js';
+import { oshxona, taom } from '../src/game/oshxona.js';
 let bad = 0;
-const ok = (n, c) => {
-  console.log(c ? 'OK  ' : 'XATO', n);
+const ok = (n, c, i = '') => {
+  console.log(c ? 'OK  ' : 'XATO', n, i);
   if (!c) bad++;
 };
 // ---------- ob-havo ----------
@@ -99,6 +102,9 @@ ok(
       'restoran-4',
       'restoran-5',
       'restoran-6',
+      'fastfud-1',
+      'fastfud-13',
+      'kafe-12',
     ]);
   const bad = { model: [], tosiq: [], baland: [] };
   for (const id of ids) {
@@ -129,6 +135,61 @@ ok(
   ok('suratli binolar: model, manba va biznes joyida ' + bad.model, !bad.model.length);
   ok('suratli binolar: eshik oldi bo‘sh ' + bad.tosiq, !bad.tosiq.length);
   ok('suratli binolar: zina eshik nishonidan baland emas ' + bad.baland, !bad.baland.length);
+}
+// ---------- zinalar, to'xtash joylari va kuryer oshxonalari ----------
+{
+  const J = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url))),
+    rp = J('public/rp.json'),
+    d = J('public/andijon.json'),
+    man = J('public/models/b/manifest.json'),
+    map = new CityMap(d, rp, man),
+    h = rp.landmarks.find((l) => l.id === 'hokimlik'),
+    q = man.hokimlik.deck.find((k) => k[4] !== k[5]),
+    [A, B] = q[4] > q[5] ? [q.slice(0, 2), q.slice(2, 4)] : [q.slice(2, 4), q.slice(0, 2)],
+    l = Math.hypot(B[0] - A[0], B[1] - A[1]),
+    u = [(B[0] - A[0]) / l, (B[1] - A[1]) / l],
+    at = (o) => ({ x: h.x + A[0] + u[0] * o, z: h.z + A[1] + u[1] * o });
+  // to'g'ri zinaga yuramiz: mashina pastda to'xtaydi, piyoda tepaga chiqadi
+  const p = { ...at(l + 3), y: 0 };
+  for (let i = 0; i < 160; i++) {
+    p.x -= u[0] * 0.05;
+    p.z -= u[1] * 0.05;
+    p.y = map.ground(p.x, p.z, p.y);
+    pushOut(map, p, 0.3, 1.7);
+  }
+  ok('piyoda hokimlik zinasiga chiqadi', p.y > 1.7, p.y.toFixed(2));
+  const car = new Vehicle(map),
+    c0 = at(l + 8);
+  car.reset(c0.x, c0.z, Math.atan2(-u[0], -u[1]));
+  car.in.gas = 1;
+  let near = 1e9;
+  for (let i = 0; i < 60 * 6; i++) {
+    car.step(1 / 60);
+    near = Math.min(near, (car.x - h.x - A[0]) * u[0] + (car.z - h.z - A[1]) * u[1]);
+  }
+  ok('mashina hokimlik zinasiga kirmaydi', near > l + 1 && near < l + 6, (near - l).toFixed(1) + ' m');
+  // zina ustida turgan mashina yoki to'xtash joyi yo'q
+  const D = rp.landmarks.flatMap((k) =>
+      (man[k.id]?.deck || [])
+        .filter((c) => Math.max(c[4], c[5]) >= 0.2 && Math.min(c[4], c[5]) < 1.4)
+        .map((c) => [k.x + c[0], k.z + c[1], k.x + c[2], k.z + c[3], c[6] / 2]),
+    ),
+    on = (x, z) =>
+      D.some(([a, b, c, e, w]) => {
+        const k = (c - a) ** 2 + (e - b) ** 2 || 1,
+          t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (e - b)) / k));
+        return Math.hypot(x - a - t * (c - a), z - b - t * (e - b)) < w + 0.9;
+      });
+  let n = 0;
+  for (let i = 0; i < d.parked.length; i += 4) n += on(d.parked[i], d.parked[i + 1]);
+  for (const b of rp.businesses) for (const p of b.parking) n += on(...p.p);
+  ok('zina ustida mashina turmaydi', n === 0, n);
+  const K = rp.businesses.filter(oshxona);
+  ok(
+    'kuryer oshxonalari: EVOS, Oqtepa Lavash, Bananza',
+    ['EVOS', 'Oqtepa Lavash', 'Bananza'].every((m) => K.some((b) => b.name === m && b.model && taom(b))),
+    K.map((b) => b.id).join(' '),
+  );
 }
 console.log(bad ? `${bad} ta xato` : 'Hammasi joyida');
 process.exit(bad ? 1 : 0);
