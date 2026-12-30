@@ -1,0 +1,125 @@
+// Blender'da tayyorlangan model va teksturalarni yuklash
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const BASE = import.meta.env.BASE_URL;
+const image = (u) =>
+  new Promise((ok, no) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = () => no(new Error('Yuklanmadi: ' + u));
+    i.src = BASE + u;
+  });
+
+// Rasm: chap yarmi rang, o'ng yarmi normal (yoki oyna niqobi). WebGL uchun qatorlar pastdan tepaga.
+async function layers(files, N, wantNormal) {
+  const L = files.length,
+    col = new Uint8Array(N * N * 4 * L),
+    nor = wantNormal ? new Uint8Array(N * N * 4 * L) : null,
+    c = document.createElement('canvas');
+  c.width = 2 * N;
+  c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  const imgs = await Promise.all(files.map(([f]) => image(`tex/${f}.webp`)));
+  imgs.forEach((im, l) => {
+    g.drawImage(im, 0, 0, 2 * N, N);
+    const d = new Uint32Array(g.getImageData(0, 0, 2 * N, N).data.buffer),
+      C = new Uint32Array(col.buffer, l * N * N * 4, N * N),
+      M = nor && new Uint32Array(nor.buffer, l * N * N * 4, N * N),
+      mask = files[l][1];
+    for (let y = 0; y < N; y++) {
+      const s = (N - 1 - y) * 2 * N,
+        t = y * N;
+      for (let x = 0; x < N; x++) {
+        const p = d[s + x],
+          q = d[s + N + x];
+        C[t + x] = (p & 0xffffff) | (mask && ((q >> 16) & 255) > 127 ? 0xff000000 : 0);
+        if (M) M[t + x] = q;
+      }
+    }
+  });
+  const tex = (data, srgb) => {
+    const t = new THREE.DataArrayTexture(data, N, N, L);
+    t.format = THREE.RGBAFormat;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = srgb ? 3 : 1;
+    t.needsUpdate = true;
+    return t;
+  };
+  return [tex(col, true), nor && tex(nor, false)];
+}
+export async function loadAssets(low, tick) {
+  const gl = new GLTFLoader(),
+    model = (u) => gl.loadAsync(BASE + 'models/' + u),
+    N = low ? 512 : 1024;
+  const json = async (u) => {
+    const r = await fetch(BASE + u);
+    if (!r.ok) throw new Error('Yuklanmadi: ' + u);
+    return r.json();
+  };
+  const [car, trees, leaf, odam, rp, manifest] = await Promise.all([
+    model('asaka.glb'),
+    model('trees.glb'),
+    image('models/trees.png'),
+    model('odam.glb'),
+    json('rp.json'),
+    json('models/b/manifest.json'),
+  ]);
+  await tick();
+  const [fac] = await layers(
+    [
+      ['f_house', 1],
+      ['f_flat', 1],
+      ['f_office', 1],
+      ['f_shop', 1],
+      ['g_shifer'],
+      ['g_bitumen'],
+      ['f_fence'],
+      ['f_gate'],
+      ['g_concrete'],
+      ['g_asphalt'],
+      ['f_brick', 1],
+      ['f_modern', 1],
+      ['f_classic', 1],
+      ['f_glass', 1],
+      ['f_frame'],
+      ['f_garage'],
+      ['f_school', 1],
+    ],
+    N,
+    false,
+  );
+  await tick();
+  const [gc, gn] = await layers(
+    [['g_asphalt'], ['g_paver'], ['g_soil'], ['g_grass'], ['g_concrete'], ['g_gravel']],
+    N,
+    true,
+  );
+  const lt = new THREE.Texture(leaf);
+  lt.colorSpace = THREE.SRGBColorSpace;
+  lt.anisotropy = 1;
+  lt.needsUpdate = true;
+  lt.flipY = false;
+  const pick = (g) => {
+    const o = {};
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse((m) => {
+      if (m.isMesh) {
+        const n =
+          m.parent && m.parent.name && !m.parent.isScene && m.parent !== g.scene ? m.parent.name : m.name;
+        (o[n] ||= []).push(m);
+      }
+    });
+    return o;
+  };
+  const man = {};
+  odam.scene.updateMatrixWorld(true);
+  odam.scene.traverse((m) => {
+    if (m.isMesh) man[m.name] = m.geometry;
+  });
+  return { man, rp, manifest, car: pick(car), trees: pick(trees), leaf: lt, fac, gc, gn };
+}

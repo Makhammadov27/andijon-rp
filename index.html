@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Andijon RP</title>
+    <meta name="description" content="Andijon markazining haqiqiy ko‘chalari: piyoda, mashinada va dronda." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b4c9c'/><text x='16' y='23' font-family='Arial' font-weight='900' font-size='19' text-anchor='middle' fill='white'>60</text></svg>"
+    />
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+
+    <main id="menu" class="screen" hidden>
+      <header>
+        <h1>Andijon<br />RP</h1>
+        <p>Vokzaldan qal’agacha, haqiqiy ko‘chalar bo‘ylab.</p>
+      </header>
+      <section class="go">
+        <h2>Qayerdan boshlaymiz?</h2>
+        <div id="spawns" role="radiogroup" aria-label="Boshlanish joyi"></div>
+        <div id="acts" class="seg"></div>
+        <button id="start" class="primary">Boshlash</button>
+      </section>
+      <section class="opts">
+        <fieldset>
+          <legend>Mashina rangi</legend>
+          <div id="colors" class="swatches"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Vaqt</legend>
+          <div id="times" class="seg"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Grafika</legend>
+          <div id="gfx" class="seg"></div>
+        </fieldset>
+        <dl class="keys">
+          <div>
+            <dt>W A S D</dt>
+            <dd>yurish</dd>
+          </div>
+          <div>
+            <dt>Sichqon</dt>
+            <dd>qarash</dd>
+          </div>
+          <div>
+            <dt>E</dt>
+            <dd>harakat</dd>
+          </div>
+          <div>
+            <dt>G</dt>
+            <dd>dron</dd>
+          </div>
+          <div>
+            <dt>T</dt>
+            <dd>joylar</dd>
+          </div>
+          <div>
+            <dt>M</dt>
+            <dd>xarita</dd>
+          </div>
+          <div>
+            <dt>X</dt>
+            <dd>mashina chaqirish</dd>
+          </div>
+          <div>
+            <dt>N</dt>
+            <dd>kun / tun</dd>
+          </div>
+          <div>
+            <dt>L</dt>
+            <dd>nomlar</dd>
+          </div>
+          <div>
+            <dt>Esc</dt>
+            <dd>menyu</dd>
+          </div>
+        </dl>
+      </section>
+      <footer>
+        Xarita: ©
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+        ishtirokchilari. Taniqli binolar suratlar asosida, qolganlari taxminiy.
+      </footer>
+    </main>
+
+    <div id="hud" hidden>
+      <div id="street" aria-live="polite"></div>
+      <div id="speed"><b>0</b><span>km/soat</span><i id="gear">1</i></div>
+      <canvas id="mini" width="220" height="220"></canvas>
+      <div id="msg" role="status"></div>
+      <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+      <aside id="panel" hidden></aside>
+      <div id="hint"></div>
+      <div id="fps" hidden></div>
+      <small>© OpenStreetMap</small>
+    </div>
+
+    <div id="map" class="screen" hidden>
+      <div class="maphead">
+        <strong>Andijon markazi</strong><span>Borish uchun ko‘chani bosing</span
+        ><button id="mapx">Yopish</button>
+      </div>
+      <canvas id="big"></canvas>
+    </div>
+
+    <div id="tele" class="screen" hidden>
+      <div class="maphead">
+        <strong>Qayerga boramiz?</strong
+        ><input
+          id="q"
+          type="search"
+          placeholder="Do‘kon, kafe yoki bino nomi"
+          aria-label="Joy qidirish"
+          autocomplete="off"
+        /><button id="telex">Yopish</button>
+      </div>
+      <div id="telelist"></div>
+    </div>
+
+    <div id="load">
+      <h1>Andijon RP</h1>
+      <div class="bar"><i></i></div>
+      <p>Xarita yuklanmoqda</p>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

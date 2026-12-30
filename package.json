@@ -1,0 +1,29 @@
+{
+  "name": "andijon-rp",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "test": "node tools/test-physics.mjs && node tools/test-walk.mjs",
+    "map": "node tools/build-map.mjs && node tools/hujjat.mjs",
+    "binolar": "node tools/blender.mjs blender/bino.py",
+    "shahar": "node tools/export-city.mjs data/tex-eksport",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tools/*.mjs\" vite.config.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6"
+  },
+  "description": "Andijon markazining 3D xaritasi va brauzer o'yini (Three.js)",
+  "engines": {
+    "node": ">=20.19"
+  }
+}

@@ -1,0 +1,1602 @@
+[
+ {
+  "id": "vokzal",
+  "nom": "Andijon-1 temiryo'l vokzali",
+  "turi": "vokzal",
+  "holat": "real",
+  "izoh": "Kontur OSM, fasad suratlardan",
+  "manba": "https://www.bing.com/images/search?q=%D0%90%D0%BD%D0%B4%D0%B8%D0%B6%D0%B0%D0%BD%20%D0%B2%D0%BE%D0%BA%D0%B7%D0%B0%D0%BB%20%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5",
+  "model": "public/models/b/vokzal.glb",
+  "uchburchak": [
+   12428,
+   3690,
+   2032
+  ],
+  "lat": 40.762813,
+  "lon": 72.35062
+ },
+ {
+  "id": "bobur-haykali",
+  "nom": "Zahiriddin Muhammad Bobur haykali",
+  "turi": "yodgorlik",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.352398,40.761631&l=stv,sta",
+  "model": "public/models/b/bobur-haykali.glb",
+  "uchburchak": [
+   16849,
+   6465,
+   1058
+  ],
+  "lat": 40.761721,
+  "lon": 72.352169
+ },
+ {
+  "id": "yangi-bozor",
+  "nom": "Yangi bozor savdo majmuasi",
+  "turi": "bozor",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.354066,40.757984&l=stv,sta",
+  "model": "public/models/b/yangi-bozor.glb",
+  "uchburchak": [
+   16584,
+   5008,
+   940
+  ],
+  "lat": 40.757402,
+  "lon": 72.353452
+ },
+ {
+  "id": "moida",
+  "nom": "Mo'da",
+  "turi": "kiyim",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.354066,40.757984&l=stv,sta",
+  "model": "public/models/b/moida.glb",
+  "uchburchak": [
+   4560,
+   963,
+   440
+  ],
+  "lat": 40.757845,
+  "lon": 72.35308
+ },
+ {
+  "id": "mumtoz",
+  "nom": "Mumtoz savdo markazi",
+  "turi": "savdo-markazi",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.353502,40.758714&l=stv,sta",
+  "model": "public/models/b/mumtoz.glb",
+  "uchburchak": [
+   10496,
+   2051,
+   943
+  ],
+  "lat": 40.758333,
+  "lon": 72.353012
+ },
+ {
+  "id": "akmal-farm",
+  "nom": "Akmal Farm Medical",
+  "turi": "dorixona",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.353593,40.759073&l=stv,sta",
+  "model": "public/models/b/akmal-farm.glb",
+  "uchburchak": [
+   5403,
+   1601,
+   820
+  ],
+  "lat": 40.759396,
+  "lon": 72.353316
+ },
+ {
+  "id": "giotto",
+  "nom": "Giotto",
+  "turi": "restoran",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/org/giotto/71411296832/",
+  "model": "public/models/b/giotto.glb",
+  "uchburchak": [
+   10857,
+   7944,
+   488
+  ],
+  "lat": 40.764442,
+  "lon": 72.35357
+ },
+ {
+  "id": "ipak-yoli-bank",
+  "nom": "Ipak Yo'li banki",
+  "turi": "bank",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://www.bing.com/images/search?q=Ipak%20Yo'li%20bank%20Andijon%20filiali%20binosi",
+  "model": "public/models/b/ipak-yoli-bank.glb",
+  "uchburchak": [
+   31709,
+   6117,
+   1883
+  ],
+  "lat": 40.761698,
+  "lon": 72.358581
+ },
+ {
+  "id": "vella-elegant",
+  "nom": "Vella Elegant",
+  "turi": "mehmonxona",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.352139,40.760859&l=stv,sta",
+  "model": "public/models/b/vella-elegant.glb",
+  "uchburchak": [
+   17749,
+   5732,
+   597
+  ],
+  "lat": 40.760941,
+  "lon": 72.35243
+ },
+ {
+  "id": "gulnora-farm-20",
+  "nom": "Gulnora Farm №20",
+  "turi": "dorixona",
+  "holat": "qisman",
+  "izoh": "Joylashuvi aniq, fasadi daraxtlar ortida: qisman taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/gulnora%20farm/",
+  "model": "public/models/b/gulnora-farm-20.glb",
+  "uchburchak": [
+   10588,
+   2578,
+   900
+  ],
+  "lat": 40.757044,
+  "lon": 72.355249
+ },
+ {
+  "id": "navruz-mall-1",
+  "nom": "Navruz Mall",
+  "turi": "savdo-markazi",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.361930,40.752388&l=stv,sta",
+  "model": "public/models/b/navruz-mall-1.glb",
+  "uchburchak": [
+   24325,
+   10562,
+   2887
+  ],
+  "lat": 40.751838,
+  "lon": 72.362398
+ },
+ {
+  "id": "navruz-mall-2",
+  "nom": "Navruz Mall (sharqiy bino)",
+  "turi": "savdo-markazi",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.361930,40.752388&l=stv,sta",
+  "model": "public/models/b/navruz-mall-2.glb",
+  "uchburchak": [
+   24304,
+   10391,
+   2909
+  ],
+  "lat": 40.75226,
+  "lon": 72.363988
+ },
+ {
+  "id": "navruz-mall-3",
+  "nom": "Navruz Mall (markaziy bino)",
+  "turi": "savdo-markazi",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://www.bing.com/images/search?q=Navruz%20Mall%20Andijon",
+  "model": "public/models/b/navruz-mall-3.glb",
+  "uchburchak": [
+   31876,
+   14072,
+   4194
+  ],
+  "lat": 40.751527,
+  "lon": 72.363433
+ },
+ {
+  "id": "korzinka",
+  "nom": "Korzinka",
+  "turi": "supermarket",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.345703,40.758506&l=stv,sta",
+  "model": "public/models/b/korzinka.glb",
+  "uchburchak": [
+   3483,
+   1454,
+   654
+  ],
+  "lat": 40.758822,
+  "lon": 72.345439
+ },
+ {
+  "id": "makro",
+  "nom": "Makro",
+  "turi": "supermarket",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.356323,40.764815&l=stv,sta",
+  "model": "public/models/b/makro.glb",
+  "uchburchak": [
+   13596,
+   3754,
+   1631
+  ],
+  "lat": 40.764777,
+  "lon": 72.355716
+ },
+ {
+  "id": "elite",
+  "nom": "Elite mehmonxonasi",
+  "turi": "mehmonxona",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.354605,40.757306&l=stv,sta",
+  "model": "public/models/b/elite.glb",
+  "uchburchak": [
+   22122,
+   5485,
+   1716
+  ],
+  "lat": 40.757357,
+  "lon": 72.355122
+ },
+ {
+  "id": "qogirchoq-teatri",
+  "nom": "Viloyat qo'g'irchoq teatri",
+  "turi": "madaniyat",
+  "holat": "qisman",
+  "izoh": "",
+  "manba": "https://www.bing.com/images/search?q=Andijon%20viloyati%20qo'g'irchoq%20teatri%20binosi",
+  "model": "public/models/b/qogirchoq-teatri.glb",
+  "uchburchak": [
+   11328,
+   4647,
+   1635
+  ],
+  "lat": 40.762985,
+  "lon": 72.357314
+ },
+ {
+  "id": "xolis",
+  "nom": "Xolis savdo markazi",
+  "turi": "savdo-markazi",
+  "holat": "qisman",
+  "izoh": "",
+  "manba": "https://www.bing.com/images/search?q=%D0%90%D0%BD%D0%B4%D0%B8%D0%B6%D0%B0%D0%BD%20%D0%AF%D0%BD%D0%B3%D0%B8%20%D0%B1%D0%BE%D0%B7%D0%BE%D1%80%20%D0%B2%D1%85%D0%BE%D0%B4%20%D1%80%D1%8B%D0%BD%D0%BE%D0%BA",
+  "model": "public/models/b/xolis.glb",
+  "uchburchak": [
+   11212,
+   2746,
+   628
+  ],
+  "lat": 40.755958,
+  "lon": 72.354352
+ },
+ {
+  "id": "avtovokzal",
+  "nom": "«Andijon» avtovokzali",
+  "turi": "avtovokzal",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.348354,40.759168&l=stv,sta",
+  "model": "public/models/b/avtovokzal.glb",
+  "uchburchak": [
+   2048,
+   822,
+   344
+  ],
+  "lat": 40.75955,
+  "lon": 72.34815
+ },
+ {
+  "id": "hokimlik",
+  "nom": "Andijon shahar hokimligi",
+  "turi": "idora",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/hokimlik.glb",
+  "uchburchak": [
+   23259,
+   4288,
+   1105
+  ],
+  "lat": 40.748723,
+  "lon": 72.365035
+ },
+ {
+  "id": "jiddai-masjidi",
+  "nom": "Jiddai Muborak jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/jiddai-masjidi.glb",
+  "uchburchak": [
+   17010,
+   7350,
+   3235
+  ],
+  "lat": 40.762946,
+  "lon": 72.336115
+ },
+ {
+  "id": "hyundai",
+  "nom": "Hyundai markazi",
+  "turi": "avtosalon",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/hyundai.glb",
+  "uchburchak": [
+   3872,
+   1215,
+   419
+  ],
+  "lat": 40.756469,
+  "lon": 72.342246
+ },
+ {
+  "id": "kfc",
+  "nom": "KFC",
+  "turi": "fastfud",
+  "holat": "qisman",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.35283,40.76208",
+  "model": "public/models/b/kfc.glb",
+  "uchburchak": [
+   5069,
+   1208,
+   602
+  ],
+  "lat": 40.762008,
+  "lon": 72.353003
+ },
+ {
+  "id": "kutubxona",
+  "nom": "Muhammad Yusuf nomidagi kutubxona",
+  "turi": "madaniyat",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/kutubxona.glb",
+  "uchburchak": [
+   6692,
+   1516,
+   308
+  ],
+  "lat": 40.762958,
+  "lon": 72.353118
+ },
+ {
+  "id": "bolalar-bogi",
+  "nom": "Bolalar bog'i",
+  "turi": "park",
+  "holat": "qisman",
+  "izoh": "Panjara, attraksion va charxpalak suratdan, darvozasi taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.356323,40.764815&l=stv,sta",
+  "model": "public/models/b/bolalar-bogi.glb",
+  "uchburchak": [
+   3857,
+   1757,
+   1062
+  ],
+  "lat": 40.764801,
+  "lon": 72.356534
+ },
+ {
+  "id": "andijon-qalasi",
+  "nom": "Andijon qal'asi",
+  "turi": "yodgorlik",
+  "holat": "qisman",
+  "izoh": "",
+  "manba": "https://www.bing.com/images/search?q=%D0%90%D0%BD%D0%B4%D0%B8%D0%B6%D0%B0%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BA%D1%80%D0%B5%D0%BF%D0%BE%D1%81%D1%82%D1%8C%20%D0%B2%D1%85%D0%BE%D0%B4%20Andijon%20qal'asi",
+  "model": "public/models/b/andijon-qalasi.glb",
+  "uchburchak": [
+   2116,
+   1325,
+   323
+  ],
+  "lat": 40.75842,
+  "lon": 72.36992
+ },
+ {
+  "id": "kuranti",
+  "nom": "Kuranti",
+  "turi": "yodgorlik",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/kuranti.glb",
+  "uchburchak": [
+   2174,
+   1457,
+   496
+  ],
+  "lat": 40.754872,
+  "lon": 72.376064
+ },
+ {
+  "id": "yer-usti-otish",
+  "nom": "Yer usti piyodalar o'tish yo'li",
+  "turi": "infratuzilma",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.353502,40.758714&l=stv,sta",
+  "model": "public/models/b/yer-usti-otish.glb",
+  "uchburchak": [
+   5556,
+   3792,
+   1178
+  ],
+  "lat": 40.75872,
+  "lon": 72.353519
+ },
+ {
+  "id": "royal-garden",
+  "nom": "Royal Garden",
+  "turi": "turar-joy",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/royal-garden.glb",
+  "uchburchak": [
+   33579,
+   8207,
+   3293
+  ],
+  "lat": 40.749891,
+  "lon": 72.347853
+ },
+ {
+  "id": "amerika-togi",
+  "nom": "Qizil amerika tog'i",
+  "turi": "attraksion",
+  "holat": "qisman",
+  "izoh": "Borligi suratdan, joyi va shakli taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.356323,40.764815&l=stv,sta",
+  "model": "public/models/b/amerika-togi.glb",
+  "uchburchak": [
+   3194,
+   1510,
+   1030
+  ],
+  "lat": 40.765092,
+  "lon": 72.356222
+ },
+ {
+  "id": "mehmonxona-1",
+  "nom": "Sport mehmonxona",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-1.glb",
+  "uchburchak": [
+   12095,
+   2101,
+   582
+  ],
+  "lat": 40.74856,
+  "lon": 72.351953
+ },
+ {
+  "id": "mehmonxona-2",
+  "nom": "Royal 3",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-2.glb",
+  "uchburchak": [
+   8994,
+   1749,
+   598
+  ],
+  "lat": 40.766494,
+  "lon": 72.359499
+ },
+ {
+  "id": "mehmonxona-3",
+  "nom": "Bog'ishamol",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-3.glb",
+  "uchburchak": [
+   26586,
+   4269,
+   1477
+  ],
+  "lat": 40.766507,
+  "lon": 72.357465
+ },
+ {
+  "id": "restoran-1",
+  "nom": "O'zbekiston to'yxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-1.glb",
+  "uchburchak": [
+   6881,
+   2075,
+   332
+  ],
+  "lat": 40.748515,
+  "lon": 72.355978
+ },
+ {
+  "id": "restoran-2",
+  "nom": "Toshkent to'yxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-2.glb",
+  "uchburchak": [
+   14177,
+   2736,
+   704
+  ],
+  "lat": 40.764521,
+  "lon": 72.36722
+ },
+ {
+  "id": "restoran-3",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-3.glb",
+  "uchburchak": [
+   2735,
+   799,
+   308
+  ],
+  "lat": 40.753384,
+  "lon": 72.358593
+ },
+ {
+  "id": "restoran-4",
+  "nom": "Gumbaz restorani",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-4.glb",
+  "uchburchak": [
+   8017,
+   1820,
+   444
+  ],
+  "lat": 40.751621,
+  "lon": 72.341939
+ },
+ {
+  "id": "restoran-5",
+  "nom": "Islomobod choyxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-5.glb",
+  "uchburchak": [
+   7032,
+   1167,
+   409
+  ],
+  "lat": 40.755962,
+  "lon": 72.37439
+ },
+ {
+  "id": "restoran-6",
+  "nom": "Latin",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-6.glb",
+  "uchburchak": [
+   2656,
+   763,
+   382
+  ],
+  "lat": 40.757343,
+  "lon": 72.358893
+ },
+ {
+  "id": "yoqilgi-1",
+  "nom": "Yoqilg'i quyish shoxobchasi",
+  "turi": "yoqilgi",
+  "holat": "qisman",
+  "izoh": "Joyi real, bino umumiy AZS suratlari asosida",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/",
+  "model": "public/models/b/yoqilgi-1.glb",
+  "uchburchak": [
+   3297,
+   2593,
+   394
+  ],
+  "lat": 40.762021,
+  "lon": 72.342382
+ },
+ {
+  "id": "mehmonxona-4",
+  "nom": "Hostel House",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-4.glb",
+  "uchburchak": [
+   2859,
+   1074,
+   141
+  ],
+  "lat": 40.763753,
+  "lon": 72.360909
+ },
+ {
+  "id": "mehmonxona-5",
+  "nom": "Sardor xostel",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-5.glb",
+  "uchburchak": [
+   3208,
+   1221,
+   217
+  ],
+  "lat": 40.758545,
+  "lon": 72.349683
+ },
+ {
+  "id": "mehmonxona-6",
+  "nom": "Mehmonxona",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-6.glb",
+  "uchburchak": [
+   3198,
+   876,
+   248
+  ],
+  "lat": 40.759891,
+  "lon": 72.34967
+ },
+ {
+  "id": "mehmonxona-7",
+  "nom": "Mehmonxona",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-7.glb",
+  "uchburchak": [
+   5467,
+   1433,
+   307
+  ],
+  "lat": 40.758724,
+  "lon": 72.350199
+ },
+ {
+  "id": "mehmonxona-8",
+  "nom": "Xostel",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-8.glb",
+  "uchburchak": [
+   4010,
+   1055,
+   316
+  ],
+  "lat": 40.758479,
+  "lon": 72.350097
+ },
+ {
+  "id": "avtosalon-1",
+  "nom": "Changan Andijon",
+  "turi": "avtosalon",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtosalon-1.glb",
+  "uchburchak": [
+   1460,
+   631,
+   146
+  ],
+  "lat": 40.764669,
+  "lon": 72.35545
+ },
+ {
+  "id": "avtosalon-3",
+  "nom": "Seven Motors",
+  "turi": "avtosalon",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtosalon-3.glb",
+  "uchburchak": [
+   2254,
+   911,
+   310
+  ],
+  "lat": 40.753322,
+  "lon": 72.356667
+ },
+ {
+  "id": "avtosalon-4",
+  "nom": "Avto Center",
+  "turi": "avtosalon",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtosalon-4.glb",
+  "uchburchak": [
+   2644,
+   971,
+   418
+  ],
+  "lat": 40.747755,
+  "lon": 72.365111
+ },
+ {
+  "id": "avtomoyka-4",
+  "nom": "Avtomoyka",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-4.glb",
+  "uchburchak": [
+   814,
+   316,
+   61
+  ],
+  "lat": 40.755667,
+  "lon": 72.362015
+ },
+ {
+  "id": "avtomoyka-6",
+  "nom": "Avtomoyka",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-6.glb",
+  "uchburchak": [
+   1361,
+   451,
+   118
+  ],
+  "lat": 40.763757,
+  "lon": 72.361295
+ },
+ {
+  "id": "avtoservis-2",
+  "nom": "Mir MBS",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-2.glb",
+  "uchburchak": [
+   3974,
+   884,
+   118
+  ],
+  "lat": 40.760171,
+  "lon": 72.356035
+ },
+ {
+  "id": "avtoservis-3",
+  "nom": "Mini servis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-3.glb",
+  "uchburchak": [
+   3101,
+   916,
+   99
+  ],
+  "lat": 40.753664,
+  "lon": 72.354859
+ },
+ {
+  "id": "avtoservis-4",
+  "nom": "Avtoservis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-4.glb",
+  "uchburchak": [
+   2681,
+   830,
+   94
+  ],
+  "lat": 40.756076,
+  "lon": 72.362929
+ },
+ {
+  "id": "avtoservis-5",
+  "nom": "Avtoservis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-5.glb",
+  "uchburchak": [
+   2814,
+   973,
+   147
+  ],
+  "lat": 40.748476,
+  "lon": 72.367101
+ },
+ {
+  "id": "supermarket-1",
+  "nom": "Makro",
+  "turi": "supermarket",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/supermarket-1.glb",
+  "uchburchak": [
+   3737,
+   1079,
+   343
+  ],
+  "lat": 40.751569,
+  "lon": 72.358241
+ },
+ {
+  "id": "restoran-7",
+  "nom": "Navruz",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-7.glb",
+  "uchburchak": [
+   4629,
+   689,
+   350
+  ],
+  "lat": 40.761759,
+  "lon": 72.354709
+ },
+ {
+  "id": "avtomoyka-7",
+  "nom": "Delfine",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-7.glb",
+  "uchburchak": [
+   1283,
+   413,
+   112
+  ],
+  "lat": 40.750548,
+  "lon": 72.343284
+ },
+ {
+  "id": "mehmonxona-9",
+  "nom": "Karvon Saroy",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-9.glb",
+  "uchburchak": [
+   11857,
+   2627,
+   756
+  ],
+  "lat": 40.751522,
+  "lon": 72.357605
+ },
+ {
+  "id": "restoran-8",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-8.glb",
+  "uchburchak": [
+   5242,
+   2258,
+   827
+  ],
+  "lat": 40.759537,
+  "lon": 72.35345
+ },
+ {
+  "id": "restoran-9",
+  "nom": "Anor",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-9.glb",
+  "uchburchak": [
+   3274,
+   1522,
+   574
+  ],
+  "lat": 40.74726,
+  "lon": 72.345796
+ },
+ {
+  "id": "mehmonxona-11",
+  "nom": "Qizil uy",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-11.glb",
+  "uchburchak": [
+   4085,
+   1282,
+   268
+  ],
+  "lat": 40.761497,
+  "lon": 72.352559
+ },
+ {
+  "id": "mehmonxona-13",
+  "nom": "Toshkent mehmonxonasi",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-13.glb",
+  "uchburchak": [
+   10080,
+   1797,
+   693
+  ],
+  "lat": 40.754631,
+  "lon": 72.375886
+ },
+ {
+  "id": "restoran-12",
+  "nom": "Mashrab milliy taomlari",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-12.glb",
+  "uchburchak": [
+   11393,
+   4849,
+   1674
+  ],
+  "lat": 40.750606,
+  "lon": 72.341995
+ },
+ {
+  "id": "restoran-13",
+  "nom": "O'rikzor choyxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-13.glb",
+  "uchburchak": [
+   21120,
+   4122,
+   1138
+  ],
+  "lat": 40.749275,
+  "lon": 72.351937
+ },
+ {
+  "id": "restoran-14",
+  "nom": "Milliy taomlar",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-14.glb",
+  "uchburchak": [
+   7033,
+   3077,
+   1135
+  ],
+  "lat": 40.754696,
+  "lon": 72.353134
+ },
+ {
+  "id": "restoran-15",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-15.glb",
+  "uchburchak": [
+   2402,
+   634,
+   307
+  ],
+  "lat": 40.758309,
+  "lon": 72.347505
+ },
+ {
+  "id": "restoran-17",
+  "nom": "Istanbul",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-17.glb",
+  "uchburchak": [
+   2315,
+   1054,
+   224
+  ],
+  "lat": 40.760092,
+  "lon": 72.352779
+ },
+ {
+  "id": "supermarket-7",
+  "nom": "Supermarket",
+  "turi": "supermarket",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/supermarket-7.glb",
+  "uchburchak": [
+   3534,
+   1030,
+   270
+  ],
+  "lat": 40.756338,
+  "lon": 72.353035
+ },
+ {
+  "id": "restoran-19",
+  "nom": "Orzu",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-19.glb",
+  "uchburchak": [
+   5957,
+   735,
+   390
+  ],
+  "lat": 40.767095,
+  "lon": 72.358333
+ },
+ {
+  "id": "restoran-20",
+  "nom": "Coffee & Sushi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-20.glb",
+  "uchburchak": [
+   5000,
+   1030,
+   408
+  ],
+  "lat": 40.763444,
+  "lon": 72.355143
+ },
+ {
+  "id": "avtoservis-7",
+  "nom": "Glushitel ta'miri",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-7.glb",
+  "uchburchak": [
+   3976,
+   840,
+   89
+  ],
+  "lat": 40.766225,
+  "lon": 72.367337
+ },
+ {
+  "id": "restoran-21",
+  "nom": "Nodira to'yxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-21.glb",
+  "uchburchak": [
+   3676,
+   756,
+   304
+  ],
+  "lat": 40.750597,
+  "lon": 72.342365
+ },
+ {
+  "id": "yoqilgi-2",
+  "nom": "Yoqilg'i quyish shoxobchasi",
+  "turi": "yoqilgi",
+  "holat": "qisman",
+  "izoh": "Joyi real, bino umumiy AZS suratlari asosida",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/",
+  "model": "public/models/b/yoqilgi-2.glb",
+  "uchburchak": [
+   3297,
+   2593,
+   394
+  ],
+  "lat": 40.761112,
+  "lon": 72.345413
+ },
+ {
+  "id": "avtoservis-8",
+  "nom": "Avtoservis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-8.glb",
+  "uchburchak": [
+   3485,
+   847,
+   99
+  ],
+  "lat": 40.756807,
+  "lon": 72.337977
+ },
+ {
+  "id": "restoran-22",
+  "nom": "Oazis",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-22.glb",
+  "uchburchak": [
+   2199,
+   988,
+   287
+  ],
+  "lat": 40.755689,
+  "lon": 72.347034
+ },
+ {
+  "id": "restoran-23",
+  "nom": "Forel",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-23.glb",
+  "uchburchak": [
+   2937,
+   921,
+   444
+  ],
+  "lat": 40.754344,
+  "lon": 72.357646
+ },
+ {
+  "id": "avtomoyka-10",
+  "nom": "Artyom avtomoykasi",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-10.glb",
+  "uchburchak": [
+   1269,
+   419,
+   48
+  ],
+  "lat": 40.757007,
+  "lon": 72.34638
+ },
+ {
+  "id": "avtomoyka-11",
+  "nom": "Avtomoyka Red",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-11.glb",
+  "uchburchak": [
+   1286,
+   402,
+   60
+  ],
+  "lat": 40.76576,
+  "lon": 72.346834
+ },
+ {
+  "id": "yoqilgi-3",
+  "nom": "Yoqilg'i quyish shoxobchasi",
+  "turi": "yoqilgi",
+  "holat": "qisman",
+  "izoh": "Joyi real, bino umumiy AZS suratlari asosida",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/",
+  "model": "public/models/b/yoqilgi-3.glb",
+  "uchburchak": [
+   3299,
+   2593,
+   394
+  ],
+  "lat": 40.766336,
+  "lon": 72.34807
+ },
+ {
+  "id": "supermarket-9",
+  "nom": "Mini market",
+  "turi": "supermarket",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/supermarket-9.glb",
+  "uchburchak": [
+   1208,
+   450,
+   242
+  ],
+  "lat": 40.763076,
+  "lon": 72.347474
+ },
+ {
+  "id": "avtoservis-9",
+  "nom": "Gazel va Volga servis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-9.glb",
+  "uchburchak": [
+   3899,
+   1025,
+   134
+  ],
+  "lat": 40.763737,
+  "lon": 72.370682
+ },
+ {
+  "id": "avtomoyka-12",
+  "nom": "Avtomoyka",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-12.glb",
+  "uchburchak": [
+   856,
+   358,
+   81
+  ],
+  "lat": 40.758853,
+  "lon": 72.340017
+ },
+ {
+  "id": "restoran-25",
+  "nom": "Parhez taomlar",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-25.glb",
+  "uchburchak": [
+   12772,
+   2970,
+   606
+  ],
+  "lat": 40.763814,
+  "lon": 72.358976
+ },
+ {
+  "id": "restoran-26",
+  "nom": "Ipak Yoli",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-26.glb",
+  "uchburchak": [
+   2533,
+   1078,
+   252
+  ],
+  "lat": 40.75975,
+  "lon": 72.35349
+ },
+ {
+  "id": "restoran-27",
+  "nom": "Kafe Tic Tac",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-27.glb",
+  "uchburchak": [
+   2404,
+   1102,
+   228
+  ],
+  "lat": 40.755894,
+  "lon": 72.356107
+ },
+ {
+  "id": "restoran-29",
+  "nom": "Dilnoz ziyofat zali",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-29.glb",
+  "uchburchak": [
+   7871,
+   3391,
+   1218
+  ],
+  "lat": 40.76174,
+  "lon": 72.355095
+ },
+ {
+  "id": "restoran-30",
+  "nom": "Hasan-Husan choyxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-30.glb",
+  "uchburchak": [
+   3151,
+   861,
+   276
+  ],
+  "lat": 40.756503,
+  "lon": 72.362738
+ },
+ {
+  "id": "restoran-31",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-31.glb",
+  "uchburchak": [
+   2422,
+   977,
+   330
+  ],
+  "lat": 40.760834,
+  "lon": 72.351136
+ },
+ {
+  "id": "restoran-32",
+  "nom": "Vatan oshxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-32.glb",
+  "uchburchak": [
+   4151,
+   860,
+   328
+  ],
+  "lat": 40.75314,
+  "lon": 72.337747
+ },
+ {
+  "id": "restoran-33",
+  "nom": "Uy oshxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-33.glb",
+  "uchburchak": [
+   4947,
+   1449,
+   373
+  ],
+  "lat": 40.756337,
+  "lon": 72.336273
+ },
+ {
+  "id": "restoran-34",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-34.glb",
+  "uchburchak": [
+   1648,
+   704,
+   267
+  ],
+  "lat": 40.75555,
+  "lon": 72.352219
+ },
+ {
+  "id": "restoran-35",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-35.glb",
+  "uchburchak": [
+   4693,
+   2187,
+   906
+  ],
+  "lat": 40.762244,
+  "lon": 72.360676
+ },
+ {
+  "id": "restoran-36",
+  "nom": "Zamin",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-36.glb",
+  "uchburchak": [
+   1071,
+   421,
+   231
+  ],
+  "lat": 40.748971,
+  "lon": 72.360608
+ },
+ {
+  "id": "restoran-37",
+  "nom": "Farovon restorani",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-37.glb",
+  "uchburchak": [
+   4963,
+   2202,
+   775
+  ],
+  "lat": 40.760724,
+  "lon": 72.344535
+ },
+ {
+  "id": "yoqilgi-4",
+  "nom": "Yoqilg'i quyish shoxobchasi",
+  "turi": "yoqilgi",
+  "holat": "qisman",
+  "izoh": "Joyi real, bino umumiy AZS suratlari asosida",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/",
+  "model": "public/models/b/yoqilgi-4.glb",
+  "uchburchak": [
+   3295,
+   2593,
+   394
+  ],
+  "lat": 40.759695,
+  "lon": 72.368918
+ },
+ {
+  "id": "yoqilgi-5",
+  "nom": "Yoqilg'i quyish shoxobchasi",
+  "turi": "yoqilgi",
+  "holat": "qisman",
+  "izoh": "Joyi real, bino umumiy AZS suratlari asosida",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/",
+  "model": "public/models/b/yoqilgi-5.glb",
+  "uchburchak": [
+   3297,
+   2593,
+   394
+  ],
+  "lat": 40.765747,
+  "lon": 72.369564
+ },
+ {
+  "id": "mehmonxona-15",
+  "nom": "Shayx",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-15.glb",
+  "uchburchak": [
+   4979,
+   1129,
+   326
+  ],
+  "lat": 40.756398,
+  "lon": 72.351978
+ },
+ {
+  "id": "avtomoyka-13",
+  "nom": "O'zi yuvar moyka",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-13.glb",
+  "uchburchak": [
+   1226,
+   432,
+   73
+  ],
+  "lat": 40.748901,
+  "lon": 72.366994
+ },
+ {
+  "id": "mehmonxona-16",
+  "nom": "Mehmonxona",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-16.glb",
+  "uchburchak": [
+   6361,
+   1590,
+   404
+  ],
+  "lat": 40.762541,
+  "lon": 72.347875
+ },
+ {
+  "id": "mehmonxona-17",
+  "nom": "Mehmonxona",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-17.glb",
+  "uchburchak": [
+   1796,
+   709,
+   127
+  ],
+  "lat": 40.758359,
+  "lon": 72.347175
+ }
+]
