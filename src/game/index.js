@@ -535,7 +535,7 @@ export function createGame(h) {
       navT = 2;
       a = r && along(r.p, p.x, p.z);
     }
-    mm.nav = { path: route.p, x: t.x, z: t.z };
+    mm.nav = { path: route.p, x: t.x, z: t.z, at: a?.left };
     return { left: a ? Math.max(a.left, far) : far, n: t.n };
   };
 

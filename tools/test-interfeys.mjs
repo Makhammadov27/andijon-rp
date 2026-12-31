@@ -25,7 +25,7 @@ sessionStorage.setItem(
   'ad-import',
   JSON.stringify({
     'ad-oyin': '{"cash":7,"card":3,"day":4,"biz":{"a":{}}}',
-    'ad-sozlama': '{"all":900,"sens":"x","fov":70,"invert":true,"keys":{"KeyP":"KeyO","KeyM":5}}',
+    'ad-sozlama': '{"all":900,"sens":"x","fov":70,"invert":true,"keys":{"KeyP":"KeyU","KeyM":5}}',
   }),
 );
 const { S, exportText, readSave, firstRun } = await import('../src/settings.js');
@@ -35,7 +35,7 @@ ok('begona yozuvga tegilmaydi', localStorage.boshqa === 'tegilmasin');
 ok('chegaradan chiqqan son qisiladi', S.all === 100);
 ok('buzuq son o‘rniga boshlang‘ich qiymat', S.sens === 100);
 ok('to‘g‘ri sozlama saqlanadi', S.fov === 70 && S.invert === true);
-ok('buzuq tugma tashlanadi', S.keys.KeyP === 'KeyO' && !('KeyM' in S.keys));
+ok('buzuq tugma tashlanadi', S.keys.KeyP === 'KeyU' && !('KeyM' in S.keys));
 ok('yutuq bor joyda birinchi kirish emas', firstRun === false);
 const q = readSave(exportText());
 ok('saqlangan fayl qayta o‘qiladi', q.day === 4 && q.money === 10 && q.biz === 1);
@@ -83,13 +83,21 @@ const press = (code, type = 'keydown', o = {}) => {
   return [stop, sent.join()];
 };
 ok('standart tugma o‘zgarishsiz o‘tadi', press('KeyP')[0] === false);
-ok('bo‘sh tugmaga ko‘chirish', I.bind('KeyP', 'KeyO') === '' && press('KeyO')[1] === 'keydown:KeyP');
+ok('bo‘sh tugmaga ko‘chirish', I.bind('KeyP', 'KeyU') === '' && press('KeyU')[1] === 'keydown:KeyP');
 ok('eski tugma endi ishlamaydi', press('KeyP')[0] === true && sent.length === 0);
 ok('band tugma bilan almashadi', I.bind('KeyE', 'KeyM') !== '' && press('KeyM')[1] === 'keydown:KeyE');
 ok('almashgan ikkinchi tugma', press('KeyE')[1] === 'keydown:KeyM' && I.keyName('KeyM') === 'E');
 ok('qo‘yib yuborish ham o‘giriladi', press('KeyM', 'keyup')[1] === 'keyup:KeyE');
+S.keys = { KeyP: 'KeyO', KeyT: 'KeyI' };
+I.map();
+ok(
+  'yangi amal olgan tugma: eski ko‘chirish bekor',
+  press('KeyO')[0] === false && press('KeyP')[0] === false && press('KeyI')[1] === 'keydown:KeyT',
+);
+S.keys = { KeyP: 'KeyU', KeyE: 'KeyM', KeyM: 'KeyE' };
+I.map();
 ok('raqam va Esc band qilinmaydi', I.bind('KeyE', 'Digit1') !== '' && I.bind('KeyE', 'Escape') !== '');
-ok('yozish maydonida o‘girilmaydi', press('KeyO', 'keydown', { target: { tagName: 'INPUT' } })[0] === false);
+ok('yozish maydonida o‘girilmaydi', press('KeyU', 'keydown', { target: { tagName: 'INPUT' } })[0] === false);
 const codes = I.actions.map((a) => S.keys[a[0]] || a[0]);
 ok('ikki harakatda bitta tugma yo‘q', new Set(codes).size === codes.length);
 S.keys = { KeyP: 'KeyE' };

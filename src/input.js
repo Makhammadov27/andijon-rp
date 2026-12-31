@@ -28,6 +28,7 @@ const ACTIONS = [
   ['KeyK', 'Ovozni o‘chirish'],
   ['KeyF', 'FPS, mashinada uzoq chiroq'],
   ['KeyY', 'Haydash panelida yana'],
+  ['KeyO', 'Navigator diktori'],
 ];
 const DEF = new Set(ACTIONS.map((a) => a[0]));
 const NAME = {
@@ -117,6 +118,15 @@ export class Input {
   // bosilgan tugma -> standart tugma
   map() {
     for (const k in S.keys) if (!DEF.has(k) || FIXED.test(S.keys[k]) || S.keys[k] === k) delete S.keys[k];
+    // oldin bo'sh bo'lgan tugma yangi amalga berilgan bo'lsa, eski ko'chirish bekor bo'ladi
+    for (let n = 1; n;) {
+      n = 0;
+      for (const k in S.keys)
+        if (DEF.has(S.keys[k]) && !S.keys[S.keys[k]]) {
+          delete S.keys[k];
+          n = 1;
+        }
+    }
     const used = new Set();
     for (const k of DEF) {
       if (used.has(S.keys[k] || k)) delete S.keys[k];

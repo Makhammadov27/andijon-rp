@@ -1182,3 +1182,52 @@ body.pad :focus {
     flex-wrap: wrap;
   }
 }
+
+/* Navigator: keyingi burilish */
+#turn {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 46px auto;
+  column-gap: 14px;
+  align-items: center;
+  min-width: 250px;
+  max-width: 420px;
+  padding: 9px 18px 10px 14px;
+  border-radius: 13px;
+  background: rgba(5, 26, 54, 0.86);
+}
+#turn[hidden] {
+  display: none;
+}
+#turn svg {
+  grid-row: 1 / 4;
+  width: 46px;
+  color: var(--sun);
+}
+#turn b {
+  font:
+    850 32px/1 'Sofia Sans Extra Condensed Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#turn span {
+  font-size: 16px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#hud #turn small {
+  position: static;
+  font-size: 13px;
+  opacity: 0.85;
+  text-shadow: none;
+}
+#set-sound small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}

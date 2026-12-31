@@ -25,6 +25,12 @@ Attraksionlar (`attraksion`): bolalar bog'ida charxpalak (15 000 so'm, 110 soniy
 
 Jonivorlar: kaptar galalari odam yoki mashina yaqinlashsa uchib, boshqa joyga qo'nadi, tunda bo'lmaydi. Mushuk yugurgan odamdan qochadi, kuchuk esa sekin yurganga ergashadi. Ularni mashina urmaydi. Mantiqi `src/jonivor.js`, chizilishi `src/jonivor-view.js`. Attraksion va jonivorlar sinovi: `node tools/test-jonivor.mjs`.
 
+Haydash paneli (`haydash`): burilish chiroqlari (burilgach o'zi o'chadi), avariyka, yaqin va uzoq chiroq, signal, "Yana" tugmalari. Tezlik belgisi ko'chaga qaraydi: katta ko'cha 70, mahalla 50, hovli 30, 50 belgisidan keyin 250 metr 50. Radar ham shu cheklovga qaraydi, lekin 50 dan pastiga jarima yozmaydi. Mantiq: `src/haydash.js`, sinov: `tools/test-haydash.mjs`.
+
+Katta xarita: `src/xarita.js`, ro'yxat va qidiruv: `src/joylar.js`. Ikki joyga (6-maktab va N. To'xtasinov ko'chasi) mashina yo'li yo'q: ko'chasi tarmoqqa faqat o'yin chegarasidan tashqarida ulangan.
+
+Navigator diktori: gaplari `src/diktor.js`, ovozi `src/diktor-ovoz.js`, sinov `tools/test-diktor.mjs`. Brauzerda `uz-UZ` ovozi bo'lsa (Microsoft Edge) o'sha gapiradi, bo'lmasa matn kirillga o'girilib ruscha ovozga beriladi, u ham bo'lmasa faqat ohang va karta.
+
 Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 36–42 FPS (bozor va vokzal oldida 36–38). Yuqori sozlama sinov modellari bilan o'lchangan, haqiqiy odam va buyum modellari bilan kompyuter bo'sh paytda qayta o'lchash kerak.
 
 Ko'cha hayoti (`kocha-hayoti`): bozor, bekat va supermarketlar yonida tarvuz rastasi, non aravachasi va do'konchalar bor, ulardan yegulik olinadi (`src/rasta.js`). Ko'chada olti xil yangi yo'lovchi yuradi: ayol, qiz, yigit, otaxon, onaxon, bola (`src/odamlar.js`). Ularning va ko'cha buyumlarining modellari `blender/odamlar.py` va `blender/kocha.py` dan chiqadi: `public/models/odamlar.glb`, `public/models/kocha.glb`. Fayl bo'lmasa, o'yin oddiy shakllar bilan ishlayveradi. Fayl birinchi marta qo'yilganda `npm run dev` ni qayta ishga tushiring.

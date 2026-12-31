@@ -1,5 +1,6 @@
 // Haydovchi paneli: pastdagi tugmalar, tezlik belgisi va aylanish shkalasi. Mantiqi: src/haydash.js
 import { Lamps, Limits } from './haydash.js';
+import { S } from './settings.js';
 
 const svg = (d) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`,
@@ -20,6 +21,9 @@ const svg = (d) =>
       '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l2-3h4l2 3"/><circle cx="12" cy="13.500" r="3.500"/>',
     ),
     back: svg('<path d="M4 10h10a5 5 0 010 10h-4"/><path d="M8 6l-4 4 4 4"/>'),
+    voice: svg(
+      '<circle cx="9" cy="8" r="4"/><path d="M2.500 20a6.500 6.500 0 0113 0"/><path d="M16.500 5.500a4 4 0 010 5M19.500 3.500a8 8 0 010 9"/>',
+    ),
     phone: svg('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),
     map: svg(
       '<path d="M9 4L3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/>',
@@ -44,6 +48,7 @@ const svg = (d) =>
     ['radio', 'KeyB', 'Radio'],
     ['cam', 'KeyC', 'Kamera'],
     ['back', 'KeyR', 'Yo‘lga qaytish'],
+    ['voice', 'KeyO', 'Diktor'],
     ['phone', 'KeyP', 'Telefon'],
     ['map', 'KeyM', 'Xarita'],
     ['time', 'KeyN', 'Vaqt'],
@@ -154,6 +159,7 @@ export function createDash({ input, map, rp, snd, v, getCar, night }) {
       press('low', lamps.low(n));
       press('high', lamps.high);
       press('horn', !!snd.h);
+      press('voice', S.speak);
       press('more', !extra.hidden);
       set('limit', limits.kmh, (x) => (sign.textContent = x));
       set('over', kmh > limits.kmh + 2, (x) => speed.classList.toggle('over', x));
