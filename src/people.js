@@ -1,6 +1,8 @@
 // Yuradigan odamlar: trotuar bo'ylab yuradi, zebradan o'tadi, mashinadan qochadi.
 // Bu faylda faqat mantiq. Chizish: src/people-view.js
 import { clear } from './traffic.js';
+import { KINDS, kindOf } from './odamlar.js';
+import { SELLER } from './rasta.js';
 
 const R = 0.32, // odam radiusi
   WANT = 1.7, // yo'l chetidan qancha ichkarida yuriladi
@@ -180,8 +182,9 @@ export class Walks {
 }
 
 export class People {
-  constructor(walks, { rng = Math.random, max = 40 } = {}) {
-    Object.assign(this, { W: walks, map: walks.map, rng, max, all: [], n: 0 });
+  // kinds: modeli bor odam turlari
+  constructor(walks, { rng = Math.random, max = 40, kinds = ['erkak'] } = {}) {
+    Object.assign(this, { W: walks, map: walks.map, rng, max, kinds, all: [], n: 0 });
     this.R = { spawn: 62, gone: 135, view: 118 };
     this.onHit = () => {}; // (odam, tezlik): o'yinchi mashinasi urdi
     this.last = null;
@@ -191,6 +194,13 @@ export class People {
   // Bizneslar oldida turganlar. D: [x, z, h, raqam, y, ...], cells: 60 metrli kataklar
   statics(D, cells) {
     this.S = { D, cells };
+  }
+  dress(p) {
+    const K = KINDS[(p.kind = kindOf(p.look, this.kinds))];
+    p.size *= K.size;
+    p.sp *= K.sp;
+    p.kid = p.kind === 'bola';
+    return p;
   }
   idlers(x, z) {
     if (!this.S || (this.sx !== undefined && Math.hypot(x - this.sx, z - this.sz) < 7)) return;
@@ -223,7 +233,7 @@ export class People {
             seen: new Set(),
           };
           this.idle.set(o, p);
-          this.all.push(p);
+          this.all.push(this.dress(p));
         }
   }
   spawn(L, k) {
@@ -253,7 +263,7 @@ export class People {
     if (k < 3) p.d = 1;
     if (k > L.n - 4) p.d = -1;
     p.h = Math.atan2(this.dir(p)[0], this.dir(p)[1]);
-    this.all.push(p);
+    this.all.push(this.dress(p));
     return p;
   }
   dir(p) {
@@ -274,11 +284,18 @@ export class People {
     }
     this.idlers(x, z);
     let left = fill ? 300 : 1;
+    // har uchinchi odam zebra tomon yuradi, aks holda chekkadagi o'tish joylari bo'm-bo'sh qoladi
+    const Z0 = this.W.Z.filter((q) => {
+      const l = Math.hypot(q.x - x, q.z - z);
+      return l > (fill ? 0 : spawn - 12) && l < gone - 6;
+    });
     while (this.all.length - this.idle.size < this.max && left-- > 0) {
       const a = this.rng() * 6.283,
         q = fill ? 8 + this.rng() * (view - 10) : spawn + this.rng() * (gone - 8 - spawn),
-        X = x + Math.sin(a) * q,
-        Z = z + Math.cos(a) * q;
+        aim = Z0.length && this.rng() < 0.33 ? Z0[Math.floor(this.rng() * Z0.length)] : null,
+        far = aim ? aim.w / 2 + 6 + this.rng() * 14 : 0,
+        X = aim ? aim.x + Math.sin(a) * far : x + Math.sin(a) * q,
+        Z = aim ? aim.z + Math.cos(a) * far : z + Math.cos(a) * q;
       let best = null,
         bd = 99;
       this.W.near(X, Z, 16, (L, k, d) => {
@@ -293,7 +310,14 @@ export class People {
         d = Math.hypot(L.X[k] - x, L.Z[k] - z);
       if (d < 6 || d > gone - 4 || (!fill && d < view && env.sees(L.X[k], L.Z[k], 1))) continue;
       if (this.all.some((p) => Math.hypot(p.x - L.X[k], p.z - L.Z[k]) < 2)) continue;
-      this.spawn(L, k);
+      const p = this.spawn(L, k);
+      if (aim && k > 3 && k < L.n - 5) {
+        const [ux, uz] = this.dir(p);
+        if (ux * (aim.x - p.x) + uz * (aim.z - p.z) < 0) {
+          p.d = -p.d;
+          p.h += Math.PI;
+        }
+      }
     }
   }
   remove(i) {
@@ -322,7 +346,7 @@ export class People {
   }
   // yaqinlashayotgan mashina: qochish yoki yiqilish
   threat(p, env) {
-    if (p.st === 'lie' || p.y > 0.5) return;
+    if (p.st === 'lie' || p.y > 0.5 || p.look >= SELLER) return;
     const go = (c, vx, vz, s, k, spec, mine) => {
       const dx = p.x - c.x,
         dz = p.z - c.z;
@@ -332,7 +356,8 @@ export class People {
         b = dx * k - dz * s,
         w = spec.W / 2 + 0.3;
       if (mine && a < spec.front + 0.3 && a > -spec.rear - 0.3 && Math.abs(b) < w) {
-        if (sp > 2.2) return this.knock(p, vx, vz, sp);
+        // bolani urib bo'lmaydi: har doim chetga sakraydi
+        if (sp > 2.2 && !p.kid) return this.knock(p, vx, vz, sp);
         const o = (w - Math.abs(b)) * Math.sign(b || 1);
         p.x += k * o;
         p.z -= s * o;
@@ -344,7 +369,11 @@ export class People {
         uz = vz / sp,
         f = dx * ux + dz * uz - spec.front,
         q = dx * uz - dz * ux;
-      if (f > -1 && f / sp < (mine ? p.react : 0.7) && Math.abs(q) < w + (mine ? 0.55 : 0.15)) {
+      if (
+        f > -1 &&
+        f / sp < (mine ? (p.kid ? 1.8 : p.react) : 0.7) &&
+        Math.abs(q) < w + (mine ? 0.55 : 0.15)
+      ) {
         const e = q >= 0 ? 1 : -1;
         this.release(p);
         Object.assign(p, { st: 'flee', y: 0, t: 0.9 + this.rng() * 0.5, fx: uz * e, fz: -ux * e });
@@ -378,7 +407,7 @@ export class People {
       p.z += (dz / l) * s;
       if (l > 0.05) p.h += wrap(Math.atan2(dx, dz) - p.h) * Math.min(1, dt * 8);
     }
-    p.ph += p.v * dt * (p.v > 3.5 ? 2.15 : 3.1);
+    p.ph += (p.v * dt * (p.v > 3.5 ? 2.15 : 3.1)) / Math.min(1, p.size + 0.07);
     return l;
   }
   walk(p, dt, env) {

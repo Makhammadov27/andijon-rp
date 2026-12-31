@@ -225,3 +225,106 @@ export function fountain([x, z, r]) {
   g.userData.tick(0);
   return g;
 }
+
+// Ko'cha savdosi (src/rasta.js), tartibi ORDER bilan bir xil: tarvuz rastasi, non aravachasi, do'koncha, konteyner
+export function rastaGeos() {
+  const wood = C(0x8a5a32),
+    plank = C(0xb98a54),
+    ir = C(0x3a3f44),
+    red = C(0xc23a2e),
+    cream = C(0xf1ead8),
+    cone = (r, h, y, col, n = 8) => paint(new THREE.ConeGeometry(r, h, n, 1, true).translate(0, y, 0), col),
+    disc = (r, x, y, z, col) =>
+      paint(new THREE.CylinderGeometry(r, r * 0.94, 0.05, 12).translate(x, y, z), col),
+    // uyum: pastda ko'p, tepada oz
+    heap = (x0, z0, cols, r, col) =>
+      [0, 1, 2].flatMap((l) =>
+        Array.from({ length: cols - l }, (_, i) =>
+          Array.from({ length: 3 - l }, (_, j) =>
+            ball(
+              r,
+              x0 + (i - (cols - l - 1) / 2) * r * 2,
+              r + 0.42 + l * r * 1.5,
+              z0 + (j - (2 - l) / 2) * r * 2,
+              col[(i + j + l) % col.length],
+              8,
+            ),
+          ),
+        ).flat(),
+      );
+  const melon = [C(0x2f6b34), C(0x3d7f3c), C(0x27592e)],
+    qovun = [C(0xd9b23c), C(0xe3c45a)];
+  return [
+    mergeGeometries([
+      box(3, 0.08, 1.1, 0, 0.38, 0.42, plank),
+      ...[-1.35, 1.35].flatMap((x) => [0, 0.85].map((z) => box(0.09, 0.36, 0.09, x, 0.18, z, wood))),
+      box(3, 0.2, 0.05, 0, 0.48, 0.95, wood),
+      ...heap(-0.7, 0.42, 4, 0.17, melon),
+      ...heap(0.85, 0.42, 3, 0.15, qovun),
+      trunk(2.5, 0.04, ir, 6, 1).translate(-0.6, 0, -0.5),
+      cone(1.75, 0.55, 2.5, red).translate(-0.6, 0, -0.5),
+      // tarozi
+      box(0.3, 0.12, 0.26, 0.15, 0.49, 0.8, C(0xd8dcde)),
+      box(0.4, 0.4, 0.4, 1.2, 0.2, -0.7, wood),
+    ]),
+    mergeGeometries([
+      box(1.7, 0.5, 0.8, 0, 0.62, 0.45, cream),
+      box(1.8, 0.05, 0.9, 0, 0.9, 0.45, plank),
+      box(1.7, 0.12, 0.02, 0, 0.72, 0.86, red),
+      ...[-0.6, 0.6].flatMap((x) =>
+        [0.12, 0.78].map((z) =>
+          paint(
+            new THREE.CylinderGeometry(0.24, 0.24, 0.06, 12).rotateX(Math.PI / 2).translate(x, 0.24, z),
+            ir,
+          ),
+        ),
+      ),
+      ...[-0.55, 0, 0.55].flatMap((x, i) =>
+        [0.25, 0.65].flatMap((z, j) =>
+          [0, 1, 2]
+            .slice(0, 3 - ((i + j) % 2))
+            .flatMap((l) => [
+              disc(0.2, x, 0.96 + l * 0.055, z, C(0xc98a45)),
+              disc(0.1, x, 0.975 + l * 0.055, z, C(0xe2b878)),
+            ]),
+        ),
+      ),
+      ...[-0.8, 0.8].map((x) => box(0.05, 1.3, 0.05, x, 1.5, 0.1, ir)),
+      box(1.9, 0.06, 1.2, 0, 2.15, 0.35, red),
+      box(1.9, 0.16, 0.03, 0, 2.06, 0.95, cream),
+    ]),
+    mergeGeometries([
+      box(2.5, 0.95, 0.06, 0, 0.475, 0.94, C(0x2b6f9e)),
+      box(2.5, 2.4, 0.06, 0, 1.2, -0.94, C(0xe6e2d6)),
+      ...[-1.22, 1.22].map((x) => box(0.06, 2.4, 1.88, x, 1.2, 0, C(0xe6e2d6))),
+      box(2.6, 0.06, 0.42, 0, 0.98, 1.0, C(0xd9d4c6)),
+      box(2.7, 0.14, 2.5, 0, 2.47, 0.15, C(0x2b6f9e)),
+      box(2.5, 0.3, 0.05, 0, 2.27, 0.95, cream),
+      box(2.44, 0.05, 1.8, 0, 0.03, 0, C(0x8d8a82)),
+      // tokchadagi mahsulotlar
+      ...[1.15, 1.55, 1.95].flatMap((y, l) => [
+        box(2.3, 0.04, 0.28, 0, y, -0.76, plank),
+        ...Array.from({ length: 9 }, (_, i) =>
+          box(
+            0.17,
+            0.2 + ((i * 7 + l) % 3) * 0.04,
+            0.16,
+            -1 + i * 0.25,
+            y + 0.13,
+            -0.76,
+            C([0xd2452f, 0xe9b52e, 0x2f8a55, 0x3a74b8, 0xf2efe6][(i + l * 2) % 5]),
+          ),
+        ),
+      ]),
+      ...[-0.95, -0.7, -0.45].map((x) => trunk(0.26, 0.05, C(0x8fc7dd), 6, 0.6).translate(x, 1.01, 1.02)),
+      ...[0.5, 0.8].map((x) => box(0.24, 0.12, 0.2, x, 1.07, 1.02, C(0xe07a2c))),
+    ]),
+    mergeGeometries([
+      box(1.24, 0.85, 0.9, 0, 0.6, 0, C(0x2f6b45)),
+      ...[-0.5, -0.17, 0.17, 0.5].map((x) => box(0.05, 0.8, 0.96, x, 0.6, 0, C(0x285c3b))),
+      box(1.3, 0.07, 1, 0, 1.06, 0, C(0x1f4a30)),
+      box(1.28, 0.1, 0.5, 0, 1.14, -0.24, C(0x24563a)),
+      ...[-0.52, 0.52].flatMap((x) => [-0.36, 0.36].map((z) => box(0.1, 0.18, 0.12, x, 0.09, z, ir))),
+    ]),
+  ];
+}

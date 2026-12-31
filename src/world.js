@@ -17,7 +17,8 @@ import {
   addAriq,
   buildBridge,
 } from './citygeo.js';
-import { trunk, box, lampGeos, propGeos, Signals, fountain } from './street.js';
+import { trunk, box, lampGeos, propGeos, rastaGeos, Signals, fountain } from './street.js';
+import { RASTA, ORDER, SELLER } from './rasta.js';
 import { Signs, tileSigns } from './signs.js';
 import { Landmarks } from './landmarks.js';
 import { Weather, GREY } from './weather.js';
@@ -967,13 +968,23 @@ export class World {
       add(rp.bus, 3, 4);
       add(rp.billboards, 4, 5);
       add(rp.signals, 4, 6);
+      for (const o of this.A.rasta) D.push(o.x, o.z, o.h, 7 + ORDER.indexOf(o.k));
+      // kocha.glb kelsa o'sha modellar, bo'lmasa oddiy shakllar
+      const K = this.A.kocha,
+        name = ['skameyka', 'urna', '', '', 'bekat', 'reklama', 'svetofor', ...ORDER],
+        fine = !!Object.keys(K).length;
       this.props = new Scatter(
         sc,
         D,
         4,
-        propGeos().map((g) => [[[g, vm, true]]]),
-        [220],
-        [],
+        [...propGeos(), ...rastaGeos()].map((g, i) => {
+          const near = K[name[i]] || g;
+          return fine
+            ? [[[near, vm, true]], [[K[name[i] + '_uzoq'] || near, vm, true]]]
+            : [[[near, vm, true]]];
+        }),
+        [220, 220],
+        [42],
         (D, o) => [D[o + 3], D[o + 2], 1],
       );
     }
@@ -1083,8 +1094,17 @@ export class World {
           o = hash(i * 7 + k) * (n > 3 ? 7 : 1.6);
         const X = x + Math.cos(h) * s + Math.sin(h) * o,
           Z = z - Math.sin(h) * s + Math.cos(h) * o;
+        if (this.A.rasta.some((q) => Math.hypot(q.x - X, q.z - Z) < 2)) continue; // rasta ustida turmasin
         D.push(X, Z, hash(i + k * 5) * 6.28, i * 7 + k, deckY(X, Z));
       }
+    });
+    // rasta sotuvchilari
+    this.A.rasta.forEach((o, i) => {
+      const q = RASTA[o.k].seller;
+      if (!q) return;
+      const c = Math.cos(o.h),
+        s = Math.sin(o.h);
+      D.push(o.x + c * q[0] + s * q[1], o.z - s * q[0] + c * q[1], o.h, SELLER + i, 0);
     });
     const S = new Scatter(
         this.scene,

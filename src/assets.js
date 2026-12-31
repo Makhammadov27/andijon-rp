@@ -1,6 +1,7 @@
 // Blender'da tayyorlangan model va teksturalarni yuklash
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { kits } from './odamlar.js';
 const BASE = import.meta.env.BASE_URL;
 const image = (u) =>
   new Promise((ok, no) => {
@@ -65,6 +66,15 @@ const pick = (g) => {
   });
   return o;
 };
+// obyekt nomi -> geometriya
+const flat = (g) => {
+  const o = {};
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse((m) => {
+    if (m.isMesh) o[m.name] = m.geometry;
+  });
+  return o;
+};
 // Haydaladigan mashina faqat tanlanganda yuklanadi
 const cars = {};
 export const loadCar = (id) =>
@@ -84,7 +94,17 @@ export async function loadAssets(low, tick) {
     if (!r.ok) throw new Error('Yuklanmadi: ' + u);
     return r.json();
   };
-  const [asaka, street, trees, leaf, odam, rp, manifest] = await Promise.all([
+  // qo'shimcha modellar (vite.config.js): fayli yo'q yoki buzuq bo'lsa oddiysi ko'rinadi
+  const more = async (n) => {
+    if (!__EXTRA__.includes(n)) return {};
+    try {
+      return flat(await model(n + '.glb'));
+    } catch (e) {
+      console.warn(n + '.glb ochilmadi', e);
+      return {};
+    }
+  };
+  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha] = await Promise.all([
     loadCar('asaka'),
     model('cars/kocha.glb'),
     model('trees.glb'),
@@ -92,6 +112,8 @@ export async function loadAssets(low, tick) {
     model('odam.glb'),
     json('rp.json'),
     json('models/b/manifest.json'),
+    more('odamlar'),
+    more('kocha'),
   ]);
   await tick();
   const [fac] = await layers(
@@ -128,16 +150,12 @@ export async function loadAssets(low, tick) {
   lt.anisotropy = 1;
   lt.needsUpdate = true;
   lt.flipY = false;
-  const man = {};
-  odam.scene.updateMatrixWorld(true);
-  odam.scene.traverse((m) => {
-    if (m.isMesh) man[m.name] = m.geometry;
-  });
+  const man = flat(odam);
   // turgan mashinalar: id -> [[yaqin bo'yoq, qolgani], [uzoq bo'yoq, qolgani]]
   const lods = { asaka: [[asaka.lodpaint[0].geometry, asaka.lodrest[0].geometry]] };
   for (const [n, [m]] of Object.entries(pick(street))) {
     const [id, far, part] = n.split('_');
     ((lods[id] ||= [[], []])[+(far === 'uzoq')] ||= [])[+(part === 'rest')] = m.geometry;
   }
-  return { man, rp, manifest, lods, trees: pick(trees), leaf: lt, fac, gc, gn };
+  return { man, folk: kits(folk), kocha, rp, manifest, lods, trees: pick(trees), leaf: lt, fac, gc, gn };
 }

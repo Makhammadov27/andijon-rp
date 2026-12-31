@@ -1,6 +1,6 @@
 # Vazifalar
 
-To'rtala qism tayyor va 2026-yil 30-dekabrda `oyin-logikasi` branch'iga jamlangan.
+To'rtala qism tayyor va 2026-yil 30-dekabrda `oyin-logikasi` branch'iga jamlangan, 31-dekabrda `main` ga qo'shilgan.
 
 | Qism | Branch | Nima qilindi |
 |---|---|---|
@@ -15,7 +15,9 @@ Jamlashda ulangani: yomg'irda yo'l sirpanchiq va yomg'ir ovozi bor, o'tayotgan m
 
 Transport: avtobus (92 bekat) va yuk mashinasi oqimda yuradi (`src/katta.js`, `src/traffic.js` dagi `large`).
 
-Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 32 FPS.
+Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 36–42 FPS (bozor va vokzal oldida 36–38). Yuqori sozlama sinov modellari bilan o'lchangan, haqiqiy odam va buyum modellari bilan kompyuter bo'sh paytda qayta o'lchash kerak.
+
+Ko'cha hayoti (`kocha-hayoti`): bozor, bekat va supermarketlar yonida tarvuz rastasi, non aravachasi va do'konchalar bor, ulardan yegulik olinadi (`src/rasta.js`). Ko'chada olti xil yangi yo'lovchi yuradi: ayol, qiz, yigit, otaxon, onaxon, bola (`src/odamlar.js`). Ularning va ko'cha buyumlarining modellari `blender/odamlar.py` va `blender/kocha.py` dan chiqadi: `public/models/odamlar.glb`, `public/models/kocha.glb`. Fayl bo'lmasa, o'yin oddiy shakllar bilan ishlayveradi. Fayl birinchi marta qo'yilganda `npm run dev` ni qayta ishga tushiring.
 
 ## Qolgan ishlar
 
@@ -24,9 +26,8 @@ Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 
 | 61 ta bino taxminiy | surati yo'q, ro'yxati `MODELLAR.md` da. Birinchi navbatda surat kerak: kutubxona, avtosalon-1, avtosalon-3, avtosalon-4, restoran-2, restoran-3 |
 | Yana mashina qo'shish | hozir 19 ta bor. Modeli `blender/mashinalar.py` bilan yasaladi, so'ng `node tools/raqam.mjs` raqamini yozadi, keyin `src/cars.js` va `src/game/config.js` dagi `GARAGE` ga kiritiladi |
 | Yana elektromobil | Song Plus tokda, Chazor va Seal 6 gibrid yuradi. Yangisini qo'shganda id sini `config.js` dagi `PLUG` ga yozing |
-| Piyodalar sinovi | `SEED=3 node tools/test-traffic.mjs` kabi ba'zi boshlanishda vokzal oldida hech kim zebradan o'tmaydi |
+| Tasodifiy sinov | `SEED=5 node tools/test-traffic.mjs` da bozorda mashina 40 soniya tiqilib qoladi va patrul to'xtab turgan o'yinchini 3 daqiqada to'xtata olmaydi. Oldingi kodda ham shunday |
 | Ovozlarni quloqda baholash | sirena, yomg'ir va o'tayotgan mashinalar balandligi `src/police.js` va `src/ambient.js` da |
-| `main` ga qo'shish | `oyin-logikasi` dan `main` ga PR ochiladi |
 
 Onlayn o'yin (bir nechta o'yinchi) rejaga kirmagan, o'yin faqat shu kompyuterda o'ynaladi.
 
@@ -35,7 +36,6 @@ Onlayn o'yin (bir nechta o'yinchi) rejaga kirmagan, o'yin faqat shu kompyuterda 
 ```
 git clone https://github.com/Makhammadov27/andijon-rp.git
 cd andijon-rp
-git switch oyin-logikasi
 npm install
 npm run dev
 ```
@@ -43,10 +43,9 @@ npm run dev
 Papka oldindan bor bo'lsa:
 
 ```
-git fetch
-git switch oyin-logikasi
+git switch main
 git pull
 npm install
 ```
 
-Yangi ish uchun `oyin-logikasi` dan yangi branch oching. Tartib va qoidalar: [CONTRIBUTING.md](CONTRIBUTING.md).
+Yangi ish uchun `main` dan yangi branch oching. Tartib va qoidalar: [CONTRIBUTING.md](CONTRIBUTING.md).

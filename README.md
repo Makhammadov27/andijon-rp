@@ -9,6 +9,7 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 - 447 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
+- Ko'cha savdosi: tarvuz rastasi, issiq non aravachasi va do'konchalar
 - Do'kon, kafe, avtosalon, bank va uyning ichki xonalari
 - 19 ta mashina: Matiz, Damas, Labo, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor, Song Plus va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
 
