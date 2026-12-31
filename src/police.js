@@ -240,7 +240,8 @@ export class Police {
     }
     // oldidagi mashinani aylanib o'tadi
     const s = Math.sin(c.h),
-      k = Math.cos(c.h);
+      k = Math.cos(c.h),
+      want = top;
     let side = 0;
     for (const o of this.T.cars) {
       if (o === c || Math.abs(o.y - c.y) > 2) continue;
@@ -265,7 +266,8 @@ export class Police {
     c.brake = top < c.v - 0.5;
     c.turn = clamp(a * 2.6, -1, 1);
     this.move(c, dt, c.turn);
-    c.still = top > 2 && c.real < 0.5 ? c.still + dt : 0;
+    // oldida turgan mashina ham to'siq: u patrulni, patrul uni kutib qolmasin
+    c.still = want > 2 && c.real < 0.5 ? c.still + (top > 2 ? dt : dt / 2) : 0;
     c.jam = Math.max(0, c.jam - dt * 0.1);
     if (c.still > 1.2) {
       // yana o'sha joyga tiqilsa uzoqroq chiqadi va rulni boshqa tomonga ham buradi

@@ -15,18 +15,27 @@ Jamlashda ulangani: yomg'irda yo'l sirpanchiq va yomg'ir ovozi bor, o'tayotgan m
 
 Transport: avtobus (92 bekat) va yuk mashinasi oqimda yuradi (`src/katta.js`, `src/traffic.js` dagi `large`).
 
+Avtobusda yurish (`avtobus`): bekatda E bosib manzil tanlanadi, oqimdagi avtobus kelib to'xtaydi, 3 000 so'm to'lab chiqiladi va u manzilga olib boradi. Yo'lda keyingi bekatda tushish yoki Probel bilan darrov yetib borish mumkin. Mantiqi `src/avtobus.js` da, salon va kamera `src/avtobus-view.js` da, sinovi `node tools/test-avtobus.mjs`. Salon `public/models/transport.glb` dan (`salon`, `salon_nur`, `salon_eshik`), fayl bo'lmasa oddiy shakllar ko'rinadi.
+
+Transport va shahar hayoti modellari: `blender/transport.py` va `blender/hayot.py` dan `transport.glb` va `hayot.glb` chiqadi, `node tools/test-modellar.mjs` ularning nomi, o'lchami va og'irligini tekshiradi. Avtobus saloni, poyezd va shlagbaum o'yinda, attraksionlar, yuklar va jonivorlar hali ulanmagan.
+
+Poyezd (`poyezd`): vokzal yonidan o'tadigan bosh yo'lda yo'lovchi va yuk poyezdi navbat bilan ikki tomonga yuradi, yo'lovchi poyezdi vokzalda to'xtaydi. Uch kesishmada (Paxtakor va Abdurauf Fitratning ikki tomoni) shlagbaum yopiladi, mashinalar va odamlar kutadi. Yopiq shlagbaumdan o'tganga jarima, relsda turganni poyezd urib yuboradi. Mantiqi `src/poyezd.js`, chizilishi va ovozi `src/poyezd-view.js`, sinovi `node tools/test-poyezd.mjs`.
+
 Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 36–42 FPS (bozor va vokzal oldida 36–38). Yuqori sozlama sinov modellari bilan o'lchangan, haqiqiy odam va buyum modellari bilan kompyuter bo'sh paytda qayta o'lchash kerak.
 
 Ko'cha hayoti (`kocha-hayoti`): bozor, bekat va supermarketlar yonida tarvuz rastasi, non aravachasi va do'konchalar bor, ulardan yegulik olinadi (`src/rasta.js`). Ko'chada olti xil yangi yo'lovchi yuradi: ayol, qiz, yigit, otaxon, onaxon, bola (`src/odamlar.js`). Ularning va ko'cha buyumlarining modellari `blender/odamlar.py` va `blender/kocha.py` dan chiqadi: `public/models/odamlar.glb`, `public/models/kocha.glb`. Fayl bo'lmasa, o'yin oddiy shakllar bilan ishlayveradi. Fayl birinchi marta qo'yilganda `npm run dev` ni qayta ishga tushiring.
+
+Ichki xonalar va chiroqlar (`xona-kodi`): do'kon, kafe, bank va uy jihozlari `public/models/xona.glb` dan, ko'cha chiroqlari va favvoralar `public/models/chiroq.glb` dan olinadi. Modellar `blender/xona.py` va `blender/chiroq.py` dan chiqadi. Fayl bo'lmasa, oddiy shakllar ko'rinadi. `node tools/test-xona.mjs` har bir modelning nomi, o'lchami va og'irligini tekshiradi.
 
 ## Qolgan ishlar
 
 | Ish | Izoh |
 |---|---|
 | 61 ta bino taxminiy | surati yo'q, ro'yxati `MODELLAR.md` da. Birinchi navbatda surat kerak: kutubxona, avtosalon-1, avtosalon-3, avtosalon-4, restoran-2, restoran-3 |
+| Charxpalak, karusel, kaptar, mushuk va kuchuk | modellari tayyor (`hayot.glb`), qismlarini qimirlatish va joylashtirish kerak |
+| Ko'cha savdosi yetkazishlari | qo'lda tashiladigan yuklar tayyor (`hayot.glb` dagi `yuk_...`), topshiriqlarini yozish kerak |
 | Yana mashina qo'shish | hozir 19 ta bor. Modeli `blender/mashinalar.py` bilan yasaladi, so'ng `node tools/raqam.mjs` raqamini yozadi, keyin `src/cars.js` va `src/game/config.js` dagi `GARAGE` ga kiritiladi |
 | Yana elektromobil | Song Plus tokda, Chazor va Seal 6 gibrid yuradi. Yangisini qo'shganda id sini `config.js` dagi `PLUG` ga yozing |
-| Tasodifiy sinov | `SEED=5 node tools/test-traffic.mjs` da bozorda mashina 40 soniya tiqilib qoladi va patrul to'xtab turgan o'yinchini 3 daqiqada to'xtata olmaydi. Oldingi kodda ham shunday |
 | Ovozlarni quloqda baholash | sirena, yomg'ir va o'tayotgan mashinalar balandligi `src/police.js` va `src/ambient.js` da |
 
 Onlayn o'yin (bir nechta o'yinchi) rejaga kirmagan, o'yin faqat shu kompyuterda o'ynaladi.

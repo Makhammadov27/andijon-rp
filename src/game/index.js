@@ -230,6 +230,9 @@ export function createGame(h) {
     state,
     jobs,
     say,
+    get page() {
+      return phone() ? page : null;
+    },
     get wp() {
       return wp;
     },
@@ -573,6 +576,7 @@ export function createGame(h) {
       save();
       refresh();
     },
+    fade: (t, f) => ui.blackout(t, f),
     canRun: () => state.energy > 3,
     hit(p) {
       state.hit(p);

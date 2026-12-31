@@ -109,6 +109,13 @@ for (const [id, mins] of [
       `${R.kinds.size} / ${KINDS.length}`,
     );
 }
+// shu oqimlarda avtobus va yonidagi mashina burilishda bir-birini kutib, bozorni yopib qo'yardi
+for (const s of [3, 9]) {
+  seed = s * 7919 + 11;
+  for (const q of S.Z) q.busy = 0;
+  const R = run('yangi-bozor', 4);
+  ok(`yangi-bozor, ${s}-oqim: burilishda tiqilib qolmaydi`, R.stuck < 40, R.stuck.toFixed(0) + ' s');
+}
 
 // ---------- avtobus va yuk mashinasi ----------
 seed = SEED * 7919 + 3;
@@ -257,11 +264,11 @@ seed = SEED * 7919 + 5;
         env = { x, z, sees: () => false, block: [], v, drive: true };
       v.reset(x, z + 900, 0);
       P.step(DT, 0, env);
-      const p = P.all.find((p) => p.st === 'walk'),
+      const p = P.all.find((p) => p.st === 'walk' && !p.kid),
         [ux, uz] = P.dir(p);
       p.react = react; // biri sezgir, biri bexabar
       let hit = 0;
-      P.onHit = () => hit++;
+      P.onHit = (o) => (hit += o === p); // yo'lidagi boshqa odamlar sanalmaydi
       v.reset(p.x - ux * 22 - uz * side, p.z - uz * 22 + ux * side, Math.atan2(ux, uz));
       let ran = false,
         fell = false;
@@ -288,7 +295,7 @@ seed = SEED * 7919 + 5;
     if (b.p.st !== 'lie' && !b.p.fall) up++;
   }
   ok('sekin mashinadan qochib qutuladi', ran >= 4, ran + '/6');
-  ok('juda tez kelgani yiqitadi, bir marta jarima', fell >= 3, fell + '/6');
+  ok('juda tez kelgani yiqitadi, bir marta jarima', fell >= 5, fell + '/6');
   ok('yiqilgan odam turib ketadi', up === 6, up + '/6');
 }
 // ---------- patrul ----------
@@ -328,17 +335,32 @@ seed = SEED * 7919 + 6;
     q.R.t += DT;
     for (const c of q.P.cars) if (c.free && c.y < 2 && map.inside(c.x, c.z)) q.R.house++;
   };
+  // yo'l chetida to'xtab turgan o'yinchi
+  const park = (id) => {
+      const q = begin(id),
+        c = S.runs.find((r) => {
+          const [x, z] = at(id);
+          return r.c < 3 && r.n > 60 && Math.hypot(r.X[30] - x, r.Z[30] - z) < 160;
+        });
+      q.v.reset(
+        c.X[30] - (c.Z[31] - c.Z[30]) * c.lanes.at(-1)[30],
+        c.Z[30] + (c.X[31] - c.X[30]) * c.lanes.at(-1)[30],
+        c.h0,
+      );
+      return q;
+    },
+    // necha soniyada to'xtatishdi (3 daqiqagacha kutadi)
+    wait = (q) => {
+      const t0 = q.R.t;
+      q.v.in.hand = 1;
+      for (let i = 0; i < 5400 && !q.R.caught; i++) {
+        q.v.step(DT);
+        tick(q, 1_200_000);
+      }
+      return (q.R.t - t0).toFixed(0) + ' s';
+    };
   for (const id of ['vokzal', 'giotto', 'yangi-bozor']) {
-    const q = begin(id),
-      c = S.runs.find((r) => {
-        const [x, z] = at(id);
-        return r.c < 3 && r.n > 60 && Math.hypot(r.X[30] - x, r.Z[30] - z) < 160;
-      });
-    q.v.reset(
-      c.X[30] - (c.Z[31] - c.Z[30]) * c.lanes.at(-1)[30],
-      c.Z[30] + (c.X[31] - c.X[30]) * c.lanes.at(-1)[30],
-      c.h0,
-    );
+    const q = park(id);
     let two = 0;
     for (let i = 0; i < 600; i++) {
       tick(q, 0);
@@ -349,13 +371,8 @@ seed = SEED * 7919 + 6;
       !q.R.start && two > 480,
       ((two / 600) * 100).toFixed(0) + '% vaqt',
     );
-    const t0 = q.R.t;
-    q.v.in.hand = 1;
-    for (let i = 0; i < 5400 && !q.R.caught; i++) {
-      q.v.step(DT);
-      tick(q, 1_200_000);
-    }
-    ok(`patrul, ${id}: turganni topib to'xtatadi`, q.R.caught === 1, (q.R.t - t0).toFixed(0) + ' s');
+    const s = wait(q);
+    ok(`patrul, ${id}: turganni topib to'xtatadi`, q.R.caught === 1, s);
     ok(`patrul, ${id}: turtib yubormaydi`, q.R.hit < 3, q.R.hit.toFixed(1));
     for (let i = 0; i < 1500; i++) tick(q, 0);
     ok(
@@ -363,6 +380,14 @@ seed = SEED * 7919 + 6;
       q.P.cars.every((c) => !c.free),
     );
     ok(`patrul, ${id}: bino ichidan o'tmaydi`, !q.R.house, q.R.house);
+  }
+  // shu oqimda patrul oldidagi mashina bilan bir-birini kutib, yetib kelolmasdi
+  for (const id of ['vokzal', 'giotto']) {
+    seed = 5 * 7919 + 6;
+    const q = park(id);
+    for (let i = 0; i < 600; i++) tick(q, 0);
+    const s = wait(q);
+    ok(`patrul, ${id}, 5-oqim: turgan mashinani aylanib o'tib keladi`, q.R.caught === 1, s);
   }
   // qochish: katta ko'chada 22 m/s, patrul ortidan boradi
   const q = begin('vokzal');
@@ -489,6 +514,36 @@ seed = SEED * 7919 + 7;
     }
     ok(`oqim ichida ${a} → ${b}`, done, `${R.len.toFixed(0)} m, ${t.toFixed(0)} s, ${hits} zarba`);
   }
+}
+// ---------- tor ko'cha ----------
+// o'yinchi ikki tomonlama tor ko'chada o'rtaroqda tursa ham, qarshidan kelganlar yonidan sekin o'tib ketadi
+seed = SEED * 7919 + 9;
+{
+  for (const q of S.Z) q.busy = 0;
+  const v = new Vehicle(map, CARS.nexia2),
+    T = new Traffic(S, { rng, max: 34 }),
+    env = { x: -36, z: -387, sees: () => false, v, drive: true, block: [] },
+    past = new Set(),
+    seen = new Set();
+  v.reset(-35.6, -387, Math.atan2(-3, 20));
+  let worst = 0;
+  for (let t = 0; t < 240; t += DT) {
+    T.step(DT, t, env);
+    for (const c of T.cars) {
+      const dx = c.x - v.x,
+        dz = c.z - v.z,
+        f = dx * Math.sin(v.h) + dz * Math.cos(v.h);
+      if (Math.hypot(dx, dz) > 25 || Math.cos(c.h - v.h) > -0.8) continue; // faqat qarshidan kelganlar
+      if (c.who === 'v') worst = Math.max(worst, c.stuck);
+      if (f > 5) seen.add(c.id);
+      if (f < -5 && seen.has(c.id)) past.add(c.id);
+    }
+  }
+  ok(
+    'tor ko‘chada qarshidan kelganlar o‘tib ketadi',
+    past.size > 5 && worst < 20,
+    `${past.size} ta, eng ko‘p kutish ${worst.toFixed(0)} s`,
+  );
 }
 // ---------- ko'cha modellari ----------
 seed = SEED * 7919 + 8;

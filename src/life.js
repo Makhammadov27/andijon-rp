@@ -4,6 +4,8 @@ import { Streets, Traffic } from './traffic.js';
 import { TrafficView } from './traffic-view.js';
 import { Walks, People } from './people.js';
 import { PeopleView } from './people-view.js';
+import { createBus } from './avtobus-view.js';
+import { createRail } from './poyezd-view.js';
 import { Police, PoliceView, Siren } from './police.js';
 import { LAW } from './game/config.js';
 import { som } from './game/config.js';
@@ -24,6 +26,7 @@ export function createLife({
   getMode,
   getGfx,
   snd,
+  ...rest
 }) {
   const max = { past: 24, orta: 32, yuqori: 40 },
     streets = new Streets(map, rp, world.signals),
@@ -55,6 +58,23 @@ export function createLife({
     v.onHit(Math.min(3, sp * 0.3));
     game.fine('Piyodani urib yubordingiz', LAW.person);
   };
+  const bus = createBus({
+    scene,
+    world,
+    rp,
+    map,
+    traffic,
+    game,
+    man,
+    parts,
+    folk: extra,
+    say,
+    getAct,
+    getMode,
+    tone: (...f) => snd.tone(...f),
+    ...rest,
+  });
+  const train = createRail({ scene, world, map, streets, rp, game, v, man, say, snd, getAct, getMode });
   // ---------- patrul ----------
   const siren = new Siren(snd),
     pol = new PoliceView(scene),
@@ -99,6 +119,10 @@ export function createLife({
             : `Patrul ${Math.round(d)} m, to‘xtang`;
   };
   return {
+    bus,
+    train,
+    // piyoda kamerasi avtobus yoki vagon ichiga kirib qolmasin
+    sight: (...a) => Math.min(bus.sight(...a), train.rail.sight(...a)),
     police,
     people,
     traffic,
@@ -109,7 +133,10 @@ export function createLife({
       T = t;
       if (getMode() !== 'play') siren.update(false, 0, t);
       if (getMode() === 'map' || dt <= 0) return;
-      if (world.room) return guard(dt, m);
+      if (world.room) {
+        train.quiet();
+        return guard(dt, m);
+      }
       const act = getAct(),
         g = getGfx();
       traffic.max = max[SOFT.includes(g) ? g : 'orta'];
@@ -119,7 +146,10 @@ export function createLife({
       env.man = act === 'walk' && getMode() === 'play' ? man : null;
       env.wet = world.wet || 0;
       people.max = folk[g] || folk.orta;
+      env.rail = train.on ? train.rail : null;
+      train.step(dt, t, m, people.all, traffic.cars);
       traffic.step(dt, t, env);
+      bus.step(dt, env);
       people.step(dt, t, env);
       if (getMode() === 'play') guard(dt, m);
     },
@@ -127,6 +157,7 @@ export function createLife({
       if (world.room) return;
       view.update(traffic.cars, cam);
       pol.update(traffic.cars, cam, T);
+      train.draw(cam);
       pview.update(people.all, cam, world.view, T);
     },
   };

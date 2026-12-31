@@ -1468,6 +1468,7 @@ export function buildRP(C) {
       if (
         g > 13 ||
         onBridge(M[0], M[1], 1.5) ||
+        railDist(M[0], M[1], 6) < 4 || // temiryo'l kesishmasida ochiq
         // zebra ro'parasida panjara ochiq: piyoda ikkala yarmini ham kesib o'tadi
         crossings.some(([X, Z, h, w]) => {
           const dx = M[0] - X,

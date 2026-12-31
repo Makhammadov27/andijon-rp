@@ -50,6 +50,7 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 | G                | dron, keyin erkin kamera                     |
 | T, M             | joylar ro'yxati, xarita                      |
 | X                | mashinani chaqirish                          |
+| E, Probel, C     | avtobusda: tushish, tez yetib borish, kamera |
 | V, C             | piyodada va mashinada kamera                 |
 | N, L, K, F       | vaqt, nomlar, ovoz, FPS                      |
 

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
 // Hali tayyor bo'lmagan modellar: fayli public/models ga tushsa, o'yin o'zi ishlata boshlaydi
-const extra = ['odamlar', 'kocha'].filter((n) =>
+const extra = ['odamlar', 'kocha', 'xona', 'chiroq', 'transport'].filter((n) =>
   existsSync(new URL(`public/models/${n}.glb`, import.meta.url)),
 );
 

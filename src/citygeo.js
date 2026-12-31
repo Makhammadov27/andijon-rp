@@ -247,7 +247,7 @@ export function groundFlat(d, rp) {
   }
   for (const p of d.rails) {
     f.strip(p, 0, 2.5, K(0.62, 0.6, 0.57, G.concrete), 0, 1e9, 0.35, 0.75);
-    for (const s of [0.76, -0.76]) f.strip(p, s, 0.11, K(0.55, 0.5, 0.47, G.concrete));
+    for (const s of [0.76, -0.76]) f.strip(p, s, 0.13, K(0.2, 0.17, 0.15, G.concrete));
   }
   return f;
 }

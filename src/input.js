@@ -139,7 +139,7 @@ export class Input {
   // ekrandagi yozuv uchun: geympad ishlatilayotgan bo'lsa uning tugmasi
   label(code, act = this.h.act()) {
     if (this.pad) {
-      const a = ACT.indexOf(act),
+      const a = ACT.indexOf(act === 'bus' ? 'drive' : act),
         b = Object.keys(PAD).find((q) => PAD[q][a] === code);
       if (b) return PADNAME[b];
     }
@@ -251,7 +251,7 @@ export class Input {
       act = this.h.act(),
       play = mode === 'play',
       box = this.box(),
-      a = ACT.indexOf(act);
+      a = ACT.indexOf(act === 'bus' ? 'drive' : act); // avtobusda ham o'sha tugmalar
     // yangi oyna ochildi: tanlash boshidan, menyuda katta tugmadan
     if (box?.id !== this.was) {
       this.was = box?.id;

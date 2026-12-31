@@ -594,6 +594,32 @@ body::after {
   border-radius: 4px;
   animation: patrul 0.6s steps(1) infinite;
 }
+#avtobus {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 9px 18px 10px;
+  border-radius: 9px;
+  background: rgba(10, 18, 38, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+#avtobus[hidden],
+#patrul:not([hidden]) ~ #avtobus {
+  display: none;
+}
+#avtobus b {
+  font-size: 18px;
+}
+#avtobus span {
+  font-size: 14px;
+  opacity: 0.9;
+  white-space: pre-wrap;
+  text-align: center;
+}
 @keyframes patrul {
   0% {
     background: linear-gradient(90deg, #2a55ff 50%, #45131a 50%);

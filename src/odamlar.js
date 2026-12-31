@@ -1,5 +1,6 @@
 // Yo'lovchi turlari: qaysi odam qancha uchraydi, bo'yi, qadami va kiyim ranglari.
 // Modeli (public/models/odamlar.glb) yo'q turlar chiqmaydi, o'rniga oddiy erkak yuradi.
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SELLER } from './rasta.js';
 const W = [
     0xf2f2ee, 0x2f4f7a, 0x7a2f33, 0x3b5a44, 0x8a8f96, 0x1f2226, 0xc9a26a, 0x5a7fa8, 0xd8d2c4, 0x64406e,
@@ -40,4 +41,58 @@ export function kits(geos) {
   }
   for (const k in K) if (![...PART, 'uzoq'].every((q) => K[k][q])) delete K[k];
   return K;
+}
+// Geometriyaning oq va kulrang joylarini k rangga bo'yaydi (k: [r, g, b], chiziqli). Qolgan ranglar o'zgarmaydi
+export function dye(g, k) {
+  const c = g.attributes.color;
+  for (let i = 0; i < c.count; i++) {
+    const q = [c.getX(i), c.getY(i), c.getZ(i)],
+      lo = Math.min(...q);
+    if (lo > 0.12 && Math.max(...q) - lo < 0.06) c.setXYZ(i, q[0] * k[0], q[1] * k[1], q[2] * k[2]);
+  }
+  return g;
+}
+// O'tirgan odam (avtobus saloni uchun): nol nuqta o'rindiq oldidagi polda, o'tirg'ich 0.45 m
+export function sitting(kit, k) {
+  const L = [];
+  for (const [n, x, y, z, rx] of [
+    ['tana', 0, 0.55, -0.06, -0.06],
+    ['bosh', 0, 1.14, -0.09, 0],
+    ['doppi', 0, 1.14, -0.09, 0],
+    ...[1, -1].flatMap((s) => [
+      ['yelka', s * 0.205, 1, -0.07, -0.35],
+      ['bilak', s * 0.2, 0.74, 0.03, -1.15],
+      ['son', s * 0.1, 0.54, 0, -1.5],
+      ['boldir', s * 0.1, 0.5, 0.42, -0.02],
+    ]),
+  ]) {
+    if (!kit[n]) continue;
+    const g = kit[n].clone().rotateX(rx).translate(x, y, z);
+    L.push(['tana', 'yelka'].includes(n) ? dye(g, k) : g);
+  }
+  const g = mergeGeometries(L);
+  L.forEach((q) => q.dispose());
+  return g;
+}
+// Bo'laklardan tik turgan bitta odam yig'adi (ichki xonalar uchun)
+export function standing(kit, k) {
+  const L = [];
+  for (const [n, x, y, z, rx] of [
+    ['tana', 0, 0.97, 0, 0],
+    ['etak', 0, 0.97, 0, 0],
+    ['bosh', 0, 1.56, 0.01, 0],
+    ...[1, -1].flatMap((s) => [
+      ['yelka', s * 0.205, 1.42, 0, 0.05],
+      ['bilak', s * 0.21, 1.14, 0.01, -0.15],
+      ['son', s * 0.095, 0.93, 0, 0],
+      ['boldir', s * 0.095, 0.5, 0, 0],
+    ]),
+  ]) {
+    if (!kit[n]) continue;
+    const g = kit[n].clone().rotateX(rx).translate(x, y, z);
+    L.push(['tana', 'etak', 'yelka'].includes(n) ? dye(g, k) : g);
+  }
+  const g = mergeGeometries(L);
+  L.forEach((q) => q.dispose());
+  return g;
 }

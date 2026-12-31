@@ -266,6 +266,7 @@ export class Ambient {
     this.hum = this.loop('lowpass', 210);
     this.air = this.loop('lowpass', 520);
     this.pass = this.loop('lowpass', 640, 0.5); // yondan o'tayotgan mashinalar
+    this.motor = this.loop('lowpass', 150, 0.8); // avtobus ichida
     this.rain = this.loop('bandpass', 2600, 0.35);
     this.water = this.loop('bandpass', 1700, 0.5);
     // odamlar g'ala-g'ovuri: nutq chastotasidagi bir nechta tasodifiy to'lqin
@@ -353,7 +354,7 @@ export class Ambient {
     this.r.step(play && act === 'drive');
     if (!play) return;
     if (!this.hum) this.build();
-    const m = act === 'drive' ? h.v : act === 'walk' ? h.man : h.dr,
+    const m = act === 'drive' ? h.v : act === 'drone' ? h.dr : h.man,
       day = h.world.time === 'day' ? 1 : h.world.time === 'dusk' ? 0.55 : 0;
 
     // pul
@@ -392,8 +393,15 @@ export class Ambient {
     for (const g of this.night) set(g, day ? 0 : 0.016 * low, 1.5);
     this.bird -= 0.2;
     let P = 0;
-    for (const c of h.traffic?.cars || [])
+    let bus = 0;
+    for (const c of h.traffic?.cars || []) {
+      if (c.keep && act === 'bus') {
+        bus = 0.1 + Math.min(1, c.v / 12) * 0.16;
+        continue;
+      }
       P += near(Math.hypot(c.x - m.x, c.z - m.z, c.y - m.y), 38) * Math.min(1, Math.abs(c.v) / 12);
+    }
+    set(this.motor, bus, 0.4);
     set(this.pass, Math.min(0.16, P * 0.11) * low, 0.25);
     set(this.rain, 0.09 * (h.world.rain || 0) * low);
     if (this.bird <= 0 && day && !(h.world.rain > 0.3)) {

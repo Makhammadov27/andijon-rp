@@ -105,6 +105,7 @@ export class Streets {
       });
       if (!best) continue;
       (best[0].halts ||= []).push(best[1] + 3);
+      (best[0].sheds ||= []).push([x, z, rp.bus[i + 2]]);
       this.halts++;
     }
   }
@@ -372,14 +373,17 @@ export class Traffic {
             : e > 0.5
               ? 0
               : Math.min(n - 1, c.lane)),
-      q = this.choose(r, lane, c.spec.big),
+      // route: src/avtobus.js bergan yo'nalish
+      q = c.route?.length ? c.route.shift() : this.choose(r, lane, c.spec.big),
       s0 = c.rail.raw ? c.rail.raw - 1 : 0;
     c.rail.add(r, (c.spec.big && r.broad) || r.lanes[lane]);
     c.plan.push({ r, s: s0 });
     for (const p of r.stops) if (p.zebra && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, zebra: p.zebra });
+    for (const p of r.stops)
+      if (p.rail && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, rail: p.rail, out: p.out });
     if (c.kind === BUS)
       for (const k of r.halts || [])
-        if (s0 + k > c.s + 12) c.stops.push({ s: s0 + k, stay: 6 + this.rng() * 5 });
+        if (s0 + k > c.s + 12) c.stops.push({ s: s0 + k, stay: 6 + this.rng() * 5, r, at: k });
     this.lamps(c);
     c.next = q;
     // chorraha hududlari; to'xtash chizig'i hudud ichida bo'lsa, hudud chiziqdan boshlanadi
@@ -429,7 +433,8 @@ export class Traffic {
     c.li = R.end;
     c.stops.sort((p, q) => p.s - q.s);
   }
-  spawn(r, k, kind) {
+  // route: shu yo'llardan yuradi (r dan keyingilari), tugasa o'zi tanlaydi
+  spawn(r, k, kind, route) {
     const spec = specOf(kind),
       c = {
         id: this.n++,
@@ -465,11 +470,14 @@ export class Traffic {
         h: 0,
         pitch: 0,
       };
+    if (route) c.route = [...route];
     this.push(c, r);
     while (c.next && c.rail.end - c.s < LOOK) this.push(c, c.next);
     // chorraha ichida paydo bo'lmasin
     if (c.zones.some((q) => q.a - 6 < k && q.b + 6 > k)) return null;
     if (c.stops.some((p) => p.s > k - 2 && p.s < k + 35)) return null;
+    c.rail.at(k, A);
+    if (this.S.X?.some((q) => Math.hypot(q.x - A.x, q.z - A.z) < 18)) return null; // rels ustida ham
     c.v = this.speed(c, k) * 0.7;
     this.pose(c);
     const room = (q) => 13 + (spec.big ? 3 : 0) + (q.spec.big ? 3 : 0);
@@ -490,7 +498,7 @@ export class Traffic {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i],
         d = Math.hypot(c.x - x, c.z - z);
-      if (c.free) continue;
+      if (c.free || c.keep) continue; // keep: o'yinchi kutayotgan yoki minib ketayotgan avtobus
       if (d > gone || (c.dead && (d > view || !env.sees(c.x, c.z, 4)))) this.remove(i);
     }
     let left = fill ? 500 : 2;
@@ -587,10 +595,15 @@ export class Traffic {
     return q;
   }
   // ikki mashinaning hudud ichidagi yo'li kesishadimi
-  cross(c, q, o, p) {
+  // near: yonma-yon polosalar hisobga kirmaydi, faqat yo'li ustma-ust tushsa
+  cross(c, q, o, p, near) {
     const a0 = Math.max(q.a, c.s - c.spec.rear),
       b0 = Math.max(p.a, o.s - o.spec.rear),
-      R = c.spec.big || o.spec.big ? ((c.spec.W + o.spec.W) / 2 + 0.7) ** 2 : 5.3;
+      R = near
+        ? ((c.spec.W + o.spec.W) / 2) ** 2
+        : c.spec.big || o.spec.big
+          ? ((c.spec.W + o.spec.W) / 2 + 0.7) ** 2
+          : 5.3;
     for (let i = Math.ceil(a0); i <= q.b + 1; i += 1.5) {
       c.rail.at(i, A);
       for (let j = Math.ceil(b0); j <= p.b + 1; j += 1.5) {
@@ -617,8 +630,13 @@ export class Traffic {
     const H = this.held(q.id);
     for (const h of H) {
       if (h.c === c) continue;
-      // bir tomondan kelganlar bir-birini oddiy kuzatadi
-      if (h.q.r === q.r && h.c.s < h.q.b + 4) continue;
+      // bir tomondan kelganlar bir-birini oddiy kuzatadi. Avtobus chetki polosadan chapga burilsa,
+      // yonidagining yo'lini kesadi: u holda keyingisi kutadi, bo'lmasa ikkalasi bir-birini kutib qoladi
+      if (h.q.r === q.r && h.c.s < h.q.b + 4) {
+        if (h.c.lane !== c.lane && (h.c.spec.big || c.spec.big) && this.cross(c, q, h.c, h.q, true))
+          return false;
+        continue;
+      }
       if (this.cross(c, q, h.c, h.q)) return false;
     }
     // chiqishda joy bo'lmasa kirilmaydi: keyingi to'xtash joyigacha hamma sig'ishi kerak
@@ -741,6 +759,19 @@ export class Traffic {
         c.halt = Math.min(c.halt, d);
         if (c.v < 0.3 && d < 1.5) p.stay -= dt;
         break;
+      } else if (p.rail) {
+        // temiryo'l (src/poyezd.js): yopiq bo'lsa yoki narigi tomonida joy bo'lmasa, relsga chiqmaydi
+        const q = p.rail,
+          w = c.who,
+          full = w && c.lead < 1.5 && c.gap > d && c.gap < d + p.out + c.spec.L + 1.5 && (w.zones || q.due);
+        if (!q.shut) p.pass = false;
+        else if (p.pass === false && c.v * c.v > 11 * Math.max(0.3, d)) p.pass = true; // to'xtay olmaydi
+        if (full || (q.shut && !p.pass)) {
+          p.pass = null;
+          c.halt = Math.min(c.halt, d);
+          if (d < c.halt + 1 && (!c.go || p.s < c.go.a + 14)) c.red = true;
+          break;
+        }
       } else if (p.zebra.busy > 0 && c.v * c.v < 2 * 5.5 * Math.max(0.3, d)) {
         c.halt = Math.min(c.halt, d);
         break;
@@ -752,7 +783,8 @@ export class Traffic {
     if (c.v < 0.3 && c.who) for (const q of c.zones) if (q.ok && q.a > f) this.free(c, q);
     c.go = c.zones.find((q) => !q.ok) || null;
     if (c.go) {
-      if (c.go.a - c.s < c.v * c.v * 0.22 + 14 && !c.red) c.wait += dt;
+      // yo'lovchisi bor avtobusga (keep) tezroq yo'l beriladi
+      if (c.go.a - c.s < c.v * c.v * 0.22 + 14 && !c.red) c.wait += c.keep ? dt * 3 : dt;
     }
   }
   // oldidagi to'siqqacha: [masofa, uning tezligi, turi]
@@ -799,7 +831,7 @@ export class Traffic {
       }
     };
     for (const o of this.cars) {
-      if (o === c) continue;
+      if (o === c || o === c.past) continue;
       const dx = o.x - c.x,
         dz = o.z - c.z,
         s = Math.sin(o.h),
@@ -814,7 +846,9 @@ export class Traffic {
     if (v) {
       const s = Math.sin(v.h),
         k = Math.cos(v.h),
-        r = v.spec.W / 2 + 0.25;
+        // qarshidan kelayotganda boshqa mashinalarga qanday joy qoldirsa, o'yinchiga ham shuncha: bo'lmasa tor ko'cha qulflanadi
+        face = s * Math.sin(c.h) + k * Math.cos(c.h) < -0.5,
+        r = v.spec.W / 2 + (face ? 0 : 0.25);
       for (const [q] of v.p.CIRC) scan(v.x + s * q, v.z + k * q, r, v.vx, v.vz, 'v', v.y);
     }
     if (env.man) scan(env.man.x, env.man.z, 0.75, 0, 0, 'man', env.man.y);
@@ -873,12 +907,22 @@ export class Traffic {
     c.v = Math.max(0, c.v + a * dt);
     c.who = who;
     c.gap = gap;
+    // birlashish joyida ikki mashina bir-birini kutib qolsa, tumshug'i oldinda turgani o'tib ketadi
+    if (c.past && (c.pastT -= dt) < 0) c.past = null;
+    if (who?.zones && who.who === c && c.v < 0.1 && who.v < 0.1 && !who.past) {
+      const lead = (who.x - c.x) * Math.sin(c.h) + (who.z - c.z) * Math.cos(c.h);
+      if ((c.tie = (c.tie || 0) + dt) > (lead < 0 ? 1.5 : 3)) {
+        c.past = who;
+        c.pastT = 5;
+        c.tie = 0;
+      }
+    } else c.tie = 0;
     // tiqilib qolish
     // qizilda yoki qizilda turganning ortida navbat kutish tiqilish emas
-    c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1);
+    c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1 && who.who !== c);
     const idle = c.v < 0.25 && !c.queue;
     c.stuck = idle ? c.stuck + dt : Math.max(0, c.stuck - dt * 4);
-    if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || (who && who.hold > 0)))
+    if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || who?.hold > 0 || who?.free))
       this.overtake(c, env, gap);
     if (c.stuck > 40) c.dead = true;
     if (c.shiftTo && c.s > c.shiftEnd) c.shiftTo = 0;
