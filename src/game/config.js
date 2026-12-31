@@ -22,6 +22,7 @@ export const GARAGE = {
   asaka: { price: 20e6, tank: 42, use: 1, taxi: 1.05, cargo: 1.05 },
   matiz: { price: 22e6, tank: 35, use: 0.7, taxi: 1, cargo: 0.85 },
   damas: { price: 24e6, tank: 36, use: 0.9, taxi: 0, cargo: 1.5 },
+  labo: { price: 28e6, tank: 36, use: 0.9, taxi: 1, cargo: 1.7 },
   spark: { price: 34e6, tank: 35, use: 0.75, taxi: 1.1, cargo: 0.9 },
   nexia3: { price: 48e6, tank: 45, use: 0.95, taxi: 1.15, cargo: 1.1 },
   lacetti: { price: 55e6, tank: 52, use: 1, taxi: 1.2, cargo: 1.1 },
@@ -32,6 +33,7 @@ export const GARAGE = {
   tracker: { price: 125e6, tank: 44, use: 0.95, taxi: 1.4, cargo: 1.25 },
   chazor: { price: 160e6, tank: 48, use: 0.55, taxi: 1.55, cargo: 1.1 },
   malibu: { price: 170e6, tank: 60, use: 1.3, taxi: 1.55, cargo: 1.1 },
+  songplus: { price: 175e6, tank: 60, use: 0.45, taxi: 1.6, cargo: 1.3 },
   captiva: { price: 185e6, tank: 52, use: 1.25, taxi: 1.5, cargo: 1.4 },
   seal6: { price: 195e6, tank: 55, use: 0.6, taxi: 1.6, cargo: 1.3 },
   k5: { price: 210e6, tank: 60, use: 1.2, taxi: 1.65, cargo: 1.15 },
@@ -43,7 +45,6 @@ export const CAR_SELL = 0.6;
 export const PLUG = {
   chazor: { gibrid: true, kwh: 18 },
   seal6: { gibrid: true, kwh: 19 },
-  yuanup: {},
   songplus: {},
 };
 export const TOK = { perKm: 2.2, price: 2_500 };

@@ -122,6 +122,8 @@ export class TrafficView {
         [body, wheel] = splitWheels(L[0][1].geometry, s);
       return {
         s,
+        head: s.head && [...s.head, s.front + 0.1],
+        tail: s.tail && [...s.tail, s.back || s.rear + 0.1],
         lod: L.map(([a, b], l) => [
           inst(a.geometry, a.material, max, true),
           inst(l ? b.geometry : body, b.material, max),
@@ -202,16 +204,16 @@ export class TrafficView {
           W.compose(P.set(x, k.s.R, z), Q, ONE).premultiply(M);
           k.wheel.setMatrixAt(k.wheel.count++, W);
         }
-      const lit = (o, a) => {
-        // katta mashinada chiroq balandroq va kuzovdan sal oldinda
-        W.makeScale(k.s.W, k.s.big ? 1.26 : 1, k.s.L + (k.s.big ? 0.2 : 0));
-        W.setPosition(0, 0, (k.s.front - k.s.rear) / 2);
+      // to: chiroqning joyi [x, y, z], katta mashinalarda (yengillariniki o'lchamidan chiqadi)
+      const lit = (o, a, to, x0, y0) => {
+        if (to) W.makeScale(to[0] / x0, to[1] / y0, Math.abs(to[2]) * 2).setPosition(0, 0, 0);
+        else W.makeScale(k.s.W, 1, k.s.L).setPosition(0, 0, (k.s.front - k.s.rear) / 2);
         o.setMatrixAt(o.count, W.premultiply(M));
         o.setColorAt(o.count++, C.setScalar(a));
       };
       if (d < 90) lit(this.under, 1);
-      if (night > 0.05) lit(this.head, night * 0.7);
-      if (c.brake || night > 0.05) lit(this.tail, c.brake ? 1 : 0.42 * night);
+      if (night > 0.05) lit(this.head, night * 0.7, k.head, 0.37, 0.68);
+      if (c.brake || night > 0.05) lit(this.tail, c.brake ? 1 : 0.42 * night, k.tail, 0.4, 0.82);
     }
     const flush = (o) => {
       o.visible = o.count > 0;
