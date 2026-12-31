@@ -769,6 +769,14 @@ export function buildRP(C) {
     }
   }
 
+  // aylanadigan attraksionlar: [x, z, kirish tomoni]. Joyi src/attraksion.js da ishlatiladi
+  const rides = {
+    charx: [...ll(40.7656089, 72.3577161).map(r2), 0.6],
+    karusel: [84, -838, -0.97],
+  };
+  clearC(rides.charx[0], rides.charx[1], 18);
+  clearC(rides.karusel[0], rides.karusel[1], 9);
+
   // ---------- 2. bizneslar ----------
   const nearB = (x, z) => {
     const b = inBuilding(x, z);
@@ -1987,6 +1995,7 @@ export function buildRP(C) {
     ariq,
     park,
     fountains: fount,
+    rides,
     lampK,
   };
   writeFileSync(new URL('../public/rp.json', import.meta.url), JSON.stringify(rp));

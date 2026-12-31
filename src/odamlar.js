@@ -52,8 +52,9 @@ export function dye(g, k) {
   }
   return g;
 }
-// O'tirgan odam (avtobus saloni uchun): nol nuqta o'rindiq oldidagi polda, o'tirg'ich 0.45 m
-export function sitting(kit, k) {
+// O'tirgan odam (avtobus saloni uchun): nol nuqta o'rindiq oldidagi polda, o'tirg'ich 0.45 m.
+// astride: otga mingandek, oyoqlari ikki yonda
+export function sitting(kit, k, astride) {
   const L = [];
   for (const [n, x, y, z, rx] of [
     ['tana', 0, 0.55, -0.06, -0.06],
@@ -62,8 +63,15 @@ export function sitting(kit, k) {
     ...[1, -1].flatMap((s) => [
       ['yelka', s * 0.205, 1, -0.07, -0.35],
       ['bilak', s * 0.2, 0.74, 0.03, -1.15],
-      ['son', s * 0.1, 0.54, 0, -1.5],
-      ['boldir', s * 0.1, 0.5, 0.42, -0.02],
+      ...(astride
+        ? [
+            ['son', s * 0.22, 0.54, -0.04, -0.85],
+            ['boldir', s * 0.23, 0.25, 0.26, 0.2],
+          ]
+        : [
+            ['son', s * 0.1, 0.54, 0, -1.5],
+            ['boldir', s * 0.1, 0.5, 0.42, -0.02],
+          ]),
     ]),
   ]) {
     if (!kit[n]) continue;

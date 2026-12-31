@@ -333,7 +333,7 @@ async function boot() {
       camera.updateProjectionMatrix();
       return;
     }
-    if (act === 'bus') return life.bus.camera(dt, camera, off, cp, S.fov);
+    if (act === 'bus') return life.ride.camera(dt, camera, off, cp, S.fov);
     if (act === 'walk') {
       const ex = man.x,
         ez = man.z,
@@ -434,6 +434,7 @@ async function boot() {
     msgT = setTimeout(() => m.classList.remove('on'), ms);
   };
   const HINT = {
+    park: 'Space darrov tushish|KeyC kamera|KeyP telefon|KeyM xarita',
     bus: 'KeyE keyingi bekatda tushish|Space tez yetib borish|KeyC kamera|KeyP telefon|KeyM xarita',
     walk: 'WASD yurish|ShiftLeft yugurish|KeyE harakat|KeyP telefon|KeyJ taksi|KeyT joylar|KeyM xarita',
     drive: 'WASD haydash|Space qo‘l tormozi|KeyE tushish|KeyP telefon|KeyJ taksi|KeyB radio|KeyM xarita',
@@ -444,7 +445,7 @@ async function boot() {
   // yozuvlar tugma almashsa yoki geympad ulansa ham to'g'ri tursin
   const hints = () => {
     $('#hint').hidden = !S.hint;
-    $('#hint').textContent = HINT[act]
+    $('#hint').textContent = HINT[act === 'bus' ? life.ride.hint : act]
       .split('|')
       .map((q) => q.replace(/^\S+/, (k) => (k === 'WASD' ? wasd() : input.label(k))))
       .join('   ');
@@ -474,7 +475,7 @@ async function boot() {
   input.onSwitch = hints;
   const setAct = (a) => {
     if (a !== 'walk') leave();
-    if (act === 'bus' && a !== 'bus') life.bus.quit();
+    if (act === 'bus' && a !== 'bus') life.ride.quit();
     if (a === 'bus') {
       off = 0;
       cp = -0.06;
@@ -574,7 +575,7 @@ async function boot() {
   };
   const interact = () => {
     if (!$('#panel').hidden) return ($('#panel').hidden = true);
-    if (act === 'bus' || target?.bus) return life.bus.use();
+    if (act === 'bus' || target?.bus) return life.ride.use();
     if (act === 'drone') {
       const x = dr.x,
         z = dr.z;
@@ -627,9 +628,9 @@ async function boot() {
       return show('tele');
     }
     if (act === 'bus') {
-      if (k === 'Space') life.bus.skip();
-      if (k === 'KeyC') say(life.bus.nextView(), 1100);
-      if (k === 'KeyG') return say('Dron avtobusda ishlamaydi', 1500);
+      if (k === 'Space') life.ride.skip();
+      if (k === 'KeyC') say(life.ride.nextView(), 1100);
+      if (k === 'KeyG') return say('Dron bu yerda ishlamaydi', 1500);
     }
     if (k === 'KeyG') {
       if (act !== 'drone') {
@@ -965,7 +966,7 @@ async function boot() {
         s =
           act === 'drone'
             ? Math.round(dr.y)
-            : Math.round(Math.abs(act === 'bus' ? life.bus.speed : v.fwd) * 3.6);
+            : Math.round(Math.abs(act === 'bus' ? life.ride.speed : v.fwd) * 3.6);
       $('#speed b').textContent = s;
       $('#gear').textContent = v.rev ? 'R' : s < 1 ? 'N' : v.gear;
       mm.mini($('#mini'), act === 'walk' ? { x: man.x, z: man.z, h: cy, fwd: 0 } : m);
@@ -1004,7 +1005,7 @@ async function boot() {
         }
       }
       if ((act === 'walk' && !tip && !world.room) || act === 'bus') {
-        tip = life.bus.tip();
+        tip = life.ride.tip();
         if (tip) target = { bus: true };
       }
       const P = $('#prompt');

@@ -6,6 +6,8 @@ import { Walks, People } from './people.js';
 import { PeopleView } from './people-view.js';
 import { createBus } from './avtobus-view.js';
 import { createRail } from './poyezd-view.js';
+import { createPark } from './attraksion-view.js';
+import { createAnimals } from './jonivor-view.js';
 import { Police, PoliceView, Siren } from './police.js';
 import { LAW } from './game/config.js';
 import { som } from './game/config.js';
@@ -51,6 +53,8 @@ export function createLife({
     );
   people.statics(st.data, st.cells);
   st.update = () => {};
+  // eski turg'un modellar endi chizilmaydi
+  for (const m of st.m.flat(2)) m.count = m.userData.n = m.userData.sh = 0;
   env.cars = traffic.cars;
   people.onHit = (p, sp) => {
     v.vx *= 0.8;
@@ -74,7 +78,40 @@ export function createLife({
     tone: (...f) => snd.tone(...f),
     ...rest,
   });
+  const park = createPark({
+    scene,
+    world,
+    map,
+    rp,
+    game,
+    man,
+    parts,
+    folk: extra,
+    say,
+    snd,
+    getAct,
+    getMode,
+    tone: (...f) => snd.tone(...f),
+    ...rest,
+  });
+  // 'bus' holati: o'yinchi avtobusda, charxpalakda yoki karuselda. main.js qaysi biri ekanini bilmaydi
+  const on = () => (park.riding ? park : bus);
+  const ride = {
+    tip: () => (park.riding || bus.riding ? on().tip() : bus.tip() || park.tip()),
+    use: () => (park.riding || (!bus.riding && !bus.tip()) ? park : bus).use(),
+    skip: () => on().skip(),
+    nextView: () => on().nextView(),
+    camera: (...a) => on().camera(...a),
+    quit: () => (bus.riding ? bus : park).quit(),
+    get speed() {
+      return on().speed;
+    },
+    get hint() {
+      return park.riding ? 'park' : 'bus';
+    },
+  };
   const train = createRail({ scene, world, map, streets, rp, game, v, man, say, snd, getAct, getMode });
+  const animals = createAnimals({ scene, world, map, rp, man, v, traffic, people, getAct, getMode });
   // ---------- patrul ----------
   const siren = new Siren(snd),
     pol = new PoliceView(scene),
@@ -120,7 +157,10 @@ export function createLife({
   };
   return {
     bus,
+    park,
+    ride,
     train,
+    animals,
     // piyoda kamerasi avtobus yoki vagon ichiga kirib qolmasin
     sight: (...a) => Math.min(bus.sight(...a), train.rail.sight(...a)),
     police,
@@ -150,7 +190,9 @@ export function createLife({
       train.step(dt, t, m, people.all, traffic.cars);
       traffic.step(dt, t, env);
       bus.step(dt, env);
+      park.step(dt, m);
       people.step(dt, t, env);
+      animals.step(dt, m);
       if (getMode() === 'play') guard(dt, m);
     },
     draw(cam) {
@@ -158,6 +200,8 @@ export function createLife({
       view.update(traffic.cars, cam);
       pol.update(traffic.cars, cam, T);
       train.draw(cam);
+      park.draw(cam);
+      animals.draw(cam, T);
       pview.update(people.all, cam, world.view, T);
     },
   };
