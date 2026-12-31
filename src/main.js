@@ -13,7 +13,8 @@ import { Input } from './input.js';
 import { Ambient } from './ambient.js';
 import { Tutorial } from './tutorial.js';
 import { Sound } from './audio.js';
-import { MiniMap, MAPKIND } from './minimap.js';
+import { MiniMap } from './minimap.js';
+import { BigMap } from './xarita.js';
 import { createDash } from './haydash-view.js';
 import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
@@ -232,7 +233,6 @@ async function boot() {
   const me = () => (act === 'drive' ? v : act === 'drone' ? dr : man);
   addEventListener('resize', () => {
     resize();
-    if (mode === 'map') mm.big($('#big'), me());
   });
 
   // ---------- joylashtirish ----------
@@ -516,7 +516,7 @@ async function boot() {
       lock(false);
       $('#panel').hidden = true;
     }
-    if (m === 'map') mapUi();
+    if (m === 'map') big.open();
     if (m === 'tele') teleUi('');
     if (m === 'menu') ui();
     if (m === 'menu') $('#start').textContent = driven ? 'Davom etish' : 'Boshlash';
@@ -616,7 +616,7 @@ async function boot() {
   addEventListener('keydown', (e) => {
     if (mode === 'load' || e.ctrlKey || e.metaKey) return;
     const k = e.code;
-    if (mode === 'tele' && k !== 'Escape') return;
+    if ((mode === 'tele' || e.target.tagName === 'INPUT') && k !== 'Escape') return;
     if (k === 'Escape') {
       e.preventDefault();
       if (mode === 'play' && !$('#panel').hidden) return ($('#panel').hidden = true);
@@ -734,33 +734,7 @@ async function boot() {
     { passive: true },
   );
   $('#start').onclick = go;
-  $('#mapx').onclick = $('#telex').onclick = () => show('play');
-  // xaritada biznes turini tanlab ko'rsatish; tanlanganda belgini bosish yo'l chizadi
-  const mapUi = () => {
-    opt(
-      $('#mapkinds'),
-      MAPKIND.map(([k, n]) => [k, n]),
-      mm.kind,
-      (k) => {
-        mm.kind = k;
-        mapUi();
-      },
-    );
-    $('#maptip').textContent = mm.kind
-      ? 'Belgini bosing, navigator yo‘l ko‘rsatadi'
-      : 'Borish uchun ko‘chani bosing';
-    mm.big($('#big'), me());
-  };
-  $('#big').onclick = (e) => {
-    const b = mm.pick($('#big'), e);
-    if (b) {
-      show('play');
-      return game.jobs.cur ? say('Avval buyurtmani tugating', 1800) : game.g.waypoint(b);
-    }
-    if (mm.kind) return;
-    const [x, z] = mm.world($('#big'), e);
-    teleport(x, z, me().h || 0, { car: false }).then(() => show('play'));
-  };
+  $('#telex').onclick = () => show('play');
   const teleUi = (q) => {
     const L = $('#telelist'),
       n = q.trim().toLowerCase().replace(/[‘’`]/g, "'"),
@@ -1091,6 +1065,23 @@ async function boot() {
     getAct: () => act,
     getMode: () => mode,
   });
+  const big = new BigMap({
+    d,
+    rp,
+    mm,
+    nav: game.nav,
+    me,
+    walk: () => act !== 'drive',
+    busy: () => !!game.jobs.cur,
+    go(o) {
+      show('play');
+      game.g.waypoint(o.b || { id: '', name: o.n, interaction: { p: o.p } });
+      lock(true);
+    },
+    clear: () => game.g.waypoint(null),
+    jump: ([x, z]) => teleport(x, z, me().h || 0, { car: act !== 'walk' }).then(() => show('play')),
+    close: () => show('play'),
+  });
   // qism-harakat
   await progress('Ko‘chalarga mashinalar chiqmoqda', 0.92);
   const life = createLife({
@@ -1142,6 +1133,7 @@ async function boot() {
     snd,
     amb,
     dash,
+    big,
     tut,
     sets,
     input,

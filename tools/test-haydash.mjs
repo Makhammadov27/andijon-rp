@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { CityMap } from '../src/map.js';
 import { Lamps, Limits } from '../src/haydash.js';
+import { places, search, minutes, TABS, MAPKIND } from '../src/joylar.js';
+import { Nav } from '../src/game/nav.js';
 let bad = 0;
 const ok = (n, c, i = '') => {
   console.log(c ? 'OK  ' : 'XATO', n, i);
@@ -103,6 +105,37 @@ const json = (f) => JSON.parse(readFileSync(new URL('../public/' + f, import.met
   ok('belgidan o‘tganda 50 bo‘ladi', hit > Q.S.length * 0.8, `${hit}/${Q.S.length}`);
   ok('zona tugagach yana 70', end > hit * 0.8, `${end}/${hit}`);
   ok('orqasidan qaragan belgi ta’sir qilmaydi', back < 4, back);
+}
+// ---------- xarita ro'yxati va qidiruv ----------
+const nav = new Nav(map),
+  me = { x: -88, z: -760 };
+{
+  for (const b of rp.businesses) b.ownership ??= { owner: null };
+  const L = places(rp, d),
+    [x0, z0, x1, z1] = d.bounds,
+    find = (q) => search(L, q, 'joy', '', me);
+  for (const [k, n] of TABS) ok(`bo‘limda joy bor: ${n}`, search(L, '', k, '', me).length > 9);
+  ok(
+    'hamma joy xarita ichida',
+    L.every((o) => o.p[0] > x0 && o.p[0] < x1 && o.p[1] > z0 && o.p[1] < z1),
+    L.length,
+  );
+  ok('tutuq belgisiz yozilsa ham topadi', find('osh kochasi')[0]?.n === "O'sh ko'chasi");
+  ok('katta harf va bo‘shliq farq qilmaydi', find('  NAVOIY ')[0]?.n.includes('Navoiy'));
+  ok('turi bo‘yicha topadi', find('dorixona').length > 3);
+  ok('yo‘q narsa topilmaydi', !find('qwerty').length);
+  ok(
+    'bino turi tanlanadi',
+    search(L, '', 'bino', 'bank', me).every((o) => o.b.type === 'bank'),
+  );
+  ok(
+    'tanlovlar bo‘sh emas',
+    MAPKIND.slice(1, 8).every(([k]) => search(L, '', 'bino', k, me).length > 0),
+  );
+  const none = L.filter((o) => !nav.route(me.x, me.z, ...o.p, { h: 0 }));
+  // xarita chetidagi ikki joyning ko'chasi tarmoqqa faqat o'yin tashqarisida ulangan
+  ok('joylarga yo‘l bor', none.length <= 2, `yo‘lsiz: ${none.map((o) => o.n).join(', ')}`);
+  ok('vaqt piyodada ko‘proq', minutes(2000, true) > minutes(2000, false));
 }
 console.log(bad ? `\n${bad} ta xato` : '\nHammasi joyida');
 process.exit(bad ? 1 : 0);

@@ -127,7 +127,7 @@ pads = [];
 ok('geympad uzilsa tugma bosilib qolmaydi', poll() === 'keyup:KeyH' && I.axis.gas === 0);
 
 // ---------- xarita tanlovi ----------
-const { MAPKIND } = await import('../src/minimap.js');
+const { MAPKIND } = await import('../src/joylar.js');
 const { businesses } = JSON.parse(readFileSync(new URL('../public/rp.json', import.meta.url)));
 for (const [k, n, t] of MAPKIND)
   if (Array.isArray(t)) ok(`xaritada bor: ${n}`, businesses.some((b) => t.includes(b.type)) && !!k);
