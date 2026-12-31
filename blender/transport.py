@@ -751,8 +751,8 @@ def build_lokomotiv():
         for sz in (-1.0, 1.0):
             zc = sz * 6.85
             add_box_bounds(p, xa, xb, 2.40, 3.40, zc - 0.75, zc + 0.75, TR_GLASS)
-            # Kabina eshigi chizig'i
-            add_box_bounds(p, xa, xb, 1.32, 3.40, sz * 5.75 - 0.38, sz * 5.75 + 0.38, TR_STEEL)
+            # Kabina eshigi chizig'i (rangli chiziqlardan 5 mm ichkarida, bo'lmasa miltillaydi)
+            add_box_bounds(p, max(xa, -1.495), min(xb, 1.495), 1.32, 3.40, sz * 5.75 - 0.38, sz * 5.75 + 0.38, TR_STEEL)
     # Old/orqa uchidagi ko'k/yashil belbog' va bufer qalqonlari
     for sz in (-1.0, 1.0):
         za, zb = (8.201, 8.215) if sz > 0 else (-8.215, -8.201)

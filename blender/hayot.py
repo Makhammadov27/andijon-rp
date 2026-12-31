@@ -941,7 +941,7 @@ def build_yuk_yashik():
     # 4 burchak ustun
     for sx in (-1.0, 1.0):
         for sz in (-1.0, 1.0):
-            add_box_bounds(p, sx * 0.23 - 0.02, sx * 0.23 + 0.02, 0.020, 0.20, sz * 0.15 - 0.02, sz * 0.15 + 0.02, CRATE_DK)
+            add_box_bounds(p, sx * 0.225 - 0.02, sx * 0.225 + 0.02, 0.020, 0.20, sz * 0.145 - 0.02, sz * 0.145 + 0.02, CRATE_DK)
     # Yon taxtachalar (2 qator)
     for y0, y1 in ((0.035, 0.105), (0.120, 0.195)):
         add_box_bounds(p, -0.25, 0.25, y0, y1, -0.17, -0.15, CRATE)
