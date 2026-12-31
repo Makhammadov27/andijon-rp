@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { KINDS, specOf } from './katta.js';
 import { bigLods } from './katta-view.js';
+import { dentable } from './avariya-view.js';
+import { TURN } from './povorot.js';
 
 const NEAR = 26, // shundan yaqinda batafsil model
   M = new THREE.Matrix4(),
@@ -110,6 +112,16 @@ export class TrafficView {
     };
     const P0 = world.parked.m,
       ready = (L) => L?.length === 2 && L.every((q) => q[0] && q[1]);
+    const soft = new Map(),
+      // ezilishi mumkin bo'lgan nusxa: geometriyasi umumiy, faqat ezilgan joyi alohida
+      crush = (g, m) => {
+        const o = new THREE.BufferGeometry();
+        o.index = g.index;
+        for (const n in g.attributes) o.setAttribute(n, g.attributes[n]);
+        for (const q of g.groups) o.addGroup(q.start, q.count, q.materialIndex);
+        if (!soft.has(m)) soft.set(m, dentable(m));
+        return [o, soft.get(m)];
+      };
     this.K = KINDS.map((id, k) => {
       const s = specOf(k),
         own = world.A.lods[id],
@@ -119,15 +131,40 @@ export class TrafficView {
           (ready(own) ? own : bigLods(s)).map((q, l) =>
             q.map((geometry, i) => ({ geometry, material: P0[0][l][i].material })),
           ),
-        [body, wheel] = splitWheels(L[0][1].geometry, s);
+        [body, wheel] = splitWheels(L[0][1].geometry, s),
+        dint = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(
+          THREE.DynamicDrawUsage,
+        );
+      const T = TURN[id];
       return {
         s,
+        dint,
+        // avariya chirog'ining joyi: old va orqa fonarning burilish qismi
+        haz: [
+          ['f', 1, s.head],
+          ['r', -1, s.tail],
+        ].map(([n, e, at]) => {
+          const x = T ? T[n][0] + (T[n][1] - T[n][0]) * 0.4 : at?.[0] || s.W * 0.4,
+            y = T ? (T[n][2] + T[n][3]) / 2 : at?.[1] || 0.8;
+          // shu nuqtadagi kuzov yuzasi: shu'la havoda osilib qolmaydi
+          let z = 0;
+          for (const g of [L[0][0].geometry, body]) {
+            const a = g.attributes.position;
+            for (let i = 0; i < a.count; i++)
+              if (Math.abs(a.getX(i) - x) < 0.1 && Math.abs(a.getY(i) - y) < 0.08)
+                z = Math.max(z, a.getZ(i) * e);
+          }
+          return [x, y, e * ((z || (e > 0 ? s.front : s.rear)) + 0.02)];
+        }),
         head: s.head && [...s.head, s.front + 0.1].slice(0, 3),
         tail: s.tail && [...s.tail, s.back || s.rear + 0.1].slice(0, 3),
-        lod: L.map(([a, b], l) => [
-          inst(a.geometry, a.material, max, true),
-          inst(l ? b.geometry : body, b.material, max),
-        ]),
+        lod: L.map(([a, b], l) => {
+          if (l) return [inst(a.geometry, a.material, max, true), inst(b.geometry, b.material, max)];
+          const A = crush(a.geometry, a.material),
+            B = crush(body, b.material);
+          for (const [g] of [A, B]) g.setAttribute('dint', dint);
+          return [inst(...A, max, true), inst(...B, max)];
+        }),
         wheel: wheel && inst(wheel, L[0][1].material, max * 4),
       };
     });
@@ -154,7 +191,8 @@ export class TrafficView {
       glow(0xff2412),
       max,
     );
-    this.head.renderOrder = this.tail.renderOrder = 5;
+    this.haz = inst(new THREE.PlaneGeometry(0.34, 0.26), glow(0xff8a14), max * 2);
+    this.head.renderOrder = this.tail.renderOrder = this.haz.renderOrder = 5;
     this.under = inst(
       new THREE.PlaneGeometry(1.5, 1.24).rotateX(-Math.PI / 2).translate(0, 0.035, 0),
       new THREE.MeshBasicMaterial({
@@ -170,14 +208,14 @@ export class TrafficView {
     );
     this.under.renderOrder = 2;
   }
-  update(cars, cam) {
+  update(cars, cam, t = 0) {
     const { world } = this,
       night = world.t?.night || 0;
     for (const k of this.K) {
       for (const L of k.lod) for (const o of L) o.count = 0;
       if (k.wheel) k.wheel.count = 0;
     }
-    this.head.count = this.tail.count = this.under.count = 0;
+    this.head.count = this.tail.count = this.under.count = this.haz.count = 0;
     for (const c of cars) {
       if (c.inside) continue; // o'yinchi shu avtobusning ichida: o'rniga salon chiziladi
       const d = Math.hypot(c.x - cam.x, c.z - cam.z);
@@ -191,6 +229,18 @@ export class TrafficView {
         o.setMatrixAt(i, M);
         o.count = i + 1;
       }
+      if (L === k.lod[0]) {
+        const q = c.dint;
+        k.dint.setXYZ(i, q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : 0);
+      }
+      // avariya chirog'i
+      if (c.haz && (t + c.id * 0.13) % 0.8 < 0.44)
+        for (const [x, y, z] of k.haz)
+          for (const e of [1, -1]) {
+            Q.setFromEuler(E.set(0, z < 0 ? Math.PI : 0, 0));
+            W.compose(P.set(x * e, y, z), Q, ONE).premultiply(M);
+            if (this.haz.count < this.haz.instanceMatrix.count) this.haz.setMatrixAt(this.haz.count++, W);
+          }
       L[0].setColorAt(i, C.set(c.paint ?? CC[c.color % CC.length]));
       if (L === k.lod[0] && k.wheel)
         for (const [x, z] of [
@@ -223,11 +273,13 @@ export class TrafficView {
       if (o.instanceColor) o.instanceColor.needsUpdate = true;
     };
     for (const k of this.K) {
+      if (k.lod[0][0].count) k.dint.needsUpdate = true;
       for (const L of k.lod) L.forEach(flush);
       if (k.wheel) flush(k.wheel);
     }
     flush(this.head);
     flush(this.tail);
+    flush(this.haz);
     flush(this.under);
   }
 }

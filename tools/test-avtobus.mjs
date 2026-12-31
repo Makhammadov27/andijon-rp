@@ -55,8 +55,11 @@ const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
 function trip(leave) {
   const [T, L] = fresh(),
     A = L.stops,
-    a = A[Math.floor(rng() * A.length)],
-    B = A.filter((b) => b !== a && L.length(a, b) > 500 && L.length(a, b) < 1600),
+    near = (a) => A.filter((b) => b !== a && L.length(a, b) > 500 && L.length(a, b) < 1600),
+    // chetdagi bekatdan mos manzil topilmasligi mumkin
+    from = A.filter((a) => near(a).length),
+    a = from[Math.floor(rng() * from.length)],
+    B = near(a),
     b = B[Math.floor(rng() * B.length)],
     me = { x: a.x, z: a.z },
     env = { x: a.x, z: a.z, sees: () => false, block: [] },

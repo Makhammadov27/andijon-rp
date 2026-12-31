@@ -21,6 +21,8 @@ Transport va shahar hayoti modellari: `blender/transport.py` va `blender/hayot.p
 
 Poyezd (`poyezd`): vokzal yonidan o'tadigan bosh yo'lda yo'lovchi va yuk poyezdi navbat bilan ikki tomonga yuradi, yo'lovchi poyezdi vokzalda to'xtaydi. Uch kesishmada (Paxtakor va Abdurauf Fitratning ikki tomoni) shlagbaum yopiladi, mashinalar va odamlar kutadi. Yopiq shlagbaumdan o'tganga jarima, relsda turganni poyezd urib yuboradi. Mantiqi `src/poyezd.js`, chizilishi va ovozi `src/poyezd-view.js`, sinovi `node tools/test-poyezd.mjs`.
 
+Avariya: mashinalar bir-biridan o'tib ketmaydi. Urilgan mashina og'irligiga qarab suriladi va buriladi, pachoqlanadi, avariya chirog'ini yoqib turadi, keyin yo'lga qaytadi. Turgan mashinalar ham suriladi. Mantiqi `src/avariya.js`, chizilishi (pachoq, parcha, tutun) `src/avariya-view.js`, yo'lga qaytish va patrul haydashi `src/erkin.js`, sinovi `node tools/test-avariya.mjs`. Avariya, qarama-qarshi yo'lak, bir tomonlama ko'chada teskari yurish, piyodalar yo'lagi va patrul ko'rgan tezlik uchun jarima narxi `src/game/config.js` dagi `LAW` da.
+
 Attraksionlar (`attraksion`): bolalar bog'ida charxpalak (15 000 so'm, 110 soniya) va karusel (8 000 so'm). Kirishida E bosiladi, Probel darrov tushiradi, C kamerani almashtiradi, oxirigacha aylangan kuch oladi. Mantiqi `src/attraksion.js`, chizilishi va kuyi `src/attraksion-view.js`, joyi `tools/rp.mjs` dagi `rides`.
 
 Jonivorlar: kaptar galalari odam yoki mashina yaqinlashsa uchib, boshqa joyga qo'nadi, tunda bo'lmaydi. Mushuk yugurgan odamdan qochadi, kuchuk esa sekin yurganga ergashadi. Ularni mashina urmaydi. Mantiqi `src/jonivor.js`, chizilishi `src/jonivor-view.js`. Attraksion va jonivorlar sinovi: `node tools/test-jonivor.mjs`.

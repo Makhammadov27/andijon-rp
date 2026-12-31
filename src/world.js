@@ -877,8 +877,9 @@ export class World {
       ),
       [18, 70],
       [16],
-      (D, o) => [parkedKind(D[o], D[o + 1]), D[o + 2], 1],
+      (D, o) => [parkedKind(D[o], D[o + 1]), D[o + 2], this.parked.off.has(o) ? 0 : 1],
     );
+    this.parked.off = new Set(); // avariyada joyidan qo'zg'alganlari
     this.parked.tint = (P, i, D, o) => P[0].setColorAt(i, CC[D[o + 3] % CC.length]);
     const pc = C(0xaaa79f),
       poleG = mergeGeometries([

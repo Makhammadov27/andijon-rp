@@ -11,7 +11,7 @@ const torque = (rpm, k) => {
   );
 };
 // Mashina o'lchamidan fizika kattaliklari
-function setup(c) {
+export function setup(c) {
   const L = c.zf - c.zr,
     r = c.W / 2 - 0.03,
     f = c.front - r,
@@ -215,6 +215,7 @@ export class Vehicle {
       const cx = this.x + s * o,
         cz = this.z + c * o;
       let hit = null,
+        car = -1,
         best = R;
       this.map.walls.each(cx, cz, R, (w) => {
         if (this.y > w.y1 - 0.2 || this.y + 1.2 < w.y0) return;
@@ -228,6 +229,7 @@ export class Vehicle {
         if (d < best && d > 1e-4) {
           best = d;
           hit = [nx / d, nz / d, d];
+          car = w.car ?? -1;
         }
       });
       this.map.posts.each(cx, cz, R + 1, (p) => {
@@ -239,8 +241,11 @@ export class Vehicle {
         if (e < best && d > 1e-4) {
           best = e;
           hit = [nx / d, nz / d, e];
+          car = -1;
         }
       });
+      // turgan mashinaga qattiq urildi: u ham joyidan qo'zg'aladi (src/avariya.js)
+      if (car >= 0 && -(this.vx * hit[0] + this.vz * hit[1]) > 1.5 && this.wake?.(car)) continue;
       if (hit) this.push(hit[0], hit[1], R - hit[2], s * o - hit[0] * hit[2], c * o - hit[1] * hit[2]);
     }
     const [x0, z0, x1, z1] = this.map.d.bounds;

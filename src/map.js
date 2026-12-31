@@ -57,6 +57,23 @@ export function deckEdges({ ax, az, bx, bz, h0, h1, w }) {
   return k.map((c, i) => [...c, ...k[(i + 1) % 4]]);
 }
 
+// Doira devor va ustunlarga tegmaydimi
+export function clear(map, x, z, y, r) {
+  let ok = true;
+  map.walls.each(x, z, r, (w) => {
+    if (!ok || y > w.y1 - 0.2 || y + 1.3 < w.y0) return;
+    const dx = w.bx - w.ax,
+      dz = w.bz - w.az,
+      t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - w.ax - dx * t, z - w.az - dz * t) < r) ok = false;
+  });
+  if (ok && y < 3)
+    map.posts.each(x, z, r + 1, (p) => {
+      if (Math.hypot(x - p.x, z - p.z) < p.r + r) ok = false;
+    });
+  return ok;
+}
+
 export class CityMap {
   constructor(d, rp = null, man = {}) {
     this.d = d;
@@ -66,8 +83,15 @@ export class CityMap {
     this.posts = new Grid();
     this.road = new Grid();
     this.deck = new Grid();
-    const wall = (ax, az, bx, bz, y0, y1, solid) =>
-      this.walls.add({ ax, az, bx, bz, y0, y1, solid }, ax, az, bx, bz);
+    this.cars = {}; // turgan mashinalarning devorlari: qo'zg'alganda o'chadi
+    const wall = (ax, az, bx, bz, y0, y1, solid, car) => {
+      const w = { ax, az, bx, bz, y0, y1, solid };
+      if (car !== undefined) {
+        w.car = car;
+        (this.cars[car] ||= []).push(w);
+      }
+      this.walls.add(w, ax, az, bx, bz);
+    };
     for (const b of d.buildings) {
       if (b[0] === 3) continue;
       {
@@ -131,7 +155,7 @@ export class CityMap {
         ].map(([f, l]) => [x + s * f + c * l, z + c * f - s * l]);
       q.forEach((a, j) => {
         const b = q[(j + 1) % 4];
-        wall(a[0], a[1], b[0], b[1], -1, 1.15, false);
+        wall(a[0], a[1], b[0], b[1], -1, 1.15, false, i);
       });
     }
     if (rp) {

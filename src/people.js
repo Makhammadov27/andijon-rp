@@ -367,7 +367,7 @@ export class People {
         w = spec.W / 2 + 0.3;
       if (mine && a < spec.front + 0.3 && a > -spec.rear - 0.3 && Math.abs(b) < w) {
         // bolani urib bo'lmaydi: har doim chetga sakraydi
-        if (sp > 2.2 && !p.kid) return this.knock(p, vx, vz, sp);
+        if (sp > 2.2 && !p.kid) return this.knock(p, vx, vz, sp, c === env.v ? null : c);
         const o = (w - Math.abs(b)) * Math.sign(b || 1);
         p.x += k * o;
         p.z -= s * o;
@@ -391,19 +391,27 @@ export class People {
     };
     const { v } = env;
     if (v && env.drive && v.y < 2) go(v, v.vx, v.vz, Math.sin(v.h), Math.cos(v.h), v.spec, true);
-    if (p.st === 'flee' || p.st === 'lie' || !p.road) return;
+    if (p.st === 'lie') return;
+    // avariyadan sirg'alib kelayotgan mashina yo'lakka ham chiqadi
     for (const c of env.cars || []) {
+      if (!c.loose || Math.abs(c.x - p.x) > 16 || Math.abs(c.z - p.z) > 16) continue;
+      if (Math.hypot(c.vx, c.vz) > 1) go(c, c.vx, c.vz, Math.sin(c.h), Math.cos(c.h), c.spec, true);
+      if (p.st === 'lie') return;
+    }
+    if (p.st === 'flee' || !p.road) return;
+    for (const c of env.cars || []) {
+      if (c.loose) continue;
       if (Math.abs(c.x - p.x) > 16 || Math.abs(c.z - p.z) > 16 || c.v < 3.5) continue;
       const s = Math.sin(c.h),
         k = Math.cos(c.h);
       go(c, s * c.v, k * c.v, s, k, c.spec, false);
     }
   }
-  knock(p, vx, vz, sp) {
+  knock(p, vx, vz, sp, c) {
     this.release(p);
     const k = Math.min(1, 7 / sp) * 0.75;
     Object.assign(p, { st: 'lie', y: 0, t: 0, sx: vx * k, sz: vz * k, h: Math.atan2(-vx, -vz), v: 0 });
-    this.onHit(p, sp);
+    this.onHit(p, sp, c);
   }
   // ---------- holatlar ----------
   move(p, tx, tz, sp, dt) {

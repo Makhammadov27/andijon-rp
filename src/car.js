@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { plateTexture } from './textures.js';
 import { shadowOnly } from './world.js';
 import { createTurn } from './povorot.js';
+import { Dents } from './avariya-view.js';
 export const COLORS = [
   ['Oq', 0xe9e9e4],
   ['Anor', 0x6e0c14],
@@ -168,6 +169,7 @@ export class Car {
       for (let i = 0; i < a.count; i++) if (a.getZ(i) > 0) return true;
     });
     this.turn = createTurn(body, model.carbody, spec);
+    this.dents = new Dents(body);
     this.night = 0;
     this.beam = new THREE.SpotLight(0xffefcf, 0, 80, 0.55, 0.75, 0.9);
     this.beam.position.set(0, 0.68, spec.front);
@@ -226,6 +228,32 @@ export class Car {
       this.m.reflector.emissive.set(0xfff0d2);
       this.m.reflector.emissiveIntensity = on ? (high ? 1.6 : 0.9) : 0;
     }
+  }
+  // x, z: urilgan joy (dunyo koordinatasi), dv: tezlik o'zgarishi
+  hit(v, x, z, dv) {
+    const d = Math.min(0.4, (dv - 1.5) * 0.04);
+    if (d < 0.03) return;
+    const s = Math.sin(v.h),
+      k = Math.cos(v.h),
+      dx = x - v.x,
+      dz = z - v.z;
+    this.dents.add([dx * k - dz * s, dx * s + dz * k, d]);
+  }
+  // cond: holati. Ta'mirlansa kuzov tekislanadi; eski mashina ezik holda chiqadi
+  wear(cond) {
+    const L = this.dents.list;
+    if (L.length && (cond >= 99.9 || cond > (this.cond ?? cond) + 15)) this.dents.clear();
+    else if (!L.length && cond < 70 && this.cond === undefined) {
+      const { front: f, rear: r, W } = this.spec,
+        P = [
+          [W * 0.38, f - 0.05],
+          [-W * 0.42, 0.05 - r],
+          [-W * 0.4, f - 0.1],
+          [W / 2, -0.4],
+        ];
+      for (let i = 0; i < (70 - cond) / 18; i++) this.dents.add([...P[i], 0.16 + i * 0.04]);
+    }
+    this.cond = cond;
   }
   signal(left, right) {
     this.turn[0].set(left, this.night);

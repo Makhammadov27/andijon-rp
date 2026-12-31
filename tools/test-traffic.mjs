@@ -331,7 +331,6 @@ seed = SEED * 7919 + 6;
     q.env.z = q.v.z;
     q.T.step(DT, q.R.t, q.env);
     q.P.step(DT, you(q.v, o), fines, q.env);
-    q.P.calm(DT, q.env);
     q.R.t += DT;
     for (const c of q.P.cars) if (c.free && c.y < 2 && map.inside(c.x, c.z)) q.R.house++;
   };
