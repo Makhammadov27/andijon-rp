@@ -587,10 +587,15 @@ export class Traffic {
     return q;
   }
   // ikki mashinaning hudud ichidagi yo'li kesishadimi
-  cross(c, q, o, p) {
+  // near: yonma-yon polosalar hisobga kirmaydi, faqat yo'li ustma-ust tushsa
+  cross(c, q, o, p, near) {
     const a0 = Math.max(q.a, c.s - c.spec.rear),
       b0 = Math.max(p.a, o.s - o.spec.rear),
-      R = c.spec.big || o.spec.big ? ((c.spec.W + o.spec.W) / 2 + 0.7) ** 2 : 5.3;
+      R = near
+        ? ((c.spec.W + o.spec.W) / 2) ** 2
+        : c.spec.big || o.spec.big
+          ? ((c.spec.W + o.spec.W) / 2 + 0.7) ** 2
+          : 5.3;
     for (let i = Math.ceil(a0); i <= q.b + 1; i += 1.5) {
       c.rail.at(i, A);
       for (let j = Math.ceil(b0); j <= p.b + 1; j += 1.5) {
@@ -617,8 +622,13 @@ export class Traffic {
     const H = this.held(q.id);
     for (const h of H) {
       if (h.c === c) continue;
-      // bir tomondan kelganlar bir-birini oddiy kuzatadi
-      if (h.q.r === q.r && h.c.s < h.q.b + 4) continue;
+      // bir tomondan kelganlar bir-birini oddiy kuzatadi. Avtobus chetki polosadan chapga burilsa,
+      // yonidagining yo'lini kesadi: u holda keyingisi kutadi, bo'lmasa ikkalasi bir-birini kutib qoladi
+      if (h.q.r === q.r && h.c.s < h.q.b + 4) {
+        if (h.c.lane !== c.lane && (h.c.spec.big || c.spec.big) && this.cross(c, q, h.c, h.q, true))
+          return false;
+        continue;
+      }
       if (this.cross(c, q, h.c, h.q)) return false;
     }
     // chiqishda joy bo'lmasa kirilmaydi: keyingi to'xtash joyigacha hamma sig'ishi kerak
@@ -878,7 +888,7 @@ export class Traffic {
     c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1);
     const idle = c.v < 0.25 && !c.queue;
     c.stuck = idle ? c.stuck + dt : Math.max(0, c.stuck - dt * 4);
-    if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || (who && who.hold > 0)))
+    if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || who?.hold > 0 || who?.free))
       this.overtake(c, env, gap);
     if (c.stuck > 40) c.dead = true;
     if (c.shiftTo && c.s > c.shiftEnd) c.shiftTo = 0;

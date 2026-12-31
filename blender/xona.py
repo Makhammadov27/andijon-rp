@@ -330,8 +330,9 @@ def add_grid_patch(part, x0, x1, z0, z1, y_fn, nx, nz, vert_fn):
             b = a + 1
             c = a + row + 1
             d = a + row
-            faces.append((a, b, c, d))
-            cols.append([vc[a], vc[b], vc[c], vc[d]])
+            # yuzi tepaga qarasin: teskari aylansa, o'yinda ko'rinmaydi
+            faces.append((a, d, c, b))
+            cols.append([vc[a], vc[d], vc[c], vc[b]])
     part.add_raw(verts, faces, cols)
 
 
@@ -482,7 +483,7 @@ def build_javon_baland():
     # Pastki taglik (sokol)
     add_box(p, 0.0, 0.0625, 0.002, 0.856, 0.125, 0.420, SHELF_KICK)
     # Yuqori soyabon/peshtoq (max y = 2.300, old z = +0.230)
-    add_box(p, 0.0, 2.260, 0.000, 0.900, 0.080, 0.460, SHELF_SIDE,
+    add_box(p, 0.0, 2.260, -0.003, 0.900, 0.080, 0.454, SHELF_SIDE,
             front_col=SHELF_SIDE, top_col=SHELF_SIDE)
     add_box(p, 0.0, 2.248, 0.227, 0.860, 0.026, 0.006, SHELF_TRIM, cap0=False, cap1=False)
 
@@ -682,7 +683,7 @@ def build_javon_past():
     add_box(p, 0.0, 0.670, -0.218, 0.856, 1.340, 0.024, SHELF_BACK,
             back_col=SHELF_SIDE, front_col=SHELF_BACK)
     add_box(p, 0.0, 0.0625, 0.002, 0.856, 0.125, 0.420, SHELF_KICK)
-    add_box(p, 0.0, 1.370, 0.000, 0.900, 0.060, 0.460, SHELF_SIDE,
+    add_box(p, 0.0, 1.370, -0.003, 0.900, 0.060, 0.454, SHELF_SIDE,
             front_col=SHELF_SIDE, top_col=SHELF_SIDE)
     add_box(p, 0.0, 1.360, 0.227, 0.860, 0.022, 0.006, SHELF_TRIM, cap0=False, cap1=False)
     for yt in (0.155, 0.575, 0.995):

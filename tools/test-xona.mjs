@@ -184,6 +184,48 @@ if (X)
       e.map((v) => v.toFixed(2)).join(' x ') + ', ' + s.tri,
     );
   }
+// matolar tepadan ko'rinsin: yuzi teskari aylangan bo'lsa, o'yinda pol ko'rinib qoladi
+if (X) {
+  const f = readFileSync(new URL('../public/models/xona.glb', import.meta.url)),
+    n = f.readUInt32LE(12),
+    j = JSON.parse(f.subarray(20, 20 + n).toString()),
+    get = (i) => {
+      const a = j.accessors[i],
+        v = j.bufferViews[a.bufferView],
+        vec = a.type === 'VEC3',
+        size = a.componentType === 5123 ? 2 : 4,
+        st = v.byteStride || (vec ? 12 : size),
+        o = 28 + n + (v.byteOffset || 0) + (a.byteOffset || 0);
+      return Array.from({ length: a.count }, (_, k) =>
+        vec
+          ? [0, 4, 8].map((q) => f.readFloatLE(o + k * st + q))
+          : size === 2
+            ? f.readUInt16LE(o + k * st)
+            : f.readUInt32LE(o + k * st),
+      );
+    };
+  for (const [name, x, z, y] of [
+    ['gilam', 0.37, 0.55, 0.016],
+    ['karavot', 0.3, 0.4, 0.52],
+    ['xontaxta', 0.4, 0.05, 0.371],
+    ['korpacha', 0.35, 0.25, 0.1],
+  ]) {
+    let top = -1;
+    for (const p of j.meshes[j.nodes.find((q) => q.name === name).mesh].primitives) {
+      const P = get(p.attributes.POSITION),
+        I = get(p.indices);
+      for (let i = 0; i < I.length; i += 3) {
+        const [a, b, c] = [P[I[i]], P[I[i + 1]], P[I[i + 2]]],
+          up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+        if (up < 1e-9) continue;
+        const u = ((z - a[2]) * (c[0] - a[0]) - (x - a[0]) * (c[2] - a[2])) / up,
+          w = ((b[2] - a[2]) * (x - a[0]) - (b[0] - a[0]) * (z - a[2])) / up;
+        if (u >= 0 && w >= 0 && u + w <= 1) top = Math.max(top, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * w);
+      }
+    }
+    ok(`${name}: matosi tepadan ko‘rinadi`, top > y, top.toFixed(3) + ' m');
+  }
+}
 const L = read('chiroq');
 if (L)
   for (const [n, h, tri] of [
