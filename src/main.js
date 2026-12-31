@@ -351,7 +351,7 @@ async function boot() {
           tz = ez + rz - sz * zoom,
           k = Math.min(
             (world.room || map).sight(ex, ez, tx - sx * 0.3, tz - sz * 0.3, ey),
-            world.room ? 1 : life.bus.sight(ex, ez, tx, tz),
+            world.room ? 1 : life.sight(ex, ez, tx, tz),
           );
         pull += (clamp(k < 1 ? k * 0.88 : 1, 0.12, 1) - pull) * Math.min(1, dt * (k < pull ? 20 : 4));
         const e = zoom * pull;

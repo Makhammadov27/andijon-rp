@@ -3,6 +3,7 @@
 import { clear } from './traffic.js';
 import { KINDS, kindOf } from './odamlar.js';
 import { SELLER } from './rasta.js';
+import { Track } from './poyezd.js';
 
 const R = 0.32, // odam radiusi
   WANT = 1.7, // yo'l chetidan qancha ichkarida yuriladi
@@ -17,6 +18,7 @@ export class Walks {
     this.grid = new Map();
     this.todo = new Map(); // katak -> hali qurilmagan yo'llar
     this.Z = zebras;
+    if (map.d.rails) this.rail = map.track ||= new Track(map.d);
     map.d.roads.forEach((r) => {
       const q = { r, done: false },
         seen = new Set();
@@ -54,6 +56,11 @@ export class Walks {
     const q = this.map.nearestRoad(x, z, 9, c === 5 ? 3 : 4, 0);
     return !q || q.d > 0.35;
   }
+  // temiryo'lni faqat ko'ndalang kesib o'tsa bo'ladi, rels ustida yurilmaydi
+  along(x, z, ux, uz) {
+    const q = this.rail?.near(x, z, 2.4);
+    return !!q && Math.abs(ux * q.uz - uz * q.ux) < 0.6;
+  }
   road(r) {
     const p = r.p,
       S = [];
@@ -84,7 +91,10 @@ export class Walks {
           const o = want + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.3;
           if (s && o < e + 0.7) continue;
           if (L && Math.abs(o - was) > 0.65) continue;
-          if (this.ok(x - uz * o * (s || 1), z + ux * o * (s || 1), r.c)) {
+          if (
+            this.ok(x - uz * o * (s || 1), z + ux * o * (s || 1), r.c) &&
+            !this.along(x - uz * o * (s || 1), z + ux * o * (s || 1), ux, uz)
+          ) {
             best = o;
             break;
           }
@@ -413,6 +423,7 @@ export class People {
   walk(p, dt, env) {
     p.road = false;
     const [ux, uz] = this.dir(p);
+    if (this.train(p, ux, uz, dt, env)) return;
     // qarama-qarshi kelayotgan yoki turgan odamni aylanib o'tadi
     let want = p.side,
       slow = 1;
@@ -473,6 +484,12 @@ export class People {
       if (this.rng() < 0.004) Object.assign(p, { st: 'stand', t: 3 + this.rng() * 7 });
     }
   }
+  // poyezd kelyapti: rels oldida kutadi
+  train(p, ux, uz, dt, env) {
+    if (!env.rail?.holds(p.x, p.z, ux, uz)) return false;
+    p.v += (0 - p.v) * Math.min(1, dt * 8);
+    return true;
+  }
   // chiziq tugadi: burchakdan boshqa trotuarga o'tadi yoki ortga qaytadi
   turn(p, L) {
     const C = [];
@@ -490,8 +507,12 @@ export class People {
     p.o = -p.o;
     p.k = Math.max(0, Math.min(L.n - 1, p.k));
   }
-  join(p, dt) {
-    const [L, k] = p.to;
+  join(p, dt, env) {
+    const [L, k] = p.to,
+      dx = L.X[k] - p.x,
+      dz = L.Z[k] - p.z,
+      l = Math.hypot(dx, dz) || 1;
+    if (this.train(p, dx / l, dz / l, dt, env)) return;
     p.t += dt;
     if (this.move(p, L.X[k], L.Z[k], p.sp, dt) > 0.35 && p.t < 14) return;
     this.on(p, L, k);

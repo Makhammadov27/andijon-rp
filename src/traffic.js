@@ -379,6 +379,8 @@ export class Traffic {
     c.rail.add(r, (c.spec.big && r.broad) || r.lanes[lane]);
     c.plan.push({ r, s: s0 });
     for (const p of r.stops) if (p.zebra && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, zebra: p.zebra });
+    for (const p of r.stops)
+      if (p.rail && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, rail: p.rail, out: p.out });
     if (c.kind === BUS)
       for (const k of r.halts || [])
         if (s0 + k > c.s + 12) c.stops.push({ s: s0 + k, stay: 6 + this.rng() * 5, r, at: k });
@@ -474,6 +476,8 @@ export class Traffic {
     // chorraha ichida paydo bo'lmasin
     if (c.zones.some((q) => q.a - 6 < k && q.b + 6 > k)) return null;
     if (c.stops.some((p) => p.s > k - 2 && p.s < k + 35)) return null;
+    c.rail.at(k, A);
+    if (this.S.X?.some((q) => Math.hypot(q.x - A.x, q.z - A.z) < 18)) return null; // rels ustida ham
     c.v = this.speed(c, k) * 0.7;
     this.pose(c);
     const room = (q) => 13 + (spec.big ? 3 : 0) + (q.spec.big ? 3 : 0);
@@ -755,6 +759,19 @@ export class Traffic {
         c.halt = Math.min(c.halt, d);
         if (c.v < 0.3 && d < 1.5) p.stay -= dt;
         break;
+      } else if (p.rail) {
+        // temiryo'l (src/poyezd.js): yopiq bo'lsa yoki narigi tomonida joy bo'lmasa, relsga chiqmaydi
+        const q = p.rail,
+          w = c.who,
+          full = w && c.lead < 1.5 && c.gap > d && c.gap < d + p.out + c.spec.L + 1.5 && (w.zones || q.due);
+        if (!q.shut) p.pass = false;
+        else if (p.pass === false && c.v * c.v > 11 * Math.max(0.3, d)) p.pass = true; // to'xtay olmaydi
+        if (full || (q.shut && !p.pass)) {
+          p.pass = null;
+          c.halt = Math.min(c.halt, d);
+          if (d < c.halt + 1 && (!c.go || p.s < c.go.a + 14)) c.red = true;
+          break;
+        }
       } else if (p.zebra.busy > 0 && c.v * c.v < 2 * 5.5 * Math.max(0.3, d)) {
         c.halt = Math.min(c.halt, d);
         break;
@@ -814,7 +831,7 @@ export class Traffic {
       }
     };
     for (const o of this.cars) {
-      if (o === c) continue;
+      if (o === c || o === c.past) continue;
       const dx = o.x - c.x,
         dz = o.z - c.z,
         s = Math.sin(o.h),
@@ -890,9 +907,19 @@ export class Traffic {
     c.v = Math.max(0, c.v + a * dt);
     c.who = who;
     c.gap = gap;
+    // birlashish joyida ikki mashina bir-birini kutib qolsa, tumshug'i oldinda turgani o'tib ketadi
+    if (c.past && (c.pastT -= dt) < 0) c.past = null;
+    if (who?.zones && who.who === c && c.v < 0.1 && who.v < 0.1 && !who.past) {
+      const lead = (who.x - c.x) * Math.sin(c.h) + (who.z - c.z) * Math.cos(c.h);
+      if ((c.tie = (c.tie || 0) + dt) > (lead < 0 ? 1.5 : 3)) {
+        c.past = who;
+        c.pastT = 5;
+        c.tie = 0;
+      }
+    } else c.tie = 0;
     // tiqilib qolish
     // qizilda yoki qizilda turganning ortida navbat kutish tiqilish emas
-    c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1);
+    c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1 && who.who !== c);
     const idle = c.v < 0.25 && !c.queue;
     c.stuck = idle ? c.stuck + dt : Math.max(0, c.stuck - dt * 4);
     if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || who?.hold > 0 || who?.free))
