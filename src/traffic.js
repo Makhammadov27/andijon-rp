@@ -703,6 +703,7 @@ export class Traffic {
     this.tick = (this.tick || 0) + 1;
     const { cars } = this;
     for (const c of cars) if (!c.free) this.look(c, t, dt, env);
+    this.give(dt);
     // navbat: avval katta ko'chadagi va uzoq kutgani
     const Q = cars.filter((c) => {
       if (c.free) return false;
@@ -720,6 +721,100 @@ export class Traffic {
     this.crash.step(dt, env);
     this.driver.calm(dt, env);
     if (env.man) this.bump(env);
+  }
+  // ---------- sirenaga yo'l berish ----------
+  // Sirenali mashinaning yo'lidagilar chetga suriladi, kesib o'tadiganlari to'xtab turadi
+  give(dt) {
+    const L = [];
+    for (const s of this.cars) {
+      if (!s.siren || !s.free || s.loose || s.fade || (s.aid && s.aid.st === 'work')) continue;
+      // o'zi turib qolgan bo'lsa kutilmaydi: bo'lmasa ikkalasi bir-birini kutib qoladi
+      s.stay = s.v < 2 ? (s.stay || 0) + dt : Math.max(0, (s.stay || 0) - dt);
+      const P = [s.x, s.z];
+      if (s.path?.length > 3) for (const l of [7, 15, 24, 36]) P.push(...this.driver.ahead(s, l));
+      else P.push(s.x + Math.sin(s.h) * 16, s.z + Math.cos(s.h) * 16);
+      L.push([s, P]);
+    }
+    for (const c of this.cars) {
+      if (c.free) continue;
+      if (c.give > 0 && (c.give -= dt) <= 0) {
+        c.shiftTo = 0;
+        c.slow = false;
+      }
+      for (const [s, P] of L) {
+        const dx = c.x - s.x,
+          dz = c.z - s.z;
+        if (dx * dx + dz * dz > 48 * 48 || Math.abs(c.y - s.y) > 2.5) continue;
+        // orqada qolgani tinch yuraveradi
+        if (dx * Math.sin(s.h) + dz * Math.cos(s.h) < -3 - c.spec.L / 2) continue;
+        let bd = 1e9,
+          u = null;
+        for (let i = 2; i < P.length; i += 2) {
+          const ax = P[i] - P[i - 2],
+            az = P[i + 1] - P[i - 1],
+            l = Math.hypot(ax, az);
+          if (l < 0.5) continue;
+          const t = Math.max(0, Math.min(1, ((c.x - P[i - 2]) * ax + (c.z - P[i - 1]) * az) / (l * l))),
+            ex = c.x - P[i - 2] - ax * t,
+            ez = c.z - P[i - 1] - az * t,
+            d = Math.hypot(ex, ez);
+          if (d >= bd) continue;
+          bd = d;
+          u = [ax / l, az / l, ex, ez];
+        }
+        if (!u) continue;
+        const sn = Math.sin(c.h),
+          k = Math.cos(c.h),
+          along = u[0] * sn + u[1] * k,
+          need = (s.spec.W + c.spec.W) / 2 + 0.45;
+        if (Math.abs(along) < 0.6) {
+          // kesib o'tmoqchi: yo'liga kirmay kutadi
+          const f = -(u[2] * sn + u[3] * k);
+          if (bd > need && f > 0 && bd < 13 && s.stay < 1) c.hold = Math.max(c.hold, 0.35);
+          continue;
+        }
+        if (bd > need) {
+          if (bd < need + 1.2) c.slow = !!(c.give = Math.max(c.give || 0, 0.5));
+          continue;
+        }
+        // yo'l chizig'ining qaysi yonida tursa shu tomonga, o'rtasida bo'lsa o'ngga
+        const r = -u[2] * k + u[3] * sn, // o'ngga musbat
+          to = r < -0.5 ? -1 : 1;
+        if (!(c.give > 0) || Math.sign(c.shiftTo) !== to)
+          for (const m of [need - Math.abs(r), 1.2, 0.7]) {
+            const o = to * Math.min(2.2, Math.max(0.4, m));
+            if (!this.beside(c, c.shift + o)) continue;
+            c.shiftTo = c.shift + o;
+            break;
+          }
+        c.shiftEnd = c.s + 60;
+        c.give = 0.9;
+        c.slow = true;
+      }
+    }
+  }
+  // c o'z yo'lidan o metr yonga surilsa joy bormi
+  beside(c, o) {
+    for (const i of [-1.4, 1.4, 4]) {
+      c.rail.at(c.s + i, A);
+      c.rail.at(c.s + i + 1, B);
+      const l = Math.hypot(B.x - A.x, B.z - A.z) || 1;
+      if (!clear(this.map, A.x - ((B.z - A.z) / l) * o, A.z + ((B.x - A.x) / l) * o, A.y, 0.95)) return false;
+    }
+    const s = Math.sin(c.h),
+      k = Math.cos(c.h);
+    return !this.cars.some((q) => {
+      if (q === c || q.hook || Math.abs(q.y - c.y) > 2) return false;
+      const dx = q.x - c.x,
+        dz = q.z - c.z,
+        r = -dx * k + dz * s,
+        m = o - c.shift;
+      return (
+        Math.abs(dx * s + dz * k) < (c.spec.L + q.spec.L) / 2 + 0.6 &&
+        r * m > 0 &&
+        Math.abs(r) < Math.abs(m) + (c.spec.W + q.spec.W) / 2 + 0.2
+      );
+    });
   }
   look(c, t, dt) {
     if (!c.next) c.dead = c.rail.end - c.s < 12;
@@ -880,7 +975,8 @@ export class Traffic {
     else [gap, lead, who] = this.ahead(c, env, D);
     c.lead = lead;
     let v0 = this.speed(c, c.s) * (env.wet ? 0.85 : 1);
-    if (c.shiftTo && Math.abs(c.shiftTo - c.shift) > 0.4) v0 = Math.min(v0, 1.7);
+    if (c.slow) v0 = Math.min(v0, 3.5);
+    else if (c.shiftTo && Math.abs(c.shiftTo - c.shift) > 0.4) v0 = Math.min(v0, 1.7);
     // oldindagi burilish
     const i0 = Math.max(0, Math.floor(c.s) - c.rail.base),
       V = c.rail.v;
@@ -929,23 +1025,25 @@ export class Traffic {
     c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1 && who.who !== c);
     const idle = c.v < 0.25 && !c.queue;
     c.stuck = idle ? c.stuck + dt : Math.max(0, c.stuck - dt * 4);
+    // patrul oqimni boshqarib turgan joyda kutib o'tirilmaydi
+    const rule = c.stuck > 0.8 && this.rule?.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < q.R);
     if (
-      c.stuck > 3 &&
+      c.stuck > (rule ? 0.8 : 3) &&
       !c.shiftTo &&
       (who === 'v' || who === 'man' || (who === 'odam' && c.stuck > 6) || who?.hold > 0 || who?.free)
     )
-      this.overtake(c, env, gap);
-    if (c.stuck > 40) c.dead = true;
+      this.overtake(c, env, gap, rule);
+    if (c.stuck > (rule ? 7 : 40)) c.dead = true;
     if (c.shiftTo && c.s > c.shiftEnd) c.shiftTo = 0;
     c.shift +=
       Math.max(-dt * 1.7, Math.min(dt * 1.7, c.shiftTo - c.shift)) *
-      Math.max(c.stuck > 6 ? 0.4 : 0, Math.min(1, c.v / 2));
+      Math.max(c.give > 0 ? 0.7 : c.stuck > 6 ? 0.4 : 0, Math.min(1, c.v / 2));
     c.s += c.v * dt;
     c.spin += (c.v * dt) / c.spec.R;
     this.pose(c, dt);
   }
   // to'xtab turgan to'siqni chetlab o'tish: bo'sh tomoni topilsa
-  overtake(c, env, gap) {
+  overtake(c, env, gap, rule) {
     const f = c.s + c.spec.front;
     for (const o of [-2.7, 2.7, -3.3]) {
       let ok = true;
@@ -967,7 +1065,9 @@ export class Traffic {
             a = dx * Math.sin(c.h) + dz * Math.cos(c.h),
             b = -(dx * -Math.cos(c.h) + dz * Math.sin(c.h)); // chapga musbat
           const side = -b;
-          if (a > -7 && a < 45 && Math.abs(side - o) < 1.9 && q !== c.who) ok = false;
+          // bir tomonga ketayotgani to'smaydi, qarshidan kelayotgani uzoqdan hisobga olinadi
+          const far = rule && Math.cos(q.h - c.h) > 0 ? gap + 9 : 45;
+          if (a > -7 && a < far && Math.abs(side - o) < 1.9 && q !== c.who) ok = false;
         }
       if (!ok) continue;
       c.shiftTo = o;

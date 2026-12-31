@@ -1,6 +1,7 @@
 // Patrul: oddiy paytda oqimda yuradi, jarima ko'paysa o'yinchini quvib to'xtatadi va undiradi.
 import * as THREE from 'three';
-import { Driver, clamp } from './erkin.js';
+import { clamp } from './erkin.js';
+import { Smart } from './aqlli.js';
 import { LAW } from './game/config.js';
 
 export const PATROL = {
@@ -17,7 +18,7 @@ export const PATROL = {
   radio: 25, // ko'zdan yo'qolgach shuncha soniya izi ma'lum: patrul boradi, uzoqdagisi ham chaqiriladi
 };
 
-export class Police extends Driver {
+export class Police extends Smart {
   // on: { start, caught, lost }
   constructor(traffic, nav, on = {}) {
     super(traffic);
@@ -37,18 +38,21 @@ export class Police extends Driver {
   }
   // p: o'yinchi { x, z, speed, walk, hidden }, fines: jarima
   step(dt, p, fines, env) {
+    this.env = env;
     this.rest = Math.max(0, this.rest - dt);
+    if (env) this.leaving(dt, env);
     if (!this.chase) {
       if (fines < LAW.block || this.rest || p.hidden) {
         this.wait = 0;
         return;
       }
       this.wait += dt;
-      let c = this.cars.find((c) => c.y < 2 && this.sees(c, p, PATROL.spot));
+      let c = this.cars.find((c) => c.y < 2 && !c.aid && !c.quit && this.sees(c, p, PATROL.spot));
       if (!c && this.wait > PATROL.call) {
         // xabar tushdi: yo'li eng yaqin patrul boradi
         this.wait -= 1;
         c = this.cars
+          .filter((c) => !c.aid && !c.quit)
           .map((c) => [this.way(c, p), c])
           .sort((a, b) => a[0] - b[0])
           .find(([l]) => l < PATROL.loop)?.[1];
@@ -67,7 +71,7 @@ export class Police extends Driver {
       if (C.lost < PATROL.radio && !p.hidden) this.radio(p, env);
     }
     const L = this.cars
-      .filter((c) => c.free)
+      .filter((c) => c.free && !c.aid && !c.quit)
       .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     let seen = false,
       stop = false;
@@ -101,7 +105,7 @@ export class Police extends Driver {
   radio(p, env) {
     for (const c of this.cars) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
-      if (c.free && d < 70) continue;
+      if (c.aid || c.quit || (c.free && d < 70)) continue; // avariyada band
       const len = this.way(c, p);
       if (len < PATROL.loop && d < PATROL.join) {
         if (this.chase && !c.free && (c.y < 2 || Math.abs(c.y - p.y) < 2.5)) this.join(c);
@@ -112,7 +116,8 @@ export class Police extends Driver {
     this.chase = null;
     this.wait = 0;
     this.rest = how === 'lost' ? 25 : PATROL.rest;
-    for (const c of this.cars) if (c.free) Object.assign(c, { siren: false, leave: 0 });
+    // ishi tugadi: yo'lni band qilmay ketadi va ko'zdan yo'qoladi
+    for (const c of this.cars) if (c.free && !c.aid && !c.quit) this.depart(c);
     this.on[how]?.();
   }
   // n: o'yinchiga yaqinligi bo'yicha navbati, keyingisi orqaroqda turadi
@@ -139,7 +144,7 @@ export class Police extends Driver {
     }
     // yetib borganda urmaydi: tormoz yo'li hisobga olinadi
     if (seen) top = Math.min(top, Math.sqrt(2 * 5 * Math.max(0, d - 7 - n * 7)) + ps * 0.95);
-    this.go(c, dt, tx, tz, top);
+    this.steer(c, dt, tx, tz, top);
   }
 }
 
@@ -203,7 +208,8 @@ export class PoliceView {
   update(cars, cam, t) {
     let i = 0;
     for (const c of cars) {
-      if (!c.police || i >= this.L.length || Math.hypot(c.x - cam.x, c.z - cam.z) > 260) continue;
+      if (!c.police || c.fade > 0.4 || i >= this.L.length || Math.hypot(c.x - cam.x, c.z - cam.z) > 260)
+        continue;
       const { o, lamps, S } = this.L[i++],
         s = c.spec;
       o.visible = true;

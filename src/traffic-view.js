@@ -224,7 +224,9 @@ export class TrafficView {
       if (d > world.far || (!world.view.sees(c.x, c.z, c.spec.big ? 9 : 5) && d > 40)) continue;
       const k = this.K[c.kind],
         L = k.lod[d < NEAR || !k.lod[1] ? 0 : 1],
+        gone = c.fade || 0, // ishi tugagan xizmat mashinasi so'nib yo'qoladi
         i = L[0].count;
+      if (gone > 0.5 && L !== k.lod[0]) continue;
       Q.setFromEuler(E.set(c.pitch, c.h, 0));
       M.compose(P.set(c.x, c.y, c.z), Q, ONE);
       for (const o of L) {
@@ -233,7 +235,7 @@ export class TrafficView {
       }
       if (L === k.lod[0]) {
         const q = c.dint;
-        k.dint.setXYZ(i, q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : 0);
+        k.dint.setXYZ(i, q ? q[0] : 0, q ? q[1] : 0, gone ? -gone : q ? q[2] : 0);
       }
       // avariya chirog'i
       if (c.haz && (t + c.id * 0.13) % 0.8 < 0.44)
@@ -244,7 +246,7 @@ export class TrafficView {
             if (this.haz.count < this.haz.instanceMatrix.count) this.haz.setMatrixAt(this.haz.count++, W);
           }
       L[0].setColorAt(i, C.set(paintOf(c)));
-      if (L === k.lod[0] && k.wheel)
+      if (L === k.lod[0] && k.wheel && gone < 0.5)
         for (const [x, z] of [
           [k.s.x, k.s.zf],
           [-k.s.x, k.s.zf],
@@ -264,6 +266,7 @@ export class TrafficView {
         o.setMatrixAt(o.count, W.premultiply(M));
         o.setColorAt(o.count++, C.setScalar(a));
       };
+      if (gone > 0.4) continue;
       if (d < 90) lit(this.under, 1);
       if (night > 0.05) lit(this.head, night * 0.7, k.head, 0.37, 0.68);
       if (c.brake || night > 0.05) lit(this.tail, c.brake ? 1 : 0.42 * night, k.tail, 0.4, 0.82);

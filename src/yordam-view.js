@@ -261,7 +261,8 @@ export class RescueView {
       if (L.kit.bag) L.kit.bag.visible = L.kit.bed.visible = false;
     }
     for (const c of cars) {
-      if ((c.kind !== TEZ && c.kind !== EVAK) || Math.hypot(c.x - cam.x, c.z - cam.z) > 260) continue;
+      if ((c.kind !== TEZ && c.kind !== EVAK) || c.fade > 0.4 || Math.hypot(c.x - cam.x, c.z - cam.z) > 260)
+        continue;
       const kind = c.kind === TEZ ? 'tez' : 'evak',
         V = this.L[kind][n[kind]++];
       if (!V) continue;

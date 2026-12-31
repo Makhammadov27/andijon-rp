@@ -1,24 +1,34 @@
-// Avariyaga yordam: tez yordam va evakuator. Ko'rinmaydigan joydan chiqadi, yo'l bo'ylab keladi, ishini qilib
-// oqimga qo'shiladi. Kelolmasa, chaqiruv bekor bo'ladi: urilgan mashina o'zi ketadi. Ko'rinishi: src/yordam-view.js
+// Avariyaga yordam: tez yordam, patrul va evakuator. Yaqindagi ko'rinmaydigan joydan chiqadi, 10 soniyada yetib
+// keladi, ishini qilib ko'zdan yo'qoladi. Yo'l topishi: src/aqlli.js. Kelolmasa, chaqiruv bekor bo'ladi: urilgan mashina o'zi ketadi. Ko'rinishi: src/yordam-view.js
 import { CRASH } from './avariya.js';
-import { Driver, clamp, wrap } from './erkin.js';
+import { clamp, wrap } from './erkin.js';
+import { Smart } from './aqlli.js';
 import { clear } from './map.js';
-import { EVAK, TEZ } from './katta.js';
+import { EVAK, PATRUL, TEZ } from './katta.js';
 
 export const AID = {
-  max: { tez: 21, evak: 15 }, // eng katta tezlik, m/s
-  near: 95, // chiqadigan joyi: shu oraliqda, m
-  far: 240,
-  loop: 430, // yo'li bundan uzun bo'lsa boshqa joydan chiqadi
+  max: { tez: 27, patrul: 28, evak: 20 }, // eng katta tezlik, m/s
+  near: 35, // chiqadigan joyi: avariyadan shu oraliqda, m
+  far: 150,
+  loop: 170, // yo'li bundan uzun bo'lsa boshqa joydan chiqadi
+  start: 15, // chiqqandagi tezligi
   see: 170, // o'yinchidan uzoqdagi avariyaga chaqirilmaydi
-  call: 3, // shuncha soniyada xabar beriladi
-  late: 100, // shuncha soniyada kelmasa bekor bo'ladi
-  care: 11, // yordam ko'rsatish vaqti
-  hurt: 9.5, // zarbasi shundan kuchli bo'lsa tez yordam ham keladi, m/s
-  winch: 1.5, // evakuator tortish tezligi, m/s
+  call: 0.3, // shuncha soniyada xabar beriladi
+  seek: 0.8, // shuncha soniya eng qulay joy qidiriladi
+  hop: 4.5, // shundan keyin ham ko'rinmay kelayotgan bo'lsa yaqinroqdan chiqadi
+  late: 60, // shuncha soniyada kelmasa bekor bo'ladi
+  care: 8, // yordam ko'rsatish vaqti
+  guard: [5, 30], // patrul kamida va ko'pi bilan shuncha turadi
+  rule: 65, // patrul shu masofada oqimni o'tkazib turadi, m
+  same: 20, // shu masofadagi urilganlar bitta avariya hisoblanadi, m
+  hurt: 8.5, // zarbasi shundan kuchli bo'lsa tez yordam ham keladi, m/s
+  winch: 2.2, // evakuator tortish tezligi, m/s
   ramp: 1.25, // rampaning yerdagi uzunligi, m (o'zi 1.6 m)
-  open: 1.4, // rampa shuncha soniyada tushadi
+  open: 1.2, // rampa shuncha soniyada tushadi
 };
+const RANK = { tez: 0, patrul: 1, evak: 2 },
+  KIND = { tez: TEZ, patrul: PATRUL, evak: EVAK },
+  PAINT = { tez: 0xf6f6f2, patrul: 0xf4f4f0, evak: 0xf0a31c };
 const local = (c, f, l = 0) => [
   c.x + Math.sin(c.h) * f + Math.cos(c.h) * l,
   c.z + Math.cos(c.h) * f - Math.sin(c.h) * l,
@@ -34,11 +44,12 @@ export function drop(map, p) {
   return [...(side.find(fit) || side[0]), h, n.y];
 }
 
-export class Rescue extends Driver {
-  // on: { come(q), done(q), fail(q, sabab) }. q: chaqiruv { kind: 'tez'|'evak', me: o'yinchi chaqirdimi }
+export class Rescue extends Smart {
+  // on: { come(q), done(q), fail(q, sabab) }. q: chaqiruv { kind: 'tez'|'patrul'|'evak', me: o'yinchi chaqirdimi }
   constructor(traffic, nav, on = {}) {
     super(traffic);
-    Object.assign(this, { nav, on, jobs: [], rest: { tez: 0, evak: 0 } });
+    // hot: patrul o'yinchini quvyapti, avariyaga chaqirilmaydi
+    Object.assign(this, { nav, on, hot: false, jobs: [], rest: { tez: 0, patrul: 0, evak: 0 } });
   }
   mine(kind) {
     return this.jobs.find((q) => q.me && q.kind === kind);
@@ -58,18 +69,14 @@ export class Rescue extends Driver {
     // ikkinchi xizmat hali ishlayotgan bo'lsa, mashina uni kutadi
     if (q.c?.tow === q) q.c.tow = this.jobs.find((o) => o !== q && o.c === q.c) || null;
     if (q.man) q.man.aid = null;
-    if (q.car) this.leave(q.car);
+    if (q.car) this.depart(q.car);
     this.jobs.splice(this.jobs.indexOf(q), 1);
-    this.rest[q.kind] = 12;
+    this.rest[q.kind] = 2;
     if (why) this.on.fail?.(q, why);
   }
   end(q) {
     this.cancel(q);
     this.on.done?.(q);
-  }
-  // ishi tugadi: oqimga qo'shiladi va ko'zdan yo'qolgach olinadi
-  leave(c) {
-    Object.assign(c, { siren: false, leave: 0, dead: true, exit: null, path: null });
   }
   // ---------- chaqiruv ----------
   // urilgan odam: (piyoda, tezlik)
@@ -78,19 +85,36 @@ export class Rescue extends Driver {
     p.aid = this.add('tez', { man: p });
   }
   watch(env) {
-    const busy = (kind) => this.rest[kind] > 0 || this.jobs.some((q) => !q.me && q.kind === kind);
+    // bir vaqtda ikkita avariyaga yetadi. Yonma-yon urilganlarga bitta tez yordam va patrul keladi,
+    // evakuator esa navbat bilan olib ketadi
+    const busy = (kind, c) => {
+      const L = this.jobs.filter((q) => !q.me && q.kind === kind);
+      return (
+        this.rest[kind] > 0 ||
+        L.length > 1 ||
+        L.some((q) => Math.hypot(this.place(q).x - c.x, this.place(q).z - c.z) < AID.same)
+      );
+    };
     for (const c of this.T.cars) {
-      if (!c.loose || c.parked || c.siren || c.asked || c.y > 1.5 || !(c.rest > 1)) continue;
+      if (!c.loose) c.asked = null; // tuzalib ketdi: yana urilsa yana chaqiriladi
+      if (!c.loose || c.parked || c.siren || c.y > 1.5) continue;
       if (!(c.dmg >= CRASH.wreck) || Math.hypot(c.x - env.x, c.z - env.z) > AID.see) continue;
-      const tow = !c.spec.big && !busy('evak'),
-        aid = c.dmg >= AID.hurt && !busy('tez');
-      // chaqirilgan bo'lsa, kelguncha joyida turadi
-      if (tow) c.tow = this.add('evak', { c });
-      if (aid) {
-        const q = this.add('tez', { c });
-        c.tow ||= q;
-      }
-      if (tow || aid) c.asked = true;
+      // har xizmat bir marta chaqiriladi: biri hozir band bo'lsa, bo'shagach keladi
+      const A = (c.asked ||= {}),
+        ask = (kind) => {
+          if (A[kind] || busy(kind, c)) return;
+          A[kind] = true;
+          const q = this.add(kind, { c });
+          // chaqirilgan bo'lsa, kelguncha joyida turadi
+          if (kind !== 'patrul' || A.tez) c.tow ||= q;
+        };
+      if (!c.spec.big) ask('evak');
+      if (c.dmg >= AID.hurt) ask('tez');
+      if (!this.hot) ask('patrul');
+      // yonidagi avariyaga kelganlar buni ham ko'radi: ular ketgach qayta chaqirilmaydi
+      for (const q of this.jobs)
+        if (q.c && q.c !== c && q.kind !== 'evak' && Math.hypot(q.c.x - c.x, q.c.z - c.z) < AID.same)
+          A[q.kind] = true;
     }
   }
   // hali kerakmi
@@ -102,212 +126,143 @@ export class Rescue extends Driver {
   place(q) {
     return q.me ? q.at : q.man || q.c;
   }
-  // ko'rinmaydigan joydan chiqadi
-  send(q, env) {
-    const { T } = this,
-      p = this.place(q);
+  // Eng tez yetib keladigan joy: bir necha nuqta ko'rib chiqiladi, yo'li tirband bo'lgani tashlanadi
+  // Bitta avariyaga chaqirilganlar topilgan joylarni bo'lishadi: eng yaqini tez yordamniki
+  seek(q, env) {
+    const p = this.place(q),
+      L = (q.pool ||= this.jobs.find((o) => o.pool && this.place(o) === p)?.pool || []);
+    // bir kadrda bitta qidiruv: kadr sekinlashmasin
+    if (L.at === this.tick) return;
+    L.at = this.tick;
     for (let i = 0; i < 3; i++) {
-      const a = T.rng() * 6.283,
-        R = AID.near + T.rng() * (AID.far - AID.near);
-      let best = null,
-        bd = 25;
-      T.S.G.near(p.x + Math.sin(a) * R, p.z + Math.cos(a) * R, 0, 25, (r, k, d) => {
-        if (!r.on || k < 11 || k > r.n - 11 || r.Y[k] > 0.5 || d + r.c * 6 >= bd) return;
-        bd = d + r.c * 6;
-        best = [r, k];
-      });
-      if (!best) continue;
-      const [r, k] = best,
-        x = r.X[k],
-        z = r.Z[k],
-        d = Math.hypot(x - env.x, z - env.z);
-      if (d < 60 || (d < T.R.view && env.sees(x, z, 7))) continue;
-      const h = Math.atan2(r.X[k + 1] - r.X[k - 1], r.Z[k + 1] - r.Z[k - 1]),
-        way = this.nav.route(x, z, p.x, p.z, { h, y: 0, by: p.y || 0 });
-      if (!way || way.len > AID.loop) continue;
-      const c = T.spawn(r, k, q.kind === 'tez' ? TEZ : EVAK);
-      if (!c) continue;
-      c.paint = q.kind === 'tez' ? 0xf6f6f2 : 0xf0a31c;
-      c.aid = q;
-      this.join(c);
-      q.car = c;
-      q.st = 'go';
-      return;
+      const far = q.hop ? Math.max(AID.near + 15, AID.far - q.hop * 40) : AID.far,
+        n = this.nook(p.x, p.z, q.hop ? 25 : AID.near, far, env),
+        way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: 0, by: p.y || 0 });
+      if (!way || way.len > AID.loop + Math.max(0, q.t - 9) * 12 || way.len < 18) continue;
+      // shu yerdan chiqib kelolmagan bo'lsa, boshqa tomondan keladi
+      if (q.bad?.some((b) => Math.hypot(b[0] - n[0], b[1] - n[1]) < 28)) continue;
+      // boshida orqaga burilishi kerak bo'lgani tashlanadi
+      const [tx, tz] = this.ahead({ x: n[0], z: n[1], path: way.p }, 12);
+      if (Math.abs(wrap(Math.atan2(tx - n[0], tz - n[1]) - n[2])) > 1) continue;
+      L.push({ e: way.len / 18 + this.crowd(way.p, null) * 0.8, n });
+      L.sort((a, b) => a.e - b.e);
+      if (L.length > 12) L.pop();
     }
   }
-  // ---------- yo'l ----------
-  // (x, z) ga borib, undan stop metr narida to'xtaydi. Qaytaradi: masofa
-  reach(c, dt, x, z, y, stop, max) {
-    const d = Math.hypot(x - c.x, z - c.z);
-    let tx = x,
-      tz = z,
-      top = max;
-    if (d < 26 && Math.abs((y || 0) - c.y) < 2.5 && !this.nav.blocked(c.x, c.z, x, z)) c.path = null;
-    else {
-      // yo'l bir marta tuziladi: burilish o'rtasida qayta hisoblansa, qayrilishni o'tkazib yuboradi
-      c.pt -= dt;
-      if (c.path && (Math.hypot(c.to[0] - x, c.to[1] - z) > 5 || (this.along(c) > 9 && c.pt < 0)))
-        c.path = null;
-      if (!c.path && c.pt < 0) {
-        c.pt = 1.5;
-        c.path = this.nav.route(c.x, c.z, x, z, { h: c.h, y: c.y, by: y || 0 })?.p.slice() || null;
-        c.to = [x, z];
+  // topilganlardan hozir ham bo'sh va ko'rinmaydigan eng yaqini
+  pick(q, env) {
+    for (const o of [...(q.pool || [])]) {
+      const [x, z] = o.n;
+      q.pool.splice(q.pool.indexOf(o), 1);
+      if (
+        !this.T.cars.some((k) => Math.hypot(k.x - x, k.z - z) < 8 + k.spec.L / 2) &&
+        this.hidden(env, x, z, 8)
+      )
+        return o;
+    }
+    return null;
+  }
+  send(q, env) {
+    const { T } = this;
+    this.seek(q, env);
+    if (q.t < AID.call + AID.seek) return;
+    if (q.kind === 'patrul') {
+      // yaqinda yurgan patrul bo'lsa o'sha buriladi
+      const p = this.place(q);
+      for (const c of T.cars) {
+        if (!c.police || c.free || c.y > 1 || Math.hypot(c.x - p.x, c.z - p.z) > 110) continue;
+        const way = this.nav.route(c.x, c.z, p.x, p.z, { h: c.h, y: c.y, by: p.y || 0 });
+        if (!way || way.len / 18 + this.crowd(way.p, c) * 0.8 + 1 > (q.pool[0]?.e ?? 9)) continue;
+        this.join(c);
+        Object.assign(c, { aid: q });
+        q.car = c;
+        q.st = 'go';
+        return;
       }
-      if (c.path) {
-        [tx, tz] = this.keep(c, 8 + c.v * 0.55);
-        top = Math.min(top, this.bend(c, max));
-      } else top = 0;
     }
-    top = Math.min(top, Math.sqrt(2 * 3.5 * Math.max(0, d - stop)));
-    if (this.shut(c)) top = 0;
-    if (top < 0.4) {
-      c.v = Math.max(0, c.v - 7 * dt);
-      c.brake = true;
-      this.move(c, dt, 0);
-    } else this.steer(c, dt, tx, tz, top);
-    return d;
+    const b = this.pick(q, env);
+    if (!b) return;
+    const [x, z, h] = b.n;
+    q.from = b.n;
+    const c = T.blank(KIND[q.kind]);
+    Object.assign(c, { x, z, h, v: AID.start, paint: PAINT[q.kind], aid: q, dead: true });
+    if (q.kind === 'patrul') c.police = true;
+    T.cars.push(c);
+    this.join(c);
+    q.car = c;
+    q.st = 'go';
   }
-  // ---------- to'siqlarni aylanib o'tish ----------
-  // atrofdagi mashinalar: kuzov markazi, yo'nalishi, yarim o'lchamlari, tezligi
-  round(c) {
-    const out = [];
-    for (const o of this.env.v ? [...this.T.cars, this.env.v] : this.T.cars) {
-      if (o === c || o.hook || Math.abs(o.x - c.x) > 40 || Math.abs(o.z - c.z) > 40) continue;
-      if (Math.abs((o.y || 0) - c.y) > 2) continue;
-      const s = Math.sin(o.h),
-        k = Math.cos(o.h),
-        m = (o.spec.front - o.spec.rear) / 2,
-        v = o.v ?? o.fwd ?? 0;
-      out.push({ x: o.x + s * m, z: o.z + k * m, s, k, a: o.spec.L / 2, b: o.spec.W / 2, v });
+  // Ko'rinmay kelayotgani yo'lda ushlanib qolsa, yaqinroq bo'sh joydan chiqadi
+  hop(q, env) {
+    const { car } = q,
+      p = this.place(q),
+      left = Math.hypot(p.x - car.x, p.z - car.z);
+    if (q.t < (q.next || AID.hop) || left < 35 || !this.hidden(env, car.x, car.z, 8)) return;
+    q.hop = (q.hop || 0) + 1;
+    q.next = q.t + 1;
+    q.pool = [];
+    for (let i = 0; i < (q.t > 12 ? 5 : 2); i++) {
+      q.pool.at = null;
+      this.seek(q, env);
     }
-    // piyodalar: yo'ldagilari va yiqilganlari
-    const man = (p) => out.push({ x: p.x, z: p.z, s: 0, k: 1, a: 0.5, b: 0.5, v: 0 });
-    if (this.env.man) man(this.env.man);
-    for (const p of this.env.folk || [])
-      if ((p.road || p.st === 'lie') && Math.abs(p.x - c.x) < 30 && Math.abs(p.z - c.z) < 30) man(p);
-    return out;
+    const b = this.pick(q, env);
+    // qancha uzoq ushlansa, shuncha uzoqroq joy ham ma'qul
+    if (!b || b.e > left / 14 + Math.max(0, q.t - 9) * 0.5) return;
+    q.bad = [...(q.bad || []).slice(-1), q.from || b.n]; // oxirgi ikkitasi: eskisi bo'shagan bo'lishi mumkin
+    q.from = b.n;
+    q.next = q.t + b.e + 2.5; // yangi joydan yetib olishiga vaqt beriladi
+    const [x, z, h] = b.n;
+    Object.assign(car, {
+      x,
+      z,
+      h,
+      y: 0,
+      v: AID.start,
+      path: null,
+      pt: 0,
+      rev: null,
+      old: null,
+      off: 0,
+      spun: 0,
+    });
   }
-  // (x, z, h) da t soniyadan keyin kuzov biror narsaga tegadimi
-  hits(c, x, z, h, t, near) {
-    const s = Math.sin(h),
-      k = Math.cos(h),
-      { front, rear, W } = c.spec,
-      R = W / 2;
-    for (let f = R - rear; ; f = Math.min(front - R, f + W * 0.7)) {
-      const X = x + s * f,
-        Z = z + k * f;
-      for (const o of near) {
-        const dx = X - o.x - o.s * o.v * t,
-          dz = Z - o.z - o.k * o.v * t,
-          a = Math.max(0, Math.abs(dx * o.s + dz * o.k) - o.a),
-          b = Math.max(0, Math.abs(dx * o.k - dz * o.s) - o.b);
-        if (a * a + b * b < (R + 0.25) ** 2) return true;
-      }
-      if (f >= front - R) return false;
-    }
-  }
-  // nuqtaga o yon siljish bilan yursa necha metr yo'l bo'sh
-  roll(c, tx, tz, o, look, near) {
-    const v = Math.max(3, Math.abs(c.v)),
-      d = Math.hypot(tx - c.x, tz - c.z) || 1,
-      // siljigan nuqta: to'siq yonidan to'g'ri o'tishi uchun uzoqroqqa olinadi
-      e = o ? Math.max(1, (look + 4) / d) : 1,
-      gx = c.x + (tx - c.x) * e - ((tz - c.z) / d) * o,
-      gz = c.z + (tz - c.z) * e + ((tx - c.x) / d) * o,
-      bow = Math.min(d, 7); // shu masofada yon siljib oladi
-    let { x, z, h } = c,
-      first = 0;
-    for (let l = 0; l < look; l += 0.8) {
-      const u = Math.min(1, (l + bow) / (Math.hypot(gx - c.x, gz - c.z) || 1)),
-        px = o ? c.x + (tx - c.x) * e * u - ((tz - c.z) / d) * o : gx,
-        pz = o ? c.z + (tz - c.z) * e * u + ((tx - c.x) / d) * o : gz,
-        turn = clamp(wrap(Math.atan2(px - x, pz - z) - h) * 2.6, -1, 1);
-      if (!l) first = turn;
-      h += (clamp((v / 4.2) * turn, -1.5, 1.5) * 0.8) / v;
-      x += Math.sin(h) * 0.8;
-      z += Math.cos(h) * 0.8;
-      const wall = [1.5, -1.5].some(
-        (f) => !clear(this.map, x + Math.sin(h) * f, z + Math.cos(h) * f, c.y, 0.9),
-      );
-      if (wall || this.hits(c, x, z, h, l / v, near)) return [l, first];
-      if (Math.hypot(gx - x, gz - z) < 1.5) break;
-    }
-    return [look, first];
-  }
-  steer(c, dt, tx, tz, top) {
-    const near = this.round(c);
-    if (c.back > 0) {
-      c.back -= dt;
-      c.v += (-2.5 - c.v) * Math.min(1, dt * 4);
-      const s = Math.sin(c.h) * 0.8,
-        k = Math.cos(c.h) * 0.8;
-      if (this.hits(c, c.x - s, c.z - k, c.h, 0, near) && !this.hits(c, c.x + s, c.z + k, c.h, 0, near))
-        c.back = c.v = 0;
-      this.move(c, dt, c.back > 0 ? c.away : 0);
-      return;
-    }
-    c.think = (c.think || 0) - dt;
-    if (c.think <= 0) {
-      c.think = 0.12;
-      const look = clamp(9 + c.v * 1.3, 12, 30);
-      let cost = 1e9;
-      const was = c.off || 0;
-      for (const o of [0, 1.4, -1.4, 2.8, -2.8, 4.2, -4.2]) {
-        const [f, turn] = this.roll(c, tx, tz, o, look, near),
-          q = (look - f) * 2 + Math.abs(o) * 0.6 + Math.abs(o - was) * 0.5;
-        if (q >= cost) continue;
-        cost = q;
-        Object.assign(c, { off: o, room: f, turn });
-      }
-    } else c.room -= c.v * dt;
-    const want = top;
-    top = Math.min(
-      top,
-      3.5 + 24 * Math.max(0, 1 - Math.abs(c.turn) / 2.3),
-      Math.sqrt(2 * 5 * Math.max(0, c.room - 0.4)),
-    );
-    c.v += clamp(top - c.v, -9 * dt, 4 * dt);
-    c.brake = top < c.v - 0.5;
-    this.move(c, dt, c.turn);
-    c.still = want > 1 && c.real < 0.4 ? c.still + dt : 0;
-    c.jam = Math.max(0, c.jam - dt * 0.05);
-    if (c.still > 2.5) {
-      c.jam++;
-      c.back = 1 + Math.min(4, c.jam) * 0.4;
-      c.away = (c.jam % 3 > 1.5 ? 1 : -1) * 0.7;
-      c.still = c.off = 0;
-      c.path = null;
-    }
-  }
-  // bosib o'tilgan qismi yo'ldan olib tashlanadi. Qaytaradi: yo'ldan chetlashgani, m
-  along(c) {
-    const P = c.path;
-    let bd = 1e9,
-      at = 2,
-      len = 0;
-    for (let i = 2; i < P.length && len < 60; i += 2) {
-      const dx = P[i] - P[i - 2],
-        dz = P[i + 1] - P[i - 1],
-        L = dx * dx + dz * dz || 1,
-        t = clamp(((c.x - P[i - 2]) * dx + (c.z - P[i - 1]) * dz) / L, 0, 1),
-        d = Math.hypot(c.x - P[i - 2] - dx * t, c.z - P[i - 1] - dz * t);
-      if (d < bd - 0.3) {
-        bd = d;
-        at = i;
-      }
-      len += Math.sqrt(L);
-    }
-    if (at > 2) P.splice(0, at - 2);
-    return bd;
-  }
-  // L metr oldindagi nuqta: ikki tomonlama ko'chada o'ng yo'lakda
-  keep(c, L) {
-    const [x, z] = this.ahead(c, L),
-      [X, Z] = this.ahead(c, L + 3),
-      l = Math.hypot(X - x, Z - z),
-      q = l > 0.5 && this.map.nearestRoad(x, z, 5, 4, c.y),
-      o = q && !q.q.r.o ? Math.min(2.4, q.q.r.w / 4) : 0;
-    return o ? [x - ((Z - z) / l) * o, z + ((X - x) / l) * o] : [x, z];
+  // Tez yordam va patrul turadigan joy: urilgan mashinaning o'z polosasida yoki yo'l chetida, boshqa polosa band bo'lmasin
+  stand(q, w) {
+    const { car } = q,
+      n = this.map.nearestRoad(w.x, w.z, 16, 4, w.y || 0);
+    if (!n) return null;
+    const dx = car.x - w.x,
+      dz = car.z - w.z,
+      e = n.ux * dx + n.uz * dz >= 0 ? 1 : -1, // qaysi tomondan kelyapti
+      right = (w.x - n.x) * -n.uz + (w.z - n.z) * n.ux,
+      kerb = (right >= 0 ? 1 : -1) * Math.max(0, n.q.r.w / 2 - car.spec.W / 2 - 0.15),
+      half = w.spec ? w.spec.L / 2 : 0.6;
+    let best = null,
+      bd = 1e9;
+    for (const s of [e, -e])
+      for (const gap of q.kind === 'patrul' ? [3.4, 5.5, 8] : [2.6, 4.5, 7])
+        for (const l of [right, kerb, kerb + Math.sign(kerb) * 0.8]) {
+          const D = (half + gap + car.spec.L / 2) * s,
+            x = n.x + n.ux * D - n.uz * l,
+            z = n.z + n.uz * D + n.ux * l,
+            at = (f) => [x + n.ux * f, z + n.uz * f],
+            c = (s === e ? 0 : 7) + gap + Math.min(Math.abs(l - right), Math.abs(l - kerb) + 0.5) * 2;
+          if (c >= bd || ![-2.2, 0, 2.2].every((f) => clear(this.map, ...at(f), car.y, 0.95))) continue;
+          const no =
+            this.jobs.some((o) => o !== q && o.spot && Math.hypot(o.spot.x - x, o.spot.z - z) < 7) ||
+            this.T.cars.some(
+              (o) =>
+                o !== car &&
+                o !== w &&
+                o.v < 1.5 &&
+                Math.abs(o.y - car.y) < 2 &&
+                [-2, 2].some((f) => Math.hypot(o.x - at(f)[0], o.z - at(f)[1]) < o.spec.L / 2 + 0.5),
+            );
+          if (no) continue;
+          bd = c;
+          best = { x, z };
+        }
+    return best;
   }
   // evakuator turadigan joy: urilgan mashinaning oldi, orqasi bilan unga qaragan
   berth(q, w) {
@@ -342,9 +297,10 @@ export class Rescue extends Driver {
   // ---------- qadam ----------
   step(dt, env) {
     this.env = env;
+    this.tick = (this.tick || 0) + 1;
     for (const k in this.rest) this.rest[k] = Math.max(0, this.rest[k] - dt);
     this.watch(env);
-    for (const q of [...this.jobs]) {
+    for (const q of [...this.jobs].sort((a, b) => RANK[a.kind] - RANK[b.kind])) {
       q.t += dt;
       if (q.car && !this.T.cars.includes(q.car)) q.car = null;
       if (!this.valid(q) || (q.st !== 'call' && !q.car)) this.cancel(q, 'yo‘q');
@@ -353,35 +309,67 @@ export class Rescue extends Driver {
         if (q.me && q.kind === 'evak') this.end(q);
         else this.cancel(q, 'kech');
       } else if (q.st === 'call') {
-        if (q.t > AID.call) this.send(q, env);
-      } else if (!q.car.loose) this[q.kind](q, dt);
+        this.send(q, env);
+      } else {
+        if (q.st === 'go') this.hop(q, env);
+        if (!q.car.loose) this[q.kind](q, dt);
+      }
     }
+    this.leaving(dt, env);
+    // patrul turgan joyda oqim to'siqni tezroq chetlab o'tadi
+    this.T.rule = this.jobs
+      .filter((q) => q.kind === 'patrul' && q.st === 'work')
+      .map((q) => ({ x: q.car.x, z: q.car.z, R: AID.rule }));
     this.carry();
+  }
+  // Joyiga yetib boradi. Yetgan bo'lsa true
+  come(q, dt, stop) {
+    const { car } = q,
+      p = this.place(q),
+      d = Math.hypot(p.x - car.x, p.z - car.z);
+    q.look = (q.look || 0) - dt;
+    if (d < 60 && q.look <= 0 && Math.abs((p.y || 0) - car.y) < 2.5) {
+      q.look = 0.7;
+      q.spot = this.stand(q, p);
+    }
+    const s = d < 45 && !this.nav.blocked(car.x, car.z, p.x, p.z) && q.spot,
+      left = s ? this.reach(car, dt, s.x, s.z, p.y, 0.8, AID.max[q.kind]) : 99;
+    if (!s) this.reach(car, dt, p.x, p.z, p.y, stop, AID.max[q.kind]);
+    q.slow = car.v < 0.8 && d < 28 ? q.slow + dt : Math.max(0, q.slow - dt);
+    // yo'l band bo'lsa qolganini piyoda boradi
+    if (!((left < 1.6 && car.v < 1.5) || (!s && d < stop + 2 && car.v < 0.8) || q.slow > 1)) return false;
+    q.st = 'work';
+    Object.assign(car, { path: null, rev: null });
+    this.on.come?.(q);
+    return true;
   }
   tez(q, dt) {
     const { car } = q,
-      p = this.place(q),
-      stop = q.c ? car.spec.front + q.c.spec.L / 2 + 2.4 : 6.5,
-      d = Math.hypot(p.x - car.x, p.z - car.z);
-    if (q.st === 'go') {
-      this.reach(car, dt, p.x, p.z, p.y, stop, AID.max.tez);
-      q.slow = car.v < 0.6 && d < 24 ? q.slow + dt : 0;
-      // yo'l band bo'lsa qolganini hamshira piyoda boradi
-      if ((d < stop + 2 && car.v < 0.6) || q.slow > 5) {
-        q.st = 'work';
-        this.on.come?.(q);
-      }
-      return;
-    }
+      p = this.place(q);
+    if (q.st === 'go') return void this.come(q, dt, q.c ? car.spec.front + q.c.spec.L / 2 + 2.4 : 6.5);
     this.stay(car, dt);
     // oqim hamshiralar va zambilni ham aylanib o'tadi
     if (q.man) this.env.block?.push([p.x, p.z, 1.7]);
-    if (q.me && d > 32) return this.cancel(q, 'uzoq');
+    if (q.me && Math.hypot(p.x - car.x, p.z - car.z) > 36) return this.cancel(q, 'uzoq');
     // o'yinchi yurib tursa davolab bo'lmaydi
     if (!q.me || (p.speed || 0) < 1) q.work += dt;
-    if (q.work > AID.care) {
-      this.end(q);
-    }
+    if (q.work > AID.care) this.end(q);
+  }
+  // patrul: joyni qo'riqlaydi va oqimni o'tkazib turadi, boshqalar ishini tugatguncha
+  patrul(q, dt) {
+    const { car } = q;
+    if (q.st === 'go') return void this.come(q, dt, car.spec.front + q.c.spec.L / 2 + 3);
+    this.stay(car, dt);
+    q.work += dt;
+    // evakuatorga joy qolmagan bo'lsa bo'shatib beradi
+    const more = this.jobs.some(
+      (o) =>
+        o !== q &&
+        o.c &&
+        Math.hypot(o.c.x - q.c.x, o.c.z - q.c.z) < AID.same &&
+        (o.kind === 'tez' || o.st === 'work'),
+    );
+    if (q.work > AID.guard[more ? 1 : 0]) this.end(q);
   }
   evak(q, dt) {
     const { car } = q,
@@ -394,7 +382,7 @@ export class Rescue extends Driver {
         (!q.spot || Math.hypot(w.x - q.wx, w.z - q.wz) > 1) &&
         (q.look = (q.look || 0) - dt) <= 0
       ) {
-        q.look = 1;
+        q.look = 0.6;
         q.spot = this.berth(q, w);
         q.wx = w.x;
         q.wz = w.z;
@@ -408,11 +396,12 @@ export class Rescue extends Driver {
       q.slow = car.v < 0.4 && d < 26 ? q.slow + dt : 0;
       const [bx, bz] = local(car, -car.spec.rear),
         back = Math.abs(wrap(Math.atan2(w.x - bx, w.z - bz) - car.h - Math.PI));
-      if (car.v < 0.3 && d < 16 && (back < 1 ? left < 0.8 || q.slow > 2.5 : back < 1.75 && q.slow > 4))
+      if (car.v < 0.3 && d < 16 && (back < 1 ? left < 0.8 || q.slow > 1.2 : back < 1.75 && q.slow > 2))
         return this.hitch(q, w);
-      if (!q.me && q.slow > 14) return this.cancel(q, 'joy yo‘q');
+      if (!q.me && q.slow > (this.jobs.some((o) => o !== q && o.c === w) ? 25 : 9))
+        return this.cancel(q, 'joy yo‘q');
       // o'yinchining mashinasiga oldidan ham ilaveradi: qolgani qora ekran ortida
-      if (q.me && q.slow > 5 && d < 20) return this.hitch(q, w);
+      if (q.me && q.slow > 2 && d < 24) return this.hitch(q, w);
       return;
     }
     this.stay(car, dt);
@@ -421,12 +410,12 @@ export class Rescue extends Driver {
       const aid = this.mine('tez');
       if (aid && aid.t < AID.late) return;
       q.work += dt;
-      if (d > 32) return this.cancel(q, 'uzoq');
-      if (q.work > 1.5 && (w.speed || 0) < 1) this.end(q);
+      if (d > 36) return this.cancel(q, 'uzoq');
+      if (q.work > 1.2 && (w.speed || 0) < 1) this.end(q);
       return;
     }
     // tez yordam ishini tugatguncha kutadi
-    if (!q.pull.s && this.jobs.some((o) => o.kind === 'tez' && o.c === q.c && o.t < 70)) return;
+    if (!q.pull.s && this.jobs.some((o) => o.kind === 'tez' && o.c === q.c && o.t < 40)) return;
     if ((q.work += dt) > AID.open) this.winch(q, dt);
   }
   stay(c, dt) {

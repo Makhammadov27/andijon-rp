@@ -372,11 +372,12 @@ Zararni to‘ladi: ${som(n)}`,
       people.step(dt, t, env);
       env.folk = people.all;
       if (getMode() === 'play') {
+        rescue.hot = !!police.chase;
         rescue.step(dt, env);
         if (propsView.ready) props.step(dt, traffic.cars, rescue.jobs, env);
         let near = 1e9;
         for (const q of rescue.jobs)
-          if (q.kind === 'tez' && q.st === 'go')
+          if (q.kind !== 'evak' && q.st === 'go' && q.car)
             near = Math.min(near, Math.hypot(q.car.x - m.x, q.car.z - m.z));
         wail.update(near < 1e9, near, t);
       }

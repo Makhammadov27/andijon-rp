@@ -57,4 +57,5 @@ export const KINDS = [...PARKED, ...BIG, ...Object.keys(HELP)];
 export const specOf = (kind) => CARS[PARKED[kind]] || SPEC[KINDS[kind]];
 export const BUS = KINDS.indexOf('avtobus');
 export const TEZ = KINDS.indexOf('tez'),
-  EVAK = KINDS.indexOf('evakuator');
+  EVAK = KINDS.indexOf('evakuator'),
+  PATRUL = KINDS.indexOf('malibu');
