@@ -1,5 +1,6 @@
 // O'yin mantig'i sinovi: iqtisod, GPS, ishlar, biznes va jarimalar haqiqiy xaritada
 import { readFileSync } from 'node:fs';
+import { RASTA } from '../src/rasta.js';
 import { CityMap } from '../src/map.js';
 import { GameState } from '../src/game/state.js';
 import { Nav, along } from '../src/game/nav.js';
@@ -55,7 +56,8 @@ const live = (s, sec, dt = 0.5) => {
 ok(
   'do‘konlar ro‘yxati to‘g‘ri',
   Object.entries(SHOP).every(
-    ([k, q]) => rp.businesses.some((b) => b.type === k) && (q.bag || []).every((i) => ITEMS[i]),
+    ([k, q]) =>
+      (rp.businesses.some((b) => b.type === k) || RASTA[k]?.seller) && (q.bag || []).every((i) => ITEMS[i]),
   ),
 );
 

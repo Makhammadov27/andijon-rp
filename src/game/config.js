@@ -92,6 +92,8 @@ export const ITEMS = {
   non: { n: 'Andijon noni', p: 6_000, food: 22 },
   suv: { n: 'Suv 0,5 l', p: 4_000, water: 35 },
   meva: { n: 'Meva', p: 18_000, food: 14, water: 12 },
+  tarvuz: { n: 'Tarvuz', p: 25_000, food: 20, water: 45 },
+  patir: { n: 'Patir non', p: 12_000, food: 36 },
   aptechka: { n: 'Aptechka', p: 65_000, hp: 45 },
   vitamin: { n: 'Vitamin', p: 30_000, energy: 15, hp: 5 },
   ehtiyot: { n: 'Ta’mir to‘plami', p: 250_000, cond: 30 },
@@ -104,6 +106,22 @@ export const SHOP = {
   supermarket: MARKET,
   bozor: MARKET,
   'savdo-markazi': MARKET,
+  // ko'cha savdosi (src/rasta.js)
+  tarvuz: {
+    eat: [
+      { n: 'Bir tilim tarvuz', p: 5_000, food: 5, water: 18 },
+      { n: 'Bir tilim qovun', p: 6_000, food: 9, water: 14 },
+    ],
+    bag: ['tarvuz', 'meva'],
+  },
+  non: { eat: [{ n: 'Issiq non va choy', p: 8_000, food: 20, water: 15 }], bag: ['non', 'patir'] },
+  dokoncha: {
+    eat: [
+      { n: 'Muzqaymoq', p: 7_000, food: 8, water: 6 },
+      { n: 'Muzdek choy', p: 8_000, water: 28 },
+    ],
+    bag: ['suv'],
+  },
   dorixona: { bag: ['aptechka', 'vitamin'] },
   'ehtiyot-qismlar': { bag: ['ehtiyot'] },
   yoqilgi: { bag: ['suv'], fuel: true },

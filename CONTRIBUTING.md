@@ -35,12 +35,12 @@ Bir vaqtda bitta faylni ikki kishi o'zgartirmasin, shunda to'qnashuv chiqmaydi.
 | Yo'nalish | Fayllar |
 |---|---|
 | Mashina va fizika | `src/cars.js`, `src/physics.js`, `src/car.js`, `src/audio.js`, `src/map.js` |
-| Oqim, yuradigan odamlar, patrul | `src/life.js`, `src/traffic*.js`, `src/people*.js`, `src/police.js`, `src/roadgraph.js` |
+| Oqim, yuradigan odamlar, patrul | `src/life.js`, `src/traffic*.js`, `src/people*.js`, `src/odamlar.js`, `src/police.js`, `src/roadgraph.js` |
 | Piyoda, dron, bizneslar | `src/rp.js`, `src/city-api.js` |
 | Iqtisod, ishlar, biznes, telefon | `src/game/` |
 | Interfeys va xarita oynasi | `index.html`, `src/style.css`, `src/minimap.js`, `src/settings.js`, `src/input.js`, `src/tutorial.js` |
 | Shahar ovozi va radio | `src/ambient.js`, `src/audio.js` |
-| Shahar ko'rinishi | `src/world.js`, `src/citygeo.js`, `src/landmarks.js`, `src/street.js`, `src/signs.js`, `src/weather.js`, `src/interior.js` |
+| Shahar ko'rinishi | `src/world.js`, `src/citygeo.js`, `src/landmarks.js`, `src/street.js`, `src/rasta.js`, `src/signs.js`, `src/weather.js`, `src/interior.js` |
 | Xarita ma'lumoti va bizneslar ro'yxati | `tools/build-map.mjs`, `tools/rp.mjs`, `tools/nomlar.mjs` |
 | 3D modellar | `blender/`, `public/models/` |
 

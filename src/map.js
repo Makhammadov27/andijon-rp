@@ -271,6 +271,36 @@ export class CityMap {
     });
     return best;
   }
+  // atrofida r masofada to'siq yo'q (yerda)
+  open(x, z, r) {
+    let ok = true;
+    this.walls.each(x, z, r, (w) => {
+      if (!ok || w.y0 > 1.3 || w.y1 < 0.2) return;
+      const dx = w.bx - w.ax,
+        dz = w.bz - w.az,
+        t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - w.ax - dx * t, z - w.az - dz * t) < r) ok = false;
+    });
+    this.posts.each(x, z, r + 1, (p) => {
+      if (Math.hypot(x - p.x, z - p.z) < p.r + r) ok = false;
+    });
+    return ok;
+  }
+  // to'rt devorli to'siq: rasta, do'koncha, konteyner
+  addBox(x, z, h, w, d, y1) {
+    const s = Math.sin(h),
+      c = Math.cos(h),
+      q = [
+        [w / 2, d / 2],
+        [w / 2, -d / 2],
+        [-w / 2, -d / 2],
+        [-w / 2, d / 2],
+      ].map(([a, b]) => [x + c * a + s * b, z - s * a + c * b]);
+    q.forEach(([ax, az], i) => {
+      const [bx, bz] = q[(i + 1) % 4];
+      this.walls.add({ ax, az, bx, bz, y0: -1, y1, solid: false }, ax, az, bx, bz);
+    });
+  }
   inside(x, z) {
     let hit = null;
     this.bld.each(x, z, 0.1, (b) => {

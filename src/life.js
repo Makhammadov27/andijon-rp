@@ -1,4 +1,5 @@
 // Shahar hayoti: mashinalar oqimi, piyodalar, patrul. main.js shu fayl orqali ulanadi.
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Streets, Traffic } from './traffic.js';
 import { TrafficView } from './traffic-view.js';
 import { Walks, People } from './people.js';
@@ -14,6 +15,7 @@ export function createLife({
   world,
   rp,
   parts,
+  folk: extra,
   game,
   v,
   man,
@@ -27,7 +29,7 @@ export function createLife({
     streets = new Streets(map, rp, world.signals),
     traffic = new Traffic(streets, { max: 32 }),
     view = new TrafficView(scene, world, 44),
-    people = new People(new Walks(map, streets.Z), { max: 38 }),
+    people = new People(new Walks(map, streets.Z), { max: 38, kinds: ['erkak', ...Object.keys(extra)] }),
     folk = { past: 24, orta: 36, yuqori: 46 },
     env = { x: 0, z: 0, sees: (x, z, r) => world.view.sees(x, z, r), v, man: null, drive: false, block: [] };
   let warn = 0,
@@ -41,9 +43,8 @@ export function createLife({
   const st = world.people,
     pview = new PeopleView(
       scene,
-      parts,
-      st.m[0][0].map((m) => m.geometry),
-      260,
+      { erkak: { ...parts, uzoq: mergeGeometries(st.m[0][0].map((m) => m.geometry)) }, ...extra },
+      200,
     );
   people.statics(st.data, st.cells);
   st.update = () => {};

@@ -16,6 +16,7 @@ import { Sound } from './audio.js';
 import { MiniMap, MAPKIND } from './minimap.js';
 import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
+import { RASTA, placeStalls, asShop } from './rasta.js';
 import { cityApi } from './city-api.js';
 import { createGame, savedCar } from './game/index.js';
 import { createLife } from './life.js'; // qism-harakat
@@ -38,7 +39,7 @@ const store = {
 const GFX = {
     past: { label: 'Past', far: 420, px: 0.8, sh: 0 },
     orta: { label: 'O‘rta', far: 620, px: 0.9, sh: 1536 },
-    yuqori: { label: 'Yuqori', far: 950, px: 1.5, sh: 2048 },
+    yuqori: { label: 'Yuqori', far: 950, px: 1.5, sh: 1536 },
   },
   ACTS = { walk: 'Piyoda', drive: 'Mashinada', drone: 'Dron' };
 let gfx = store.get('gfx', 'orta'),
@@ -110,7 +111,10 @@ async function boot() {
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2400),
     map = new CityMap(d, rp, A.manifest),
+    stalls = (A.rasta = placeStalls(map, rp, d)),
+    shops = stalls.filter((o) => RASTA[o.k].seller).map(asShop),
     world = new World(scene, d, A, rp, A.manifest);
+  for (const o of stalls) map.addBox(o.x, o.z, o.h, RASTA[o.k].w, RASTA[o.k].d, RASTA[o.k].y1);
   for (const [t, p] of world.build()) await progress(t, p);
   const garage = {}; // bir marta yuklangan mashinalar
   const getCar = async (id) =>
@@ -534,15 +538,17 @@ async function boot() {
       return e;
     };
     add('h2', b.name);
-    add('p', TYPE[b.type] || b.type, 'type');
+    add('p', b.rasta ? 'Ko‘cha savdosi' : TYPE[b.type] || b.type, 'type');
     const dl = document.createElement('dl');
-    for (const [k, x] of [
-      ['Raqami', b.id],
-      ['Egasi', o.owner || (o.forSale ? 'Sotuvda' : 'Davlat')],
-      ...(o.forSale ? [['Narxi', (o.price / 1e6).toLocaleString('ru-RU') + ' mln so‘m']] : []),
-      ['Parkovka', b.parking.length ? b.parking.length + ' joy' : 'yo‘q'],
-      ['Model', REF[b.ref]],
-    ]) {
+    for (const [k, x] of b.rasta
+      ? []
+      : [
+          ['Raqami', b.id],
+          ['Egasi', o.owner || (o.forSale ? 'Sotuvda' : 'Davlat')],
+          ...(o.forSale ? [['Narxi', (o.price / 1e6).toLocaleString('ru-RU') + ' mln so‘m']] : []),
+          ['Parkovka', b.parking.length ? b.parking.length + ' joy' : 'yo‘q'],
+          ['Model', REF[b.ref]],
+        ]) {
       const r = document.createElement('div'),
         a = document.createElement('dt'),
         c = document.createElement('dd');
@@ -959,7 +965,15 @@ async function boot() {
           target = { car: true };
           tip = 'Mashinaga o‘tirish';
         } else {
-          const b = api2.nearest(man.x, man.z, 3.4);
+          let b = api2.nearest(man.x, man.z, 3.4),
+            bd = b ? Math.hypot(b.interaction.p[0] - man.x, b.interaction.p[1] - man.z) : 1.9;
+          for (const q of shops) {
+            const e = Math.hypot(q.interaction.p[0] - man.x, q.interaction.p[1] - man.z);
+            if (e < bd) {
+              bd = e;
+              b = q;
+            }
+          }
           if (b && man.y < 2) {
             target = b;
             tip = b.name;
@@ -1047,6 +1061,7 @@ async function boot() {
     world,
     rp,
     parts: A.man,
+    folk: A.folk,
     game,
     v,
     man,
