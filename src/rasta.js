@@ -4,7 +4,7 @@
 export const RASTA = {
   tarvuz: { n: 'Qovun-tarvuz rastasi', w: 3, d: 2, y1: 1.9, seller: [0.5, -0.65] },
   non: { n: 'Issiq non', w: 1.8, d: 1.9, y1: 1.9, seller: [0, -0.6] },
-  dokoncha: { n: 'Do‘koncha', w: 2.5, d: 2, y1: 2.5, seller: [0, -0.1] },
+  dokoncha: { n: 'Do‘koncha', w: 2.5, d: 2, y1: 2.5, seller: [0, 0.3] },
   konteyner: { n: 'Chiqindi konteyneri', w: 1.3, d: 1, y1: 1.2 },
 };
 export const ORDER = Object.keys(RASTA);

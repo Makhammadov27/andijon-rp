@@ -576,9 +576,9 @@ def build_dokoncha():
     add_box(p, -1.04, 1.68, 0.80, 0.12, 1.28, 0.12, KIOSK_TRIM)
     add_box(p, 1.04, 1.68, 0.80, 0.12, 1.28, 0.12, KIOSK_TRIM)
     add_box(p, 0.0, 2.28, 0.80, 2.20, 0.12, 0.12, KIOSK_TRIM)
-    # Yengil oyna (o'ng va chap yonlari ochiq/shisha, o'rtasi savdo darchasi)
-    for sx in (-0.62, 0.62):
-        add_box(p, sx, 1.65, 0.80, 0.68, 1.16, 0.03, GLASS)
+    # Savdo darchasi keng ochiq, sotuvchi ko'rinib turadi. Surilgan oynalar ikki chetda
+    for sx in (-0.84, 0.84):
+        add_box(p, sx, 1.65, 0.80, 0.28, 1.16, 0.03, GLASS)
     # Yon eshik (+X)
     add_box(p, 1.205, 1.14, -0.25, 0.04, 1.96, 0.78, KIOSK_TRIM)
     add_box(p, 1.23, 1.06, 0.04, 0.04, 0.05, 0.12, STEEL)

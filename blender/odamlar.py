@@ -96,9 +96,9 @@ class Part:
         ca = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER')
         idx = 0
         for f, c in zip(self.F, self.K):
-            rgba = (c[0], c[1], c[2], 1.0)
-            for _ in f:
-                ca.data[idx].color = rgba
+            for k in range(len(f)):
+                q = c[k] if isinstance(c, list) else c
+                ca.data[idx].color = (q[0], q[1], q[2], 1.0)
                 idx += 1
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(52))
@@ -119,7 +119,7 @@ def _ring(y, rx, rz, cx=0.0, cz=0.0, n=10, p=0.92, ripple=None):
     return pts
 
 
-def add_loft(part, secs, col, n=10, p=0.9, cap0=True, cap1=True, color_fn=None, ripple=None):
+def add_loft(part, secs, col, n=10, p=0.9, cap0=True, cap1=True, color_fn=None, ripple=None, vert_fn=None):
     rings, verts = [], []
     for ri, s in enumerate(secs):
         y, rx, rz, cx, cz = s
@@ -150,6 +150,9 @@ def add_loft(part, secs, col, n=10, p=0.9, cap0=True, cap1=True, color_fn=None, 
         bm.faces.new([bv[k] for k in f])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.verts.index_update()
+    if vert_fn:  # rang yuzaga emas, nuqtaga
+        vc = [vert_fn(ri, i, secs[ri][0]) for ri in range(len(rings)) for i in range(n)]
+        cols = [[vc[v.index] for v in f.verts] for f in bm.faces]
     part.add_raw([v.co.copy() for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces], cols)
     bm.free()
 
@@ -248,15 +251,14 @@ def add_face_features(part, skin_col, brow_col, lip_col, y_eye=0.145, eye_x=0.03
 
 
 # ---------- Naqshlar (sof oq ustida 2-3 xil kulrang) ----------
-def atlas_color(ri, si, y, ang):
-    phase = (si + ri) % 4
-    if phase == 0:
-        return GR(0.32)
-    if phase == 2:
-        return GR(0.58)
-    if (si % 2 == 0) and (ri % 2 == 1):
-        return GR(0.80)
-    return WHITE
+def atlas_color(ri, i, y):
+    """Atlas: tik yo'llar, chetlari yumshoq va to'lqinli. Rang nuqtaga beriladi, oradagisi silliq o'tadi."""
+    k = i % 4
+    if k == 0:
+        return GR(0.30)
+    if k == 2:
+        return WHITE
+    return GR(0.46) if ri % 2 else GR(0.94)
 
 
 def chopon_color(ri, si, y, ang):
@@ -266,8 +268,8 @@ def chopon_color(ri, si, y, ang):
 
 
 # ---------- Umumiy etak ichki astar yordamchisi ----------
-def add_lined_skirt(part, skirt_secs, n_sk, p, color_fn, ripple=None, hem_col=None):
-    add_loft(part, skirt_secs, WHITE, n=n_sk, p=p, cap0=True, cap1=False, color_fn=color_fn, ripple=ripple)
+def add_lined_skirt(part, skirt_secs, n_sk, p, color_fn, ripple=None, hem_col=None, vert_fn=None):
+    add_loft(part, skirt_secs, WHITE, n=n_sk, p=p, cap0=True, cap1=False, color_fn=color_fn, ripple=ripple, vert_fn=vert_fn)
     inner_secs = [(y, max(0.05, rx - 0.016), max(0.05, rz - 0.016), cx, cz) for (y, rx, rz, cx, cz) in skirt_secs]
     iv, ifa, irings = [], [], []
     for s in inner_secs:
@@ -315,7 +317,7 @@ def build_ayol():
         ( 0.47, 0.176, 0.104, 0.0, 0.0),
         ( 0.53, 0.125, 0.086, 0.0, 0.0),
         ( 0.56, 0.072, 0.068, 0.0, 0.004),
-    ], WHITE, n=10, p=0.92, color_fn=atlas_color)
+    ], WHITE, n=16, p=0.92, vert_fn=atlas_color)
     add_loft(tana, [(-0.015, 0.152, 0.112, 0.0, 0.0), (0.042, 0.148, 0.108, 0.0, 0.0)], GR(0.28), n=10, p=0.92)
     add_loft(tana, [(0.515, 0.095, 0.082, 0.0, 0.006), (0.558, 0.075, 0.070, 0.0, 0.005)], GR(0.32), n=8, p=0.95)
     add_loft(tana, [(0.53, 0.056, 0.056, 0.0, 0.008), (0.59, 0.052, 0.054, 0.0, 0.010), (0.628, 0.049, 0.050, 0.0, 0.010)], SKIN_AYOL, n=8, p=1.0)
@@ -331,8 +333,7 @@ def build_ayol():
         (-0.500, 0.320, 0.382, 0.0, 0.0),
         (-0.560, 0.330, 0.402, 0.0, 0.0),
     ]
-    add_lined_skirt(etak, skirt_secs, 12, 0.76,
-                    lambda ri, si, y, a: GR(0.32) if y < -0.505 else atlas_color(ri, si, y, a), ripple=pleat)
+    add_lined_skirt(etak, skirt_secs, 24, 0.76, None, ripple=pleat, vert_fn=atlas_color)
     parts['etak'] = etak
 
     bosh = Part('ayol_bosh')
@@ -362,7 +363,7 @@ def build_ayol():
 
     yelka = Part('ayol_yelka')
     add_ellipsoid(yelka, 0.0, 0.004, 0.0, 0.054, 0.052, 0.056, WHITE, nu=6, nv=3)
-    add_loft(yelka, [(-0.275, 0.043, 0.045, 0.0, 0.0), (-0.180, 0.047, 0.049, 0.0, 0.0), (-0.060, 0.054, 0.056, 0.0, 0.0), (0.025, 0.048, 0.052, 0.0, 0.0)], WHITE, n=7, p=0.92, color_fn=atlas_color)
+    add_loft(yelka, [(-0.275, 0.043, 0.045, 0.0, 0.0), (-0.180, 0.047, 0.049, 0.0, 0.0), (-0.060, 0.054, 0.056, 0.0, 0.0), (0.025, 0.048, 0.052, 0.0, 0.0)], WHITE, n=8, p=0.92, vert_fn=atlas_color)
     add_loft(yelka, [(-0.280, 0.046, 0.048, 0.0, 0.0), (-0.245, 0.047, 0.049, 0.0, 0.0)], GR(0.32), n=7, p=0.92)
     add_ellipsoid(yelka, 0.0, -0.280, 0.0, 0.041, 0.043, 0.042, SKIN_AYOL, nu=6, nv=3)
     parts['yelka'] = yelka
@@ -390,9 +391,9 @@ def build_ayol():
         add_box(u, s * 0.095, 0.038, 0.038, 0.088, 0.076, 0.21, SHOE_AYOL)
         add_loft(u, [(0.07, 0.042, 0.046, s * 0.095, 0.0), (0.42, 0.052, 0.056, s * 0.095, 0.0)], LOZIM_AYOL, n=5, p=0.95)
     add_loft(u, [(0.39, 0.295, 0.340, 0.0, 0.0), (0.68, 0.255, 0.250, 0.0, 0.0), (0.99, 0.158, 0.120, 0.0, 0.0)],
-             WHITE, n=8, p=0.95, color_fn=lambda ri, si, y, a: GR(0.32) if ri == 0 else (GR(0.60) if (ri + si) % 2 == 0 else WHITE))
+             WHITE, n=8, p=0.95, vert_fn=lambda ri, i, y: WHITE if i % 2 else GR(0.36))
     add_loft(u, [(0.96, 0.150, 0.106, 0.0, 0.0), (1.24, 0.178, 0.122, 0.0, 0.008), (1.46, 0.180, 0.106, 0.0, 0.0), (1.53, 0.075, 0.070, 0.0, 0.004)],
-             WHITE, n=8, p=0.92, color_fn=lambda ri, si, y, a: GR(0.30) if ri == 0 else (GR(0.66) if si % 2 == 0 else WHITE))
+             WHITE, n=8, p=0.92, vert_fn=lambda ri, i, y: WHITE if i % 2 else GR(0.36))
     for s in (1, -1):
         add_loft(u, [(1.13, 0.042, 0.044, s * 0.212, 0.0), (1.42, 0.050, 0.052, s * 0.205, 0.0)], WHITE, n=5, p=0.92)
         add_loft(u, [(0.79, 0.025, 0.032, s * 0.218, 0.005), (1.13, 0.037, 0.039, s * 0.212, 0.0)], SKIN_AYOL, n=5, p=0.95)
