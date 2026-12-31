@@ -1,3 +1,4 @@
+import { shadowOnly } from './soya.js';
 import * as THREE from 'three';
 import { PARKED, parkedKind } from './cars.js';
 import { TALL } from './trees.js';
@@ -376,15 +377,6 @@ function impostor(k) {
   return g;
 }
 
-// Faqat soya tushiradigan (o'zi ko'rinmaydigan) obyekt
-export function shadowOnly(m) {
-  m.castShadow = true;
-  m.receiveShadow = false;
-  const g = (m.geometry = m.geometry.clone());
-  m.onBeforeShadow = () => g.setDrawRange(0, Infinity);
-  m.onBeforeRender = () => g.setDrawRange(0, 0);
-  return m;
-}
 // Kamera ko'radigan sektor (tepadan qaraganda). Pastga tik qaralsa sektor yo'q: hammasi ko'rinadi
 class View {
   constructor() {
