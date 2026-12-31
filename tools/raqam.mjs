@@ -1,10 +1,21 @@
 // Davlat raqamini mashinadagi o'z joyiga qo'yadi: node tools/raqam.mjs
 // Haydaladigan (cars/*.glb) va ko'chadagi (kocha.glb) modellarni birga tuzatadi, qayta ishga tushirsa ham bo'ladi.
-// Ko'chadagi modelda raqam umuman bo'lmasa (nexia2), haydaladigan modeldan ko'chirib qo'shadi.
+// Ko'chadagi modelda raqam umuman bo'lmasa (nexia2, k3, seal6), haydaladigan modeldan ko'chirib qo'shadi.
 // Balandliklar blender/mashinalar.py dagi `plate` bilan bir xil bo'lsin.
 import { readFileSync, writeFileSync } from 'node:fs';
 // raqam markazining balandligi (m): old, orqa
-const Y = { nexia2: [0.475, 0.835], nexia3: [0.385, null], damas: [0.5, 0.94] };
+const Y = {
+  nexia2: [0.475, 0.835],
+  nexia3: [0.385, null],
+  damas: [0.5, 0.94],
+  // bamperdagi nomer o'yig'i yoki taxtachasi
+  cobalt: [null, 0.485],
+  k5: [null, 0.425],
+  k3: [0.532, 0.549],
+  chazor: [null, 0.495],
+  songplus: [0.6, 0.615],
+  seal6: [0.545, 0.463],
+};
 const HW = 0.26, // yarim eni
   HH = 0.056, // yarim bo'yi
   GAP = 0.008; // kuzovdan masofa
@@ -74,6 +85,27 @@ const bounds = (P) => {
   P.a.max = [0, 1, 2].map((k) => P.d.reduce((m, v, i) => (i % 3 === k ? Math.max(m, v) : m), -Infinity));
 };
 
+// Raqam yuzasi: pastki chetidan yuqoriga (t: 0..1) va kuzovdan tashqariga (o)
+const frame = (V, s) => {
+  const ys = V.map((v) => v[1]),
+    lo = Math.min(...ys),
+    h = Math.max(...ys) - lo,
+    z = (up) => V.find((v) => v[1] > lo + h / 2 === up)[2],
+    zl = z(false),
+    dz = z(true) - zl,
+    L = Math.hypot(h, dz),
+    N = [(-dz * s) / L, (h * s) / L],
+    w = Math.max(...V.map((v) => v[0]));
+  return {
+    to: ([x, y, Z]) => {
+      const o = (y - lo) * N[0] + (Z - zl) * N[1],
+        t = ((y - lo) * h + (Z - zl) * dz) / (L * L);
+      return Math.abs(x) < w + 0.002 && t > -0.01 && t < 1.01 && o > 0.001 && o < 0.006 ? [t, o] : null;
+    },
+    at: (x, [t, o]) => [x, lo + h * t + N[0] * o, zl + dz * t + N[1] * o],
+    N: [0, ...N],
+  };
+};
 let kocha = open('kocha.glb');
 for (const id in Y) {
   const car = open(id + '.glb'),
@@ -102,7 +134,8 @@ for (const id in Y) {
       }
     return best;
   };
-  const moved = [];
+  const moved = [],
+    text = []; // [eski yuza, yangi yuza]: ustidagi harflar uchun
   for (const s of [1, -1]) {
     const y0 = Y[id][s > 0 ? 0 : 1];
     if (y0 === null) continue;
@@ -122,8 +155,16 @@ for (const id in Y) {
     const z0 = Math.max(...S.map(([y, z]) => z - k * y)) + GAP,
       L = Math.hypot(1, k);
     const { P, N } = plate,
-      V = [...Array(P.a.count).keys()].filter((i) => P.d[i * 3 + 2] * s > 0),
+      V = [...Array(P.a.count).keys()].filter(
+        (i) => P.d[i * 3 + 2] * s > 0 && Math.abs(P.d[i * 3]) > 0.1, // k5 da nol o'lchamli ortiqcha bo'lak bor
+      ),
       cy = V.reduce((q, i) => q + P.d[i * 3 + 1], 0) / V.length;
+    const pts = () => V.map((i) => [...P.d.subarray(i * 3, i * 3 + 3)]),
+      was = frame(pts(), s),
+      // k5 harflari o'sha ortiqcha bo'lak bilan birga hisoblangan (cho'zilgan) yuzada terilgan
+      all = [];
+    for (let i = 0; i < P.d.length; i += 3) if (P.d[i + 2] * s > 0) all.push([...P.d.subarray(i, i + 3)]);
+    const wide = all.length > V.length ? frame(all, s) : null;
     for (const i of V) {
       const old = [...P.d.subarray(i * 3, i * 3 + 3)],
         t = (Math.sign(old[1] - cy) * HH) / L,
@@ -133,6 +174,9 @@ for (const id in Y) {
       P.d.set(now, i * 3);
       N.d.set(nor, i * 3);
     }
+    const now = frame(pts(), s);
+    text.push([was, now, s]);
+    if (wide) text.push([wide, now, s]);
     console.log(
       id,
       s > 0 ? 'old' : 'orqa',
@@ -158,7 +202,16 @@ for (const id in Y) {
       let n = 0;
       for (let i = 0; i < P.d.length; i += 3) {
         const q = moved.find(([o]) => Math.hypot(P.d[i] - o[0], P.d[i + 1] - o[1], P.d[i + 2] - o[2]) < 1e-3);
-        if (!q) continue;
+        if (!q) {
+          for (const [was, now, s] of text) {
+            const p = P.d[i + 2] * s > 0 && was.to(P.d.subarray(i, i + 3));
+            if (!p) continue;
+            P.d.set(now.at(P.d[i], p), i);
+            N.d.set(now.N, i);
+            break;
+          }
+          continue;
+        }
         P.d.set(q[1], i);
         N.d.set(q[2], i);
         n++;
@@ -272,7 +325,8 @@ for (const m of kocha.j.meshes) {
     idx = [];
   for (const s of P ? [1, -1] : []) {
     const V = [];
-    for (let i = 0; i < P.length; i += 3) if (P[i + 2] * s > 0) V.push([P[i], P[i + 1], P[i + 2]]);
+    for (let i = 0; i < P.length; i += 3)
+      if (P[i + 2] * s > 0 && Math.abs(P[i]) > 0.1) V.push([P[i], P[i + 1], P[i + 2]]);
     if (!V.length) continue;
     const lo = Math.min(...V.map((v) => v[1])),
       hi = Math.max(...V.map((v) => v[1])),

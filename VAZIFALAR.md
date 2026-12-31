@@ -27,6 +27,8 @@ Jonivorlar: kaptar galalari odam yoki mashina yaqinlashsa uchib, boshqa joyga qo
 
 Haydash paneli (`haydash`): burilish chiroqlari (burilgach o'zi o'chadi), avariyka, yaqin va uzoq chiroq, signal, "Yana" tugmalari. Tezlik belgisi ko'chaga qaraydi: katta ko'cha 70, mahalla 50, hovli 30, 50 belgisidan keyin 250 metr 50. Radar ham shu cheklovga qaraydi, lekin 50 dan pastiga jarima yozmaydi. Mantiq: `src/haydash.js`, sinov: `tools/test-haydash.mjs`.
 
+Mashina chiroqlari: burilish chirog'i fonarning o'zida yonadi, qaysi bo'lagi yonishi `src/povorot.js` dagi `TURN` jadvalida. Oqimdagi mashinalarning fara va fonar shu'lasi `src/cars.js` dagi `LAMP` da. Yangi mashina qo'shilsa ikkalasiga ham yoziladi, `tools/test-mashina.mjs` chiroq va raqam joyini tekshiradi.
+
 Katta xarita: `src/xarita.js`, ro'yxat va qidiruv: `src/joylar.js`. Ikki joyga (6-maktab va N. To'xtasinov ko'chasi) mashina yo'li yo'q: ko'chasi tarmoqqa faqat o'yin chegarasidan tashqarida ulangan.
 
 Navigator diktori: gaplari `src/diktor.js`, ovozi `src/diktor-ovoz.js`, sinov `tools/test-diktor.mjs`. Brauzerda `uz-UZ` ovozi bo'lsa (Microsoft Edge) o'sha gapiradi, bo'lmasa matn kirillga o'girilib ruscha ovozga beriladi, u ham bo'lmasa faqat ohang va karta.

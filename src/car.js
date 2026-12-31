@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { plateTexture } from './textures.js';
 import { shadowOnly } from './world.js';
+import { createTurn } from './povorot.js';
 export const COLORS = [
   ['Oq', 0xe9e9e4],
   ['Anor', 0x6e0c14],
@@ -10,21 +11,6 @@ export const COLORS = [
   ['Qora', 0x0b0c0e],
   ['Yashil', 0x123c2d],
 ];
-let glowMap = null;
-const glow = () => {
-  if (glowMap) return glowMap;
-  const c = document.createElement('canvas'),
-    g = c.getContext('2d');
-  c.width = c.height = 64;
-  const q = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  q.addColorStop(0, '#fff');
-  q.addColorStop(0.22, 'rgba(255,255,255,.85)');
-  q.addColorStop(0.5, 'rgba(255,255,255,.2)');
-  q.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = q;
-  g.fillRect(0, 0, 64, 64);
-  return (glowMap = new THREE.CanvasTexture(c));
-};
 const SH = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 
 export class Car {
@@ -97,7 +83,7 @@ export class Car {
         roughness: 0.15,
         vertexColors: false,
       }),
-      amber: S({ color: 0xd97614, roughness: 0.2, vertexColors: false }),
+      amber: S({ color: 0xa8540f, roughness: 0.2, vertexColors: false }),
       plate: S({ map: plateTexture(), roughness: 0.5, vertexColors: false, side: THREE.DoubleSide }),
     });
     m.mat = S({ color: 0xffffff, roughness: 0.72 });
@@ -175,7 +161,14 @@ export class Car {
       g.add(sh);
     }
     if (spec.lamps) this.addLamps(model.carbody);
-    this.addBlinkers(model.carbody);
+    // damasda reflektor faqat orqa fonarda: old fara bilan birga yonmasin
+    this.shine = model.carbody.some((q) => {
+      if (q.material.name !== 'reflector') return false;
+      const a = q.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) if (a.getZ(i) > 0) return true;
+    });
+    this.turn = createTurn(body, model.carbody, spec);
+    this.night = 0;
     this.beam = new THREE.SpotLight(0xffefcf, 0, 80, 0.55, 0.75, 0.9);
     this.beam.position.set(0, 0.68, spec.front);
     this.beam.target.position.set(0, -0.35, 16);
@@ -221,6 +214,7 @@ export class Car {
   lights(night, low = night > 0.2, high = false) {
     const on = low || high;
     this.low = on;
+    this.night = night;
     this.beam.visible = night > 0.2; // kunduz yo'lga tushgan nur ko'rinmaydi
     this.beam.intensity = on ? (high ? 520 : 210) * night : 0;
     this.beam.distance = high ? 150 : 80;
@@ -228,59 +222,14 @@ export class Car {
     this.m.head.emissiveIntensity = on ? (high ? 8 : 5) : 0;
     if (this.lamps) this.lamps.visible = on;
     if (this.m.headtex) this.m.headtex.emissiveIntensity = on && !this.lamps ? (high ? 4.5 : 3) : 0;
-    if (this.spec.id !== 'asaka') {
+    if (this.spec.id !== 'asaka' && this.shine) {
       this.m.reflector.emissive.set(0xfff0d2);
       this.m.reflector.emissiveIntensity = on ? (high ? 1.6 : 0.9) : 0;
     }
   }
-  // Burilish chiroqlari: old va orqa fara burchagidagi sariq shu'la
-  addBlinkers(parts) {
-    const { spec } = this,
-      // chiroq bo'laklarining eng chetki nuqtalari o'rtasi
-      corner = (names, front) => {
-        const P = [];
-        for (const q of parts) {
-          if (!names.includes(q.material.name)) continue;
-          const a = q.geometry.attributes.position;
-          for (let i = 0; i < a.count; i++) {
-            const z = a.getZ(i);
-            if (a.getX(i) > 0 && a.getY(i) > 0.4 && (front ? z > spec.front - 0.8 : z < 0.7 - spec.rear))
-              P.push([a.getX(i), a.getY(i), z]);
-          }
-        }
-        if (P.length < 3) return [spec.W / 2 - 0.14, 0.72, front ? spec.front - 0.12 : 0.1 - spec.rear];
-        const X = Math.max(...P.map((p) => p[0])),
-          L = P.filter((p) => p[0] > X - 0.14),
-          mid = (k) => L.reduce((s, p) => s + p[k], 0) / L.length;
-        return [mid(0), mid(1), mid(2)];
-      },
-      m = new THREE.SpriteMaterial({
-        map: glow(),
-        color: 0xffa21f,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-        fog: false,
-      });
-    this.blink = [1, -1].map((s) => {
-      const g = new THREE.Group();
-      for (const [x, y, z, k] of [
-        [...corner(['lens', 'head', 'headtex'], true), 1],
-        [...corner(['tail', 'tailtex'], false), -1],
-      ]) {
-        const o = new THREE.Sprite(m);
-        o.position.set(s * (x + 0.05), y, z + k * 0.1);
-        o.scale.setScalar(0.42);
-        g.add(o);
-      }
-      g.visible = false;
-      this.body.add(g);
-      return g;
-    });
-  }
   signal(left, right) {
-    this.blink[0].visible = left;
-    this.blink[1].visible = right;
+    this.turn[0].set(left, this.night);
+    this.turn[1].set(right, this.night);
   }
   update(v) {
     const g = this.group;
