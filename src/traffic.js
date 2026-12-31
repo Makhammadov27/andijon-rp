@@ -105,6 +105,7 @@ export class Streets {
       });
       if (!best) continue;
       (best[0].halts ||= []).push(best[1] + 3);
+      (best[0].sheds ||= []).push([x, z, rp.bus[i + 2]]);
       this.halts++;
     }
   }
@@ -372,14 +373,15 @@ export class Traffic {
             : e > 0.5
               ? 0
               : Math.min(n - 1, c.lane)),
-      q = this.choose(r, lane, c.spec.big),
+      // route: src/avtobus.js bergan yo'nalish
+      q = c.route?.length ? c.route.shift() : this.choose(r, lane, c.spec.big),
       s0 = c.rail.raw ? c.rail.raw - 1 : 0;
     c.rail.add(r, (c.spec.big && r.broad) || r.lanes[lane]);
     c.plan.push({ r, s: s0 });
     for (const p of r.stops) if (p.zebra && s0 + p.s > c.s + 2) c.stops.push({ s: s0 + p.s, zebra: p.zebra });
     if (c.kind === BUS)
       for (const k of r.halts || [])
-        if (s0 + k > c.s + 12) c.stops.push({ s: s0 + k, stay: 6 + this.rng() * 5 });
+        if (s0 + k > c.s + 12) c.stops.push({ s: s0 + k, stay: 6 + this.rng() * 5, r, at: k });
     this.lamps(c);
     c.next = q;
     // chorraha hududlari; to'xtash chizig'i hudud ichida bo'lsa, hudud chiziqdan boshlanadi
@@ -429,7 +431,8 @@ export class Traffic {
     c.li = R.end;
     c.stops.sort((p, q) => p.s - q.s);
   }
-  spawn(r, k, kind) {
+  // route: shu yo'llardan yuradi (r dan keyingilari), tugasa o'zi tanlaydi
+  spawn(r, k, kind, route) {
     const spec = specOf(kind),
       c = {
         id: this.n++,
@@ -465,6 +468,7 @@ export class Traffic {
         h: 0,
         pitch: 0,
       };
+    if (route) c.route = [...route];
     this.push(c, r);
     while (c.next && c.rail.end - c.s < LOOK) this.push(c, c.next);
     // chorraha ichida paydo bo'lmasin
@@ -490,7 +494,7 @@ export class Traffic {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i],
         d = Math.hypot(c.x - x, c.z - z);
-      if (c.free) continue;
+      if (c.free || c.keep) continue; // keep: o'yinchi kutayotgan yoki minib ketayotgan avtobus
       if (d > gone || (c.dead && (d > view || !env.sees(c.x, c.z, 4)))) this.remove(i);
     }
     let left = fill ? 500 : 2;
@@ -762,7 +766,8 @@ export class Traffic {
     if (c.v < 0.3 && c.who) for (const q of c.zones) if (q.ok && q.a > f) this.free(c, q);
     c.go = c.zones.find((q) => !q.ok) || null;
     if (c.go) {
-      if (c.go.a - c.s < c.v * c.v * 0.22 + 14 && !c.red) c.wait += dt;
+      // yo'lovchisi bor avtobusga (keep) tezroq yo'l beriladi
+      if (c.go.a - c.s < c.v * c.v * 0.22 + 14 && !c.red) c.wait += c.keep ? dt * 3 : dt;
     }
   }
   // oldidagi to'siqqacha: [masofa, uning tezligi, turi]

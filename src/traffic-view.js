@@ -179,6 +179,7 @@ export class TrafficView {
     }
     this.head.count = this.tail.count = this.under.count = 0;
     for (const c of cars) {
+      if (c.inside) continue; // o'yinchi shu avtobusning ichida: o'rniga salon chiziladi
       const d = Math.hypot(c.x - cam.x, c.z - cam.z);
       if (d > world.far || (!world.view.sees(c.x, c.z, c.spec.big ? 9 : 5) && d > 40)) continue;
       const k = this.K[c.kind],

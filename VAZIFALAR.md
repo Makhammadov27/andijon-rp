@@ -15,6 +15,8 @@ Jamlashda ulangani: yomg'irda yo'l sirpanchiq va yomg'ir ovozi bor, o'tayotgan m
 
 Transport: avtobus (92 bekat) va yuk mashinasi oqimda yuradi (`src/katta.js`, `src/traffic.js` dagi `large`).
 
+Avtobusda yurish (`avtobus`): bekatda E bosib manzil tanlanadi, oqimdagi avtobus kelib to'xtaydi, 3 000 so'm to'lab chiqiladi va u manzilga olib boradi. Yo'lda keyingi bekatda tushish yoki Probel bilan darrov yetib borish mumkin. Mantiqi `src/avtobus.js` da, salon va kamera `src/avtobus-view.js` da, sinovi `node tools/test-avtobus.mjs`. Salon hozir oddiy shakllardan, `public/models/transport.glb` kelsa o'shandagi `salon`, `salon_nur` va `salon_eshik` olinadi.
+
 Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 36–42 FPS (bozor va vokzal oldida 36–38). Yuqori sozlama sinov modellari bilan o'lchangan, haqiqiy odam va buyum modellari bilan kompyuter bo'sh paytda qayta o'lchash kerak.
 
 Ko'cha hayoti (`kocha-hayoti`): bozor, bekat va supermarketlar yonida tarvuz rastasi, non aravachasi va do'konchalar bor, ulardan yegulik olinadi (`src/rasta.js`). Ko'chada olti xil yangi yo'lovchi yuradi: ayol, qiz, yigit, otaxon, onaxon, bola (`src/odamlar.js`). Ularning va ko'cha buyumlarining modellari `blender/odamlar.py` va `blender/kocha.py` dan chiqadi: `public/models/odamlar.glb`, `public/models/kocha.glb`. Fayl bo'lmasa, o'yin oddiy shakllar bilan ishlayveradi. Fayl birinchi marta qo'yilganda `npm run dev` ni qayta ishga tushiring.

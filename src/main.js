@@ -227,7 +227,7 @@ async function boot() {
     });
     resize();
   };
-  const me = () => (act === 'drive' ? v : act === 'walk' ? man : dr);
+  const me = () => (act === 'drive' ? v : act === 'drone' ? dr : man);
   addEventListener('resize', () => {
     resize();
     if (mode === 'map') mm.big($('#big'), me());
@@ -290,6 +290,7 @@ async function boot() {
   };
   const teleport = async (x, z, h = 0, o = {}) => {
     leave();
+    if (act === 'bus') setAct('walk');
     // joyga ko'chish: yaqin binolar tayyor bo'lguncha kutiladi
     const near = world.lm.prime(x, z);
     await Promise.race([near, new Promise((r) => setTimeout(r, 6000))]);
@@ -332,6 +333,7 @@ async function boot() {
       camera.updateProjectionMatrix();
       return;
     }
+    if (act === 'bus') return life.bus.camera(dt, camera, off, cp, S.fov);
     if (act === 'walk') {
       const ex = man.x,
         ez = man.z,
@@ -347,7 +349,10 @@ async function boot() {
           rz = Math.sin(cy) * 0.42,
           tx = ex + rx - sx * zoom,
           tz = ez + rz - sz * zoom,
-          k = (world.room || map).sight(ex, ez, tx - sx * 0.3, tz - sz * 0.3, ey);
+          k = Math.min(
+            (world.room || map).sight(ex, ez, tx - sx * 0.3, tz - sz * 0.3, ey),
+            world.room ? 1 : life.bus.sight(ex, ez, tx, tz),
+          );
         pull += (clamp(k < 1 ? k * 0.88 : 1, 0.12, 1) - pull) * Math.min(1, dt * (k < pull ? 20 : 4));
         const e = zoom * pull;
         camera.position.set(
@@ -429,6 +434,7 @@ async function boot() {
     msgT = setTimeout(() => m.classList.remove('on'), ms);
   };
   const HINT = {
+    bus: 'KeyE keyingi bekatda tushish|Space tez yetib borish|KeyC kamera|KeyP telefon|KeyM xarita',
     walk: 'WASD yurish|ShiftLeft yugurish|KeyE harakat|KeyP telefon|KeyJ taksi|KeyT joylar|KeyM xarita',
     drive: 'WASD haydash|Space qo‘l tormozi|KeyE tushish|KeyP telefon|KeyJ taksi|KeyB radio|KeyM xarita',
     drone: 'WASD uchish|Space tepaga|KeyQ pastga|ShiftLeft tez|KeyG erkin kamera|KeyE shu yerga tushish',
@@ -468,6 +474,11 @@ async function boot() {
   input.onSwitch = hints;
   const setAct = (a) => {
     if (a !== 'walk') leave();
+    if (act === 'bus' && a !== 'bus') life.bus.quit();
+    if (a === 'bus') {
+      off = 0;
+      cp = -0.06;
+    }
     act = a;
     first = first && a === 'walk';
     $('#speed').hidden = a === 'walk';
@@ -563,6 +574,7 @@ async function boot() {
   };
   const interact = () => {
     if (!$('#panel').hidden) return ($('#panel').hidden = true);
+    if (act === 'bus' || target?.bus) return life.bus.use();
     if (act === 'drone') {
       const x = dr.x,
         z = dr.z;
@@ -613,6 +625,11 @@ async function boot() {
     if (k === 'KeyT') {
       e.preventDefault();
       return show('tele');
+    }
+    if (act === 'bus') {
+      if (k === 'Space') life.bus.skip();
+      if (k === 'KeyC') say(life.bus.nextView(), 1100);
+      if (k === 'KeyG') return say('Dron avtobusda ishlamaydi', 1500);
     }
     if (k === 'KeyG') {
       if (act !== 'drone') {
@@ -692,6 +709,9 @@ async function boot() {
     if (act === 'drive') {
       off = clamp(off - dx * s, -2.8, 2.8);
       offT = 1.4;
+    } else if (act === 'bus') {
+      off = wrap(off - dx * s);
+      cp = clamp(cp - dy * s, -1, 0.7);
     } else {
       cy -= dx * s;
       cp = clamp(cp - dy * s, -1.45, 1.3);
@@ -932,7 +952,7 @@ async function boot() {
     car.update(v);
     car.inside(mode === 'play' && act === 'drive' && camI === 2);
     car.group.updateMatrixWorld();
-    man.pose(T, act === 'drive' ? false : !(act === 'walk' && first && mode !== 'menu'));
+    man.pose(T, act === 'drive' || act === 'bus' ? false : !(act === 'walk' && first && mode !== 'menu'));
     cameraStep(dt, T);
     const m = mode === 'menu' && act === 'drone' ? man : me();
     world.update(m.x, m.z, camera, T);
@@ -942,7 +962,10 @@ async function boot() {
     if (play && hudT > 0.06) {
       hudT = 0;
       const m = me(),
-        s = act === 'drone' ? Math.round(dr.y) : Math.round(Math.abs(v.fwd) * 3.6);
+        s =
+          act === 'drone'
+            ? Math.round(dr.y)
+            : Math.round(Math.abs(act === 'bus' ? life.bus.speed : v.fwd) * 3.6);
       $('#speed b').textContent = s;
       $('#gear').textContent = v.rev ? 'R' : s < 1 ? 'N' : v.gear;
       mm.mini($('#mini'), act === 'walk' ? { x: man.x, z: man.z, h: cy, fwd: 0 } : m);
@@ -979,6 +1002,10 @@ async function boot() {
             tip = b.name;
           }
         }
+      }
+      if ((act === 'walk' && !tip && !world.room) || act === 'bus') {
+        tip = life.bus.tip();
+        if (tip) target = { bus: true };
       }
       const P = $('#prompt');
       P.hidden = !tip;
@@ -1070,6 +1097,11 @@ async function boot() {
     getMode: () => mode,
     getGfx: () => gfx,
     snd,
+    d,
+    setAct,
+    stand,
+    teleport,
+    key: (k) => input.label(k),
   });
   // ---------- qism-interfeys ----------
   const amb = new Ambient(snd, { map, rp, world, man, dr, v, game, api: api2, traffic: life.traffic }),

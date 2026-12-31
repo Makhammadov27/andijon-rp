@@ -4,6 +4,7 @@ import { Streets, Traffic } from './traffic.js';
 import { TrafficView } from './traffic-view.js';
 import { Walks, People } from './people.js';
 import { PeopleView } from './people-view.js';
+import { createBus } from './avtobus-view.js';
 import { Police, PoliceView, Siren } from './police.js';
 import { LAW } from './game/config.js';
 import { som } from './game/config.js';
@@ -24,6 +25,7 @@ export function createLife({
   getMode,
   getGfx,
   snd,
+  ...rest
 }) {
   const max = { past: 24, orta: 32, yuqori: 40 },
     streets = new Streets(map, rp, world.signals),
@@ -55,6 +57,22 @@ export function createLife({
     v.onHit(Math.min(3, sp * 0.3));
     game.fine('Piyodani urib yubordingiz', LAW.person);
   };
+  const bus = createBus({
+    scene,
+    world,
+    rp,
+    map,
+    traffic,
+    game,
+    man,
+    parts,
+    folk: extra,
+    say,
+    getAct,
+    getMode,
+    tone: (...f) => snd.tone(...f),
+    ...rest,
+  });
   // ---------- patrul ----------
   const siren = new Siren(snd),
     pol = new PoliceView(scene),
@@ -99,6 +117,7 @@ export function createLife({
             : `Patrul ${Math.round(d)} m, to‘xtang`;
   };
   return {
+    bus,
     police,
     people,
     traffic,
@@ -120,6 +139,7 @@ export function createLife({
       env.wet = world.wet || 0;
       people.max = folk[g] || folk.orta;
       traffic.step(dt, t, env);
+      bus.step(dt, env);
       people.step(dt, t, env);
       if (getMode() === 'play') guard(dt, m);
     },

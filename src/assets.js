@@ -158,8 +158,9 @@ export async function loadAssets(low, tick) {
     const [id, far, part] = n.split('_');
     ((lods[id] ||= [[], []])[+(far === 'uzoq')] ||= [])[+(part === 'rest')] = m.geometry;
   }
-  const A = { man, folk: kits(folk), kocha, chiroq, xona: {}, rp, manifest, lods };
+  const A = { man, folk: kits(folk), kocha, chiroq, xona: {}, transport: {}, rp, manifest, lods };
   Object.assign(A, { trees: pick(trees), leaf: lt, fac, gc, gn });
+  more('transport').then((o) => (A.transport = o)); // avtobus saloni
   more('xona').then((o) => (A.xona = o)); // ichki jihozlar kutilmaydi: biznesga kirguncha yuklanib bo'ladi
   return A;
 }
