@@ -829,7 +829,9 @@ export class Traffic {
     if (v) {
       const s = Math.sin(v.h),
         k = Math.cos(v.h),
-        r = v.spec.W / 2 + 0.25;
+        // qarshidan kelayotganda boshqa mashinalarga qanday joy qoldirsa, o'yinchiga ham shuncha: bo'lmasa tor ko'cha qulflanadi
+        face = s * Math.sin(c.h) + k * Math.cos(c.h) < -0.5,
+        r = v.spec.W / 2 + (face ? 0 : 0.25);
       for (const [q] of v.p.CIRC) scan(v.x + s * q, v.z + k * q, r, v.vx, v.vz, 'v', v.y);
     }
     if (env.man) scan(env.man.x, env.man.z, 0.75, 0, 0, 'man', env.man.y);

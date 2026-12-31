@@ -515,6 +515,36 @@ seed = SEED * 7919 + 7;
     ok(`oqim ichida ${a} → ${b}`, done, `${R.len.toFixed(0)} m, ${t.toFixed(0)} s, ${hits} zarba`);
   }
 }
+// ---------- tor ko'cha ----------
+// o'yinchi ikki tomonlama tor ko'chada o'rtaroqda tursa ham, qarshidan kelganlar yonidan sekin o'tib ketadi
+seed = SEED * 7919 + 9;
+{
+  for (const q of S.Z) q.busy = 0;
+  const v = new Vehicle(map, CARS.nexia2),
+    T = new Traffic(S, { rng, max: 34 }),
+    env = { x: -36, z: -387, sees: () => false, v, drive: true, block: [] },
+    past = new Set(),
+    seen = new Set();
+  v.reset(-35.6, -387, Math.atan2(-3, 20));
+  let worst = 0;
+  for (let t = 0; t < 240; t += DT) {
+    T.step(DT, t, env);
+    for (const c of T.cars) {
+      const dx = c.x - v.x,
+        dz = c.z - v.z,
+        f = dx * Math.sin(v.h) + dz * Math.cos(v.h);
+      if (Math.hypot(dx, dz) > 25 || Math.cos(c.h - v.h) > -0.8) continue; // faqat qarshidan kelganlar
+      if (c.who === 'v') worst = Math.max(worst, c.stuck);
+      if (f > 5) seen.add(c.id);
+      if (f < -5 && seen.has(c.id)) past.add(c.id);
+    }
+  }
+  ok(
+    'tor ko‘chada qarshidan kelganlar o‘tib ketadi',
+    past.size > 5 && worst < 20,
+    `${past.size} ta, eng ko‘p kutish ${worst.toFixed(0)} s`,
+  );
+}
 // ---------- ko'cha modellari ----------
 seed = SEED * 7919 + 8;
 {
