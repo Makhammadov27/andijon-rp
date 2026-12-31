@@ -104,7 +104,7 @@ export async function loadAssets(low, tick) {
       return {};
     }
   };
-  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha, chiroq] = await Promise.all([
+  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha, chiroq, xizmat] = await Promise.all([
     loadCar('asaka'),
     model('cars/kocha.glb'),
     model('trees.glb'),
@@ -115,6 +115,7 @@ export async function loadAssets(low, tick) {
     more('odamlar'),
     more('kocha'),
     more('chiroq'),
+    more('xizmat'), // tez yordam, evakuator, avariya joyidagi buyumlar
   ]);
   await tick();
   const [fac] = await layers(
@@ -158,7 +159,19 @@ export async function loadAssets(low, tick) {
     const [id, far, part] = n.split('_');
     ((lods[id] ||= [[], []])[+(far === 'uzoq')] ||= [])[+(part === 'rest')] = m.geometry;
   }
-  const A = { man, folk: kits(folk), kocha, chiroq, xona: {}, transport: {}, hayot: {}, rp, manifest, lods };
+  const A = {
+    man,
+    folk: kits(folk),
+    kocha,
+    chiroq,
+    xizmat,
+    xona: {},
+    transport: {},
+    hayot: {},
+    rp,
+    manifest,
+    lods,
+  };
   Object.assign(A, { trees: pick(trees), leaf: lt, fac, gc, gn });
   more('transport').then((o) => (A.transport = o)); // avtobus saloni, poyezd
   more('hayot').then((o) => (A.hayot = o)); // attraksionlar va jonivorlar

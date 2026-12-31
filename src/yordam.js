@@ -374,6 +374,8 @@ export class Rescue extends Driver {
       return;
     }
     this.stay(car, dt);
+    // oqim hamshiralar va zambilni ham aylanib o'tadi
+    if (q.man) this.env.block?.push([p.x, p.z, 1.7]);
     if (q.me && d > 32) return this.cancel(q, 'uzoq');
     // o'yinchi yurib tursa davolab bo'lmaydi
     if (!q.me || (p.speed || 0) < 1) q.work += dt;

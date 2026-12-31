@@ -1,7 +1,7 @@
 // Shahar hayoti: mashinalar oqimi, piyodalar, patrul. main.js shu fayl orqali ulanadi.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Streets, Traffic } from './traffic.js';
-import { TrafficView } from './traffic-view.js';
+import { TrafficView, paintOf } from './traffic-view.js';
 import { Walks, People } from './people.js';
 import { PeopleView } from './people-view.js';
 import { createBus } from './avtobus-view.js';
@@ -14,6 +14,8 @@ import { Rescue, drop } from './yordam.js';
 import { RescueView } from './yordam-view.js';
 import { fault, grade } from './avariya.js';
 import { CrashFx } from './avariya-view.js';
+import { Props } from './avariya-joyi.js';
+import { PropsView } from './avariya-joyi-view.js';
 
 const SOFT = ['past', 'orta', 'yuqori'];
 export function createLife({
@@ -39,6 +41,8 @@ export function createLife({
     traffic = new Traffic(streets, { max: 32 }),
     view = new TrafficView(scene, world, 60),
     fx = new CrashFx(scene),
+    props = new Props(map),
+    propsView = new PropsView(scene, world.A.xizmat, world.glowMat.map),
     people = new People(new Walks(map, streets.Z), { max: 38, kinds: ['erkak', ...Object.keys(extra)] }),
     folk = { past: 24, orta: 36, yuqori: 46 },
     env = { x: 0, z: 0, sees: (x, z, r) => world.view.sees(x, z, r), v, man: null, drive: false, block: [] };
@@ -86,7 +90,10 @@ export function createLife({
   crash.on = (e) => {
     const d = Math.hypot(e.x - env.x, e.z - env.z),
       k = Math.max(e.dv, e.dc);
-    if (d < 120) fx.burst(e.x, e.y, e.z, Math.min(14, k), e.c.paint);
+    if (d < 120) {
+      fx.burst(e.x, e.y, e.z, Math.min(14, k), paintOf(e.c));
+      if (propsView.ready) props.drop(e.x, e.y, e.z, k, paintOf(e.c));
+    }
     if (!e.v) {
       // ko'chadagi boshqa avariya: ovozi masofaga qarab
       if (d < 90) snd.hit(k * (1 - d / 90) * 0.7);
@@ -288,7 +295,7 @@ Zararni to‘ladi: ${som(n)}`,
       game.save();
     });
   };
-  const rview = new RescueView(scene, map, parts, world.glowMat.map);
+  const rview = new RescueView(scene, map, parts, world.glowMat.map, world.A.xizmat);
   let drawn = 0;
   const you = { x: 0, z: 0, y: 0, speed: 0, walk: false, hidden: false };
   let barT = 0;
@@ -333,6 +340,7 @@ Zararni to‘ladi: ${som(n)}`,
     sight: (...a) => Math.min(bus.sight(...a), train.rail.sight(...a)),
     police,
     rescue,
+    props,
     people,
     traffic,
     streets,
@@ -365,6 +373,7 @@ Zararni to‘ladi: ${som(n)}`,
       env.folk = people.all;
       if (getMode() === 'play') {
         rescue.step(dt, env);
+        if (propsView.ready) props.step(dt, traffic.cars, rescue.jobs, env);
         let near = 1e9;
         for (const q of rescue.jobs)
           if (q.kind === 'tez' && q.st === 'go')
@@ -379,6 +388,7 @@ Zararni to‘ladi: ${som(n)}`,
       if (world.room) return;
       view.update(traffic.cars, cam, T);
       fx.draw(cam, world.t?.night || 0);
+      propsView.update(props.all, cam, T);
       pol.update(traffic.cars, cam, T);
       rview.update(traffic.cars, rescue.jobs, cam, T, Math.min(0.1, T - drawn));
       drawn = T;

@@ -2,7 +2,7 @@
 // Yaqindagi mashinaning g'ildiragi alohida aylanadi, chiroqlari kechasi va tormozda yonadi.
 import * as THREE from 'three';
 import { KINDS, specOf } from './katta.js';
-import { bigLods } from './katta-view.js';
+import { bigLods, helpLods } from './katta-view.js';
 import { dentable } from './avariya-view.js';
 import { TURN } from './povorot.js';
 
@@ -14,6 +14,8 @@ const NEAR = 26, // shundan yaqinda batafsil model
   P = new THREE.Vector3(),
   ONE = new THREE.Vector3(1, 1, 1),
   C = new THREE.Color();
+// oqimdagi mashina rangi
+export const paintOf = (c) => c.paint ?? CC[c.color % CC.length];
 const CC = [
   0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe4e4df, 0xf0f0ea, 0x9aa1a6, 0x8b9196, 0x0d0e10, 0x23262a,
   0x123c70, 0x6e0c14, 0x5c6b58, 0xb9a98a,
@@ -124,7 +126,7 @@ export class TrafficView {
       };
     this.K = KINDS.map((id, k) => {
       const s = specOf(k),
-        own = world.A.lods[id],
+        own = world.A.lods[id] || helpLods(id, world.A.xizmat),
         // avtobus va yuk mashinasi: tayyor modeli bo'lmasa oddiysi
         L =
           P0[k] ||
@@ -144,8 +146,8 @@ export class TrafficView {
           ['f', 1, s.head],
           ['r', -1, s.tail],
         ].map(([n, e, at]) => {
-          const x = T ? T[n][0] + (T[n][1] - T[n][0]) * 0.4 : at?.[0] || s.W * 0.4,
-            y = T ? (T[n][2] + T[n][3]) / 2 : at?.[1] || 0.8;
+          const x = T ? T[n][0] + (T[n][1] - T[n][0]) * 0.4 : s.turn?.[n][0] || at?.[0] || s.W * 0.4,
+            y = T ? (T[n][2] + T[n][3]) / 2 : s.turn?.[n][1] || at?.[1] || 0.8;
           // shu nuqtadagi kuzov yuzasi: shu'la havoda osilib qolmaydi
           let z = 0;
           for (const g of [L[0][0].geometry, body]) {
@@ -241,7 +243,7 @@ export class TrafficView {
             W.compose(P.set(x * e, y, z), Q, ONE).premultiply(M);
             if (this.haz.count < this.haz.instanceMatrix.count) this.haz.setMatrixAt(this.haz.count++, W);
           }
-      L[0].setColorAt(i, C.set(c.paint ?? CC[c.color % CC.length]));
+      L[0].setColorAt(i, C.set(paintOf(c)));
       if (L === k.lod[0] && k.wheel)
         for (const [x, z] of [
           [k.s.x, k.s.zf],

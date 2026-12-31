@@ -1,4 +1,4 @@
-// transport.glb va hayot.glb: kelishilgan nom, o'lcham va og'irlik; salonning oynasi, eshigi va o'rindig'i joyida (brauzersiz)
+// transport.glb, hayot.glb va xizmat.glb: kelishilgan nom, o'lcham va og'irlik; salonning oynasi, eshigi va o'rindig'i joyida (brauzersiz)
 import { existsSync, readFileSync } from 'node:fs';
 let bad = 0;
 const ok = (n, c, i = '') => {
@@ -45,6 +45,21 @@ const FILES = {
     kuchuk_dum: [0.07, 0.32, 0.34, 60, '', -0.03],
     kuchuk_uzoq: [0.28, 0.74, 1.24, 150],
   },
+  xizmat: {
+    tez_yordam: [2, 2.65, 5.6, 2500, 'nur uzoq'],
+    evakuator: [2.2, 2.7, 8, 2500, 'nur uzoq'],
+    evakuator_rampa: [2, 0.06, 1.62, 150, '', -0.06],
+    konus: [0.36, 0.7, 0.36, 200],
+    uchburchak: [0.48, 0.44, 0.14, 200],
+    tosiq: [1.8, 1.05, 0.5, 300, 'nur'],
+    zambil: [0.6, 0.85, 2, 500],
+    sumka: [0.42, 0.3, 0.21, 200],
+    siniq_bamper: [1.6, 0.22, 0.44, 300],
+    siniq_kapot: [1.3, 0.25, 0.94, 300],
+    siniq_eshik: [1.05, 0.18, 1.02, 300],
+    siniq_gildirak: [0.62, 0.2, 0.62, 300],
+    siniq_oyna: [1.2, 0.02, 1, 300],
+  },
 };
 const read = (n) => {
   const u = new URL(`../public/models/${n}.glb`, import.meta.url);
@@ -55,7 +70,7 @@ const read = (n) => {
     get = (i) => {
       const a = j.accessors[i],
         v = j.bufferViews[a.bufferView],
-        k = { SCALAR: 1, VEC3: 3 }[a.type],
+        k = { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type],
         size = { 5126: 4, 5125: 4, 5123: 2 }[a.componentType],
         at = (o) =>
           a.componentType === 5126 ? f.readFloatLE(o) : size === 2 ? f.readUInt16LE(o) : f.readUInt32LE(o),
@@ -70,12 +85,19 @@ const read = (n) => {
     const s = {
       T: [],
       min: [1e9, 1e9, 1e9],
+      dye: 0, // bo'yaladigan (oq, kulrang) nuqtalar
       max: [-1e9, -1e9, -1e9],
       plain: !q.translation && !q.rotation && !q.scale,
     };
     for (const p of j.meshes[q.mesh].primitives) {
       const P = get(p.attributes.POSITION),
         I = get(p.indices).flat();
+      if (n === 'xizmat')
+        for (const v of get(p.attributes.COLOR_0)) {
+          const c = v.slice(0, 3).map((q) => q / 65535),
+            lo = Math.min(...c);
+          if (lo > 0.6 && Math.max(...c) - lo < 0.06) s.dye++;
+        }
       s.plain &&=
         p.attributes.COLOR_0 !== undefined && p.attributes.NORMAL !== undefined && p.material === undefined;
       for (const v of P)
@@ -134,12 +156,31 @@ for (const [file, L] of Object.entries(FILES)) {
         s.plain &&
         extra.every((q) => X[`${n}_${q}`].plain) &&
         (!far ||
-          (far.T.length <= 150 && [0, 1, 2].every((i) => Math.abs(far.max[i] - far.min[i] - e[i]) < 0.35))),
+          (far.T.length <= (tri > 2000 ? 300 : 150) &&
+            [0, 1, 2].every((i) => Math.abs(far.max[i] - far.min[i] - e[i]) < 0.35))),
       e.map((v) => v.toFixed(2)).join(' x ') + ', ' + s.T.length,
     );
   }
 }
 
+// ---------- avariya xizmati ----------
+if (all.xizmat) {
+  const X = all.xizmat,
+    dye = ['evakuator', 'evakuator_uzoq', 'tez_yordam', 'tez_yordam_uzoq', 'siniq_bamper', 'siniq_kapot'];
+  ok(
+    'xizmat: bo‘yaladigan qismlari ajraladi',
+    !dye.some((n) => !(X[n].dye > 20)),
+    dye.map((n) => X[n].dye).join(' '),
+  );
+  // har chiroq 12 ta uchburchakli quti: src/yordam-view.js shunga tayanadi
+  ok(
+    'xizmat: mayoqcha qutilari butun',
+    ['evakuator_nur', 'tez_yordam_nur', 'tosiq_nur'].every((n) => {
+      const T = X[n].T;
+      return T.length % 12 === 0 && T.every((t, i) => t.every((v) => v[0] > 0 === T[i - (i % 12)][0][0] > 0));
+    }),
+  );
+}
 // ---------- avtobus saloni ----------
 if (all.transport?.salon) {
   const T = all.transport.salon.T,

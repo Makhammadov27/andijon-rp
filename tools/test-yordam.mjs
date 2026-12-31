@@ -10,6 +10,7 @@ import { Vehicle } from '../src/physics.js';
 import { EVAK, TEZ, specOf } from '../src/katta.js';
 import { hull, overlap } from '../src/avariya.js';
 import { AID, Rescue, drop } from '../src/yordam.js';
+import { PROP, Props } from '../src/avariya-joyi.js';
 let bad = 0;
 const ok = (n, c, i = '') => {
   console.log(c ? 'OK  ' : 'XATO', n, i);
@@ -173,6 +174,83 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
     q.fail.some(([j, w]) => j === c && w === 'uzoq'),
   );
   ok('chaqiruvdan iz qolmaydi', !q.R.jobs.length && !q.T.cars.some((k) => k.siren));
+}
+// ---------- avariya joyidagi buyumlar ----------
+{
+  const N = { sign: 0, cone: 0, front: 0, in: 0, left: 0, crash: 0 };
+  for (const id of ['yangi-bozor', 'giotto', 'korzinka', 'vokzal']) {
+    const q = scene(id),
+      Pr = new Props(map, rng),
+      own = (c) => Pr.all.filter((p) => p.owner === c),
+      L = q.T.cars.filter(
+        (c) => !c.free && !c.spec.big && c.y < 0.5 && c.v > 3 && Math.hypot(c.x - q.x, c.z - q.z) < 90,
+      ),
+      c = L[Math.floor(rng() * L.length)];
+    if (!c) continue;
+    N.crash++;
+    const go = c.h;
+    q.T.crash.loosen(c);
+    c.dmg = 10;
+    let seen = false,
+      cones = 0;
+    q.run(150, () => {
+      Pr.step(DT, q.T.cars, q.R.jobs, q.env);
+      const P = own(c),
+        p = P.find((o) => o.kind === 'uchburchak');
+      if (p && !seen) {
+        seen = true;
+        N.sign++;
+        // qatnov kelayotgan tomonda, ya'ni mashina kelgan yo'lda
+        if ((p.x - c.x) * Math.sin(go) + (p.z - c.z) * Math.cos(go) > 0) N.front++;
+      }
+      for (const o of P)
+        if (o.t < DT * 2 && q.T.cars.some((k) => !k.hook && Pr.touch(k, o.x, o.z, o.y, 0.1))) N.in++;
+      cones = Math.max(cones, P.filter((o) => o.kind !== 'uchburchak').length);
+    });
+    if (cones) N.cone++;
+    N.left += own(c).length;
+  }
+  ok(
+    'urilgan mashina orqasiga uchburchak qo‘yiladi',
+    N.crash > 2 && N.sign >= N.crash - 1,
+    `${N.sign} / ${N.crash}`,
+  );
+  ok('uchburchak mashina kelgan tomonda', N.front === 0, N.front);
+  ok('evakuator ishlayotganda konus yoki to‘siq turadi', N.cone > 0, N.cone);
+  ok('buyum mashina ichiga qo‘yilmaydi', N.in === 0, N.in);
+  ok('ish tugagach belgilar yig‘ib olinadi', N.left === 0, N.left);
+
+  const [x, z] = at('giotto'),
+    n = map.nearestRoad(x, z, 60, 2, 0),
+    Pr = new Props(map, rng),
+    env = { x: n.x, z: n.z },
+    h = Math.atan2(n.ux, n.uz),
+    car = { x: n.x - n.ux * 8, z: n.z - n.uz * 8, y: 0, h, v: 10, spec: specOf(0) },
+    p = Pr.put({ kind: 'konus', x: n.x, z: n.z, y: 0, h: 0 }),
+    far = Pr.put({ kind: 'konus', x: n.x - n.uz * 3, z: n.z + n.ux * 3, y: 0, h: 0 });
+  let low = 0;
+  for (let t = 0; t < 4; t += DT) {
+    car.x += n.ux * car.v * DT;
+    car.z += n.uz * car.v * DT;
+    Pr.step(DT, [car], [], env);
+    low = Math.min(low, p.y);
+  }
+  ok(
+    'mashina tekkan konus uchib yiqiladi va to‘xtaydi',
+    p.down && Math.hypot(p.x - n.x, p.z - n.z) > 1 && !p.vx && !p.vz && low > -0.01,
+    Math.hypot(p.x - n.x, p.z - n.z).toFixed(1) + ' m',
+  );
+  ok('yonidagi konus joyida', !far.down && Math.hypot(far.x - n.x, far.z - n.z) < 3.01);
+  Pr.drop(n.x, 0, n.z, 4, 0xffffff);
+  ok('yengil zarbada qism uzilmaydi', !Pr.all.some((o) => o.bit));
+  for (let i = 0; i < 12; i++) {
+    Pr.drop(n.x, 0, n.z, 13, 0x123c70);
+    for (let t = 0; t < 0.6; t += DT) Pr.step(DT, [], [], env);
+  }
+  const B = Pr.all.filter((o) => o.bit && !o.gone);
+  ok('uzilgan qismlar soni cheklangan', B.length > 2 && B.length <= PROP.bits, B.length);
+  for (let t = 0; t < PROP.stay * 3 + 5; t += DT) Pr.step(DT, [], [], env);
+  ok('uzilgan qismlar vaqti kelib yo‘qoladi', !Pr.all.some((o) => o.bit));
 }
 console.log(bad ? bad + ' ta xato' : 'Hammasi joyida');
 process.exit(bad ? 1 : 0);

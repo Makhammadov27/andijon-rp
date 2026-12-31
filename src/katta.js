@@ -11,8 +11,22 @@ const SIZE = {
 export const BIG = Object.keys(SIZE);
 // Avariyaga chaqiriladigan mashinalar (src/yordam.js). O'zi oqimda yurmaydi. O'lchami xizmat.glb bilan bir xil.
 // bed: evakuator platformasi: balandligi, orqa va old cheti (z)
+// head, tail, turn: old, orqa va burilish chiroqlarining joyi (x, y)
 const HELP = {
-  tez: { R: 0.35, zf: 1.75, zr: -1.75, x: 0.86, L: 5.6, W: 2, H: 2.65, front: 2.75, rear: 2.85 },
+  tez: {
+    R: 0.35,
+    zf: 1.75,
+    zr: -1.75,
+    x: 0.86,
+    L: 5.6,
+    W: 2,
+    H: 2.65,
+    front: 2.75,
+    rear: 2.85,
+    head: [0.69, 0.78],
+    tail: [0.9, 0.88],
+    turn: { f: [0.85, 0.8], r: [0.9, 1.15] },
+  },
   evakuator: {
     R: 0.4,
     zf: 2.2,
@@ -24,6 +38,9 @@ const HELP = {
     front: 3.3,
     rear: 4.7,
     bed: [1, -4.65, 1.5],
+    head: [0.79, 0.88],
+    tail: [0.64, 0.81],
+    turn: { f: [0.79, 1.1], r: [0.87, 0.81] },
   },
 };
 // oldi va orqa chiroqlarning joyi: x, y (back: orqasiniki, z)
@@ -34,8 +51,7 @@ const LAMP = {
 const SPEC = Object.fromEntries(
   BIG.map((id) => [id, { id, big: true, ...SIZE[id], ...G[id], W: SIZE[id].W, ...(G[id] && LAMP[id]) }]),
 );
-for (const id in HELP)
-  SPEC[id] = { id, big: true, ...HELP[id], head: [HELP[id].W * 0.38, 0.86], tail: [HELP[id].W * 0.42, 0.95] };
+for (const id in HELP) SPEC[id] = { id, big: true, ...HELP[id] };
 // oqimdagi hamma tur: avval yengil mashinalar, keyin kattalari
 export const KINDS = [...PARKED, ...BIG, ...Object.keys(HELP)];
 export const specOf = (kind) => CARS[PARKED[kind]] || SPEC[KINDS[kind]];

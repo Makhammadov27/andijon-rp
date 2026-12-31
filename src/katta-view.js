@@ -218,3 +218,36 @@ export const bigLods = (s) =>
     const [p, r] = MAKE[s.id](s, far);
     return [mergeGeometries(p), mergeGeometries([...r, ...wheels(s)])];
   });
+
+// xizmat.glb dagi mashina: oq va kulrang yuzalari bo'yoqqa, qolgani alohida ajratiladi
+const FILE = { tez: 'tez_yordam', evakuator: 'evakuator' };
+export function paintSplit(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo,
+    a = g.attributes.color,
+    out = [[], []];
+  for (let i = 0; i < a.count; i += 3) {
+    const c = [a.getX(i), a.getY(i), a.getZ(i)],
+      lo = Math.min(...c);
+    out[+!(lo > 0.6 && Math.max(...c) - lo < 0.06)].push(i, i + 1, i + 2);
+  }
+  return out.map((L) => {
+    const o = new THREE.BufferGeometry();
+    for (const [n, k] of [
+      ['position', 3],
+      ['normal', 3],
+      ['color', 3],
+    ]) {
+      const q = g.attributes[n],
+        v = new Float32Array(L.length * k);
+      L.forEach((i, t) => {
+        for (let j = 0; j < k; j++) v[t * k + j] = q.getComponent(i, j);
+      });
+      o.setAttribute(n, new THREE.BufferAttribute(v, k));
+    }
+    return o;
+  });
+}
+export const helpLods = (id, xizmat = {}) => {
+  const L = [xizmat[FILE[id]], xizmat[FILE[id] + '_uzoq']];
+  return L[0] && L[1] ? L.map(paintSplit) : null;
+};
