@@ -464,7 +464,7 @@ export function createGame(h) {
       save();
     },
     red: (e) => fine('Qizil chiroqdan o‘tdingiz', e.n),
-    radar: (e) => fine(`Radar: ${e.kmh} km/soat, ruxsat ${LAW.speed}`, e.n),
+    radar: (e) => fine(`Radar: ${e.kmh} km/soat, ruxsat ${e.max}`, e.n),
     dead: () => {
       if (busy) return;
       busy = true;
@@ -609,13 +609,13 @@ export function createGame(h) {
         act === 'drive' &&
         state.gear.nav &&
         radarT < 0 &&
-        v.fwd * 3.6 > LAW.speed &&
+        v.fwd * 3.6 > law.max(v) &&
         v.y < 2 &&
         law.near(v, 130)
       ) {
         radarT = 12;
         api.emit('game', { t: 'warn' });
-        say(`Oldinda radar, ${LAW.speed} km/soat`, 1800);
+        say(`Oldinda radar, ${law.max(v)} km/soat`, 1800);
       }
       if ((uiT += dt) > 0.12) {
         info = guide(uiT, p, act);

@@ -883,3 +883,146 @@ body.pad :focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Haydovchi paneli */
+#dash {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: none;
+  justify-items: center;
+  gap: 8px;
+}
+#hud[data-act='drive'] #dash {
+  display: grid;
+}
+#dash .row {
+  display: flex;
+  gap: 8px;
+}
+#dash .group {
+  display: flex;
+  padding: 4px;
+  border-radius: 13px;
+  background: rgba(5, 26, 54, 0.84);
+  pointer-events: auto;
+}
+#dash button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 58px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: none;
+  color: #dfe9f6;
+}
+#dash button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+#dash svg {
+  width: 25px;
+  height: 25px;
+}
+#dash kbd,
+#dash span {
+  font:
+    650 12px/1 'Sofia Sans Variable',
+    sans-serif;
+  opacity: 0.85;
+}
+#dash button:has(span) kbd {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-size: 11px;
+}
+#dash button.on {
+  background: var(--sun);
+  color: #2a1c00;
+}
+#limit {
+  display: none;
+}
+#rev {
+  display: none;
+}
+#hud[data-act='drive'] #speed {
+  grid-template-columns: auto auto auto;
+}
+#hud[data-act='drive'] #limit {
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-right: 4px;
+  border: 7px solid #d8232a;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  font:
+    850 29px/1 'Sofia Sans Extra Condensed Variable',
+    sans-serif;
+  text-shadow: none;
+  box-shadow: 0 2px 10px rgba(0, 12, 30, 0.45);
+}
+#hud[data-act='drive'] #speed b {
+  min-width: 1.1em;
+}
+#hud[data-act='drive'] #speed.over b {
+  color: #ff6a58;
+}
+#hud[data-act='drive'] #speed.over #limit {
+  animation: limit 0.8s ease-in-out infinite;
+}
+@keyframes limit {
+  50% {
+    transform: scale(1.14);
+  }
+}
+#hud[data-act='drive'] #rev {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 3px;
+  margin-top: 12px;
+}
+#rev i {
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+#speed #rev i.on {
+  background: #fff;
+}
+#speed #rev i.hot {
+  background: #ff5a4a;
+}
+#hud[data-act='drive'] #carstat {
+  bottom: 142px;
+}
+#hud[data-act='drive'] #hint {
+  top: auto;
+  bottom: 88px;
+}
+#hud[data-act='drive']:has(#dash .group:not([hidden]) + .row) #hint {
+  bottom: 156px;
+}
+@media (max-width: 1040px) {
+  #dash button {
+    min-width: 44px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 860px) {
+  #hud[data-act='drive'] #dash,
+  #hud[data-act='drive'] #hint {
+    display: none;
+  }
+}

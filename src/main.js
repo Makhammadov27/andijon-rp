@@ -14,6 +14,7 @@ import { Ambient } from './ambient.js';
 import { Tutorial } from './tutorial.js';
 import { Sound } from './audio.js';
 import { MiniMap, MAPKIND } from './minimap.js';
+import { createDash } from './haydash-view.js';
 import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
 import { RASTA, placeStalls, asShop } from './rasta.js';
@@ -154,7 +155,8 @@ async function boot() {
     store.set('time', k);
     game.timeSet(k);
     world.setTime(k);
-    car.lights(TIMES[k].night);
+    dash.lamps.auto();
+    dash.lights();
     renderer.toneMappingExposure = TIMES[k].expo;
     setEnv();
   };
@@ -190,7 +192,7 @@ async function boot() {
     scene.remove(car.group);
     car = c;
     car.paint.color.set(COLORS[colorI][1]);
-    car.lights(TIMES[time].night);
+    dash.lights();
     scene.add(car.group);
     carId = id;
     game.carSet(id);
@@ -437,7 +439,7 @@ async function boot() {
     park: 'Space darrov tushish|KeyC kamera|KeyP telefon|KeyM xarita',
     bus: 'KeyE keyingi bekatda tushish|Space tez yetib borish|KeyC kamera|KeyP telefon|KeyM xarita',
     walk: 'WASD yurish|ShiftLeft yugurish|KeyE harakat|KeyP telefon|KeyJ taksi|KeyT joylar|KeyM xarita',
-    drive: 'WASD haydash|Space qo‘l tormozi|KeyE tushish|KeyP telefon|KeyJ taksi|KeyB radio|KeyM xarita',
+    drive: 'WASD haydash|Space qo‘l tormozi|KeyC kamera|KeyJ taksi|KeyE tushish',
     drone: 'WASD uchish|Space tepaga|KeyQ pastga|ShiftLeft tez|KeyG erkin kamera|KeyE shu yerga tushish',
   };
   const wasd = () =>
@@ -450,6 +452,7 @@ async function boot() {
       .map((q) => q.replace(/^\S+/, (k) => (k === 'WASD' ? wasd() : input.label(k))))
       .join('   ');
     $('#prompt kbd').textContent = input.label('KeyE');
+    dash.labels();
     $('#keylist').replaceChildren(
       ...[
         [wasd(), 'yurish'],
@@ -473,6 +476,7 @@ async function boot() {
     );
   };
   input.onSwitch = hints;
+  const dash = createDash({ input, map, rp, snd, v, getCar: () => car, night: () => TIMES[time].night });
   const setAct = (a) => {
     if (a !== 'walk') leave();
     if (act === 'bus' && a !== 'bus') life.ride.quit();
@@ -485,6 +489,8 @@ async function boot() {
     $('#speed').hidden = a === 'walk';
     $('#speed span').textContent = a === 'drone' ? 'metr' : 'km/soat';
     $('#gear').hidden = a !== 'drive';
+    $('#hud').dataset.act = a;
+    if (a !== 'drive') dash.lamps.off();
     hints();
     snd.scene(mode === 'play', a);
     snd.horn(false);
@@ -632,6 +638,8 @@ async function boot() {
       if (k === 'KeyC') say(life.ride.nextView(), 1100);
       if (k === 'KeyG') return say('Dron bu yerda ishlamaydi', 1500);
     }
+    if (k === 'F2') $('#fps').hidden = !$('#fps').hidden;
+    if (act === 'drive' && dash.key(k)) return;
     if (k === 'KeyG') {
       if (act !== 'drone') {
         back = act;
@@ -935,6 +943,7 @@ async function boot() {
         say('Xarita hozircha shu yerda tugaydi', 1500);
       }
     }
+    if (play) dash.step(dt, act);
     if (play && act === 'walk') man.step(dt, I, cy);
     if (play && act === 'drone') dr.step(dt, I, cy, cp);
     if (mode !== 'map') life.step(dt, T, me()); // qism-harakat
@@ -968,6 +977,7 @@ async function boot() {
             ? Math.round(dr.y)
             : Math.round(Math.abs(act === 'bus' ? life.ride.speed : v.fwd) * 3.6);
       $('#speed b').textContent = s;
+      if (act === 'drive') dash.draw();
       $('#gear').textContent = v.rev ? 'R' : s < 1 ? 'N' : v.gear;
       mm.mini($('#mini'), act === 'walk' ? { x: man.x, z: man.z, h: cy, fwd: 0 } : m);
       const q = map.nearestRoad(m.x, m.z, 30, 4, m.y > 7 ? null : m.y),
@@ -1131,6 +1141,7 @@ async function boot() {
   const api = (window.__game = {
     snd,
     amb,
+    dash,
     tut,
     sets,
     input,

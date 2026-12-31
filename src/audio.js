@@ -125,6 +125,23 @@ export class Sound {
       this.h = null;
     }
   }
+  // burilish chirog'i relesi: mayin chiqillash
+  tick(hi) {
+    if (!this.c) return;
+    const c = this.c,
+      t = c.currentTime,
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(hi ? 1250 : 950, t);
+    o.frequency.exponentialRampToValueAtTime(hi ? 700 : 520, t + 0.03);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    o.connect(g).connect(this.bus.engine.gate);
+    o.start(t);
+    o.stop(t + 0.06);
+  }
   mute(m) {
     this.muted = m;
     this.volume();

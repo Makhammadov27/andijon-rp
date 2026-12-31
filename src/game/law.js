@@ -27,6 +27,10 @@ export class Law {
       return f > 20 && f < R && r < 25;
     });
   }
+  // radar qo'yilgan chorrahada ruxsat etilgan tezlik: 50 belgisi yoki kichik ko'cha bo'lsa 50
+  max(v) {
+    return Math.max(50, v.limit ?? LAW.speed);
+  }
   reset() {
     for (const s of this.S) s.a = null;
   }
@@ -54,12 +58,13 @@ export class Law {
         fine = { t: 'red', n: LAW.red };
       }
     }
-    const kmh = Math.abs(v.fwd) * 3.6;
-    if (!fine && !this.wait.radar && kmh > LAW.speed && v.y < 2)
+    const kmh = Math.abs(v.fwd) * 3.6,
+      max = this.max(v);
+    if (!fine && !this.wait.radar && kmh > max && v.y < 2)
       for (const [x, z] of this.junctions)
         if (Math.hypot(v.x - x, v.z - z) < 38) {
           this.wait.radar = 25;
-          fine = { t: 'radar', n: LAW.radar, kmh: Math.round(kmh) };
+          fine = { t: 'radar', n: LAW.radar, kmh: Math.round(kmh), max };
           break;
         }
     return fine;
