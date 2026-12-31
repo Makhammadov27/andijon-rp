@@ -122,8 +122,8 @@ export class TrafficView {
         [body, wheel] = splitWheels(L[0][1].geometry, s);
       return {
         s,
-        head: s.head && [...s.head, s.front + 0.1],
-        tail: s.tail && [...s.tail, s.back || s.rear + 0.1],
+        head: s.head && [...s.head, s.front + 0.1].slice(0, 3),
+        tail: s.tail && [...s.tail, s.back || s.rear + 0.1].slice(0, 3),
         lod: L.map(([a, b], l) => [
           inst(a.geometry, a.material, max, true),
           inst(l ? b.geometry : body, b.material, max),
@@ -205,7 +205,7 @@ export class TrafficView {
           W.compose(P.set(x, k.s.R, z), Q, ONE).premultiply(M);
           k.wheel.setMatrixAt(k.wheel.count++, W);
         }
-      // to: chiroqning joyi [x, y, z], katta mashinalarda (yengillariniki o'lchamidan chiqadi)
+      // to: chiroqning joyi [x, y, z] (cars.js va katta.js da). Soya mashina o'lchamida cho'ziladi
       const lit = (o, a, to, x0, y0) => {
         if (to) W.makeScale(to[0] / x0, to[1] / y0, Math.abs(to[2]) * 2).setPosition(0, 0, 0);
         else W.makeScale(k.s.W, 1, k.s.L).setPosition(0, 0, (k.s.front - k.s.rear) / 2);

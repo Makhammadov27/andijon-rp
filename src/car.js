@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { plateTexture } from './textures.js';
 import { shadowOnly } from './world.js';
+import { createTurn } from './povorot.js';
 export const COLORS = [
   ['Oq', 0xe9e9e4],
   ['Anor', 0x6e0c14],
@@ -82,7 +83,7 @@ export class Car {
         roughness: 0.15,
         vertexColors: false,
       }),
-      amber: S({ color: 0xd97614, roughness: 0.2, vertexColors: false }),
+      amber: S({ color: 0xa8540f, roughness: 0.2, vertexColors: false }),
       plate: S({ map: plateTexture(), roughness: 0.5, vertexColors: false, side: THREE.DoubleSide }),
     });
     m.mat = S({ color: 0xffffff, roughness: 0.72 });
@@ -160,6 +161,14 @@ export class Car {
       g.add(sh);
     }
     if (spec.lamps) this.addLamps(model.carbody);
+    // damasda reflektor faqat orqa fonarda: old fara bilan birga yonmasin
+    this.shine = model.carbody.some((q) => {
+      if (q.material.name !== 'reflector') return false;
+      const a = q.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) if (a.getZ(i) > 0) return true;
+    });
+    this.turn = createTurn(body, model.carbody, spec);
+    this.night = 0;
     this.beam = new THREE.SpotLight(0xffefcf, 0, 80, 0.55, 0.75, 0.9);
     this.beam.position.set(0, 0.68, spec.front);
     this.beam.target.position.set(0, -0.35, 16);
@@ -201,17 +210,26 @@ export class Car {
     this.lamps.visible = false;
     this.body.add(this.lamps);
   }
-  lights(night) {
+  // night: qorong'ilik (0..1), low va high: yaqin va uzoq chiroq yoniqmi
+  lights(night, low = night > 0.2, high = false) {
+    const on = low || high;
+    this.low = on;
     this.night = night;
-    this.beam.intensity = night > 0.2 ? 210 * night : 0;
-    this.beam.visible = night > 0.2;
-    this.m.head.emissiveIntensity = night > 0.2 ? 5 : 0;
-    if (this.lamps) this.lamps.visible = night > 0.2;
-    if (this.m.headtex) this.m.headtex.emissiveIntensity = night > 0.2 && !this.lamps ? 3 : 0;
-    if (this.spec.id !== 'asaka') {
+    this.beam.visible = night > 0.2; // kunduz yo'lga tushgan nur ko'rinmaydi
+    this.beam.intensity = on ? (high ? 520 : 210) * night : 0;
+    this.beam.distance = high ? 150 : 80;
+    this.beam.target.position.y = high ? 0.3 : -0.35;
+    this.m.head.emissiveIntensity = on ? (high ? 8 : 5) : 0;
+    if (this.lamps) this.lamps.visible = on;
+    if (this.m.headtex) this.m.headtex.emissiveIntensity = on && !this.lamps ? (high ? 4.5 : 3) : 0;
+    if (this.spec.id !== 'asaka' && this.shine) {
       this.m.reflector.emissive.set(0xfff0d2);
-      this.m.reflector.emissiveIntensity = night > 0.2 ? 0.9 : 0;
+      this.m.reflector.emissiveIntensity = on ? (high ? 1.6 : 0.9) : 0;
     }
+  }
+  signal(left, right) {
+    this.turn[0].set(left, this.night);
+    this.turn[1].set(right, this.night);
   }
   update(v) {
     const g = this.group;
@@ -223,7 +241,7 @@ export class Car {
       w.st.rotation.y = w.front ? v.steer : 0;
       w.w.rotation.x = v.spin;
     }
-    this.m.tail.emissiveIntensity = v.braking ? 1.5 : this.night > 0.2 ? 0.22 : 0.05;
+    this.m.tail.emissiveIntensity = v.braking ? 1.5 : this.low ? 0.22 : 0.05;
     if (this.m.tailtex) this.m.tailtex.emissiveIntensity = this.m.tail.emissiveIntensity * 2;
     this.m.reverse.emissiveIntensity = v.rev && v.in.brake > 0 ? 1.5 : 0;
   }

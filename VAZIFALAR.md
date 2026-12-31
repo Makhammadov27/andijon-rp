@@ -17,9 +17,21 @@ Transport: avtobus (92 bekat) va yuk mashinasi oqimda yuradi (`src/katta.js`, `s
 
 Avtobusda yurish (`avtobus`): bekatda E bosib manzil tanlanadi, oqimdagi avtobus kelib to'xtaydi, 3 000 so'm to'lab chiqiladi va u manzilga olib boradi. Yo'lda keyingi bekatda tushish yoki Probel bilan darrov yetib borish mumkin. Mantiqi `src/avtobus.js` da, salon va kamera `src/avtobus-view.js` da, sinovi `node tools/test-avtobus.mjs`. Salon `public/models/transport.glb` dan (`salon`, `salon_nur`, `salon_eshik`), fayl bo'lmasa oddiy shakllar ko'rinadi.
 
-Transport va shahar hayoti modellari: `blender/transport.py` va `blender/hayot.py` dan `transport.glb` va `hayot.glb` chiqadi, `node tools/test-modellar.mjs` ularning nomi, o'lchami va og'irligini tekshiradi. Avtobus saloni, poyezd va shlagbaum o'yinda, attraksionlar, yuklar va jonivorlar hali ulanmagan.
+Transport va shahar hayoti modellari: `blender/transport.py` va `blender/hayot.py` dan `transport.glb` va `hayot.glb` chiqadi, `node tools/test-modellar.mjs` ularning nomi, o'lchami va og'irligini tekshiradi. Qo'lda tashiladigan yuklardan (`yuk_...`) boshqa hammasi o'yinda.
 
 Poyezd (`poyezd`): vokzal yonidan o'tadigan bosh yo'lda yo'lovchi va yuk poyezdi navbat bilan ikki tomonga yuradi, yo'lovchi poyezdi vokzalda to'xtaydi. Uch kesishmada (Paxtakor va Abdurauf Fitratning ikki tomoni) shlagbaum yopiladi, mashinalar va odamlar kutadi. Yopiq shlagbaumdan o'tganga jarima, relsda turganni poyezd urib yuboradi. Mantiqi `src/poyezd.js`, chizilishi va ovozi `src/poyezd-view.js`, sinovi `node tools/test-poyezd.mjs`.
+
+Attraksionlar (`attraksion`): bolalar bog'ida charxpalak (15 000 so'm, 110 soniya) va karusel (8 000 so'm). Kirishida E bosiladi, Probel darrov tushiradi, C kamerani almashtiradi, oxirigacha aylangan kuch oladi. Mantiqi `src/attraksion.js`, chizilishi va kuyi `src/attraksion-view.js`, joyi `tools/rp.mjs` dagi `rides`.
+
+Jonivorlar: kaptar galalari odam yoki mashina yaqinlashsa uchib, boshqa joyga qo'nadi, tunda bo'lmaydi. Mushuk yugurgan odamdan qochadi, kuchuk esa sekin yurganga ergashadi. Ularni mashina urmaydi. Mantiqi `src/jonivor.js`, chizilishi `src/jonivor-view.js`. Attraksion va jonivorlar sinovi: `node tools/test-jonivor.mjs`.
+
+Haydash paneli (`haydash`): burilish chiroqlari (burilgach o'zi o'chadi), avariyka, yaqin va uzoq chiroq, signal, "Yana" tugmalari. Tezlik belgisi ko'chaga qaraydi: katta ko'cha 70, mahalla 50, hovli 30, 50 belgisidan keyin 250 metr 50. Radar ham shu cheklovga qaraydi, lekin 50 dan pastiga jarima yozmaydi. Mantiq: `src/haydash.js`, sinov: `tools/test-haydash.mjs`.
+
+Mashina chiroqlari: burilish chirog'i fonarning o'zida yonadi, qaysi bo'lagi yonishi `src/povorot.js` dagi `TURN` jadvalida. Oqimdagi mashinalarning fara va fonar shu'lasi `src/cars.js` dagi `LAMP` da. Yangi mashina qo'shilsa ikkalasiga ham yoziladi, `tools/test-mashina.mjs` chiroq va raqam joyini tekshiradi.
+
+Katta xarita: `src/xarita.js`, ro'yxat va qidiruv: `src/joylar.js`. Ikki joyga (6-maktab va N. To'xtasinov ko'chasi) mashina yo'li yo'q: ko'chasi tarmoqqa faqat o'yin chegarasidan tashqarida ulangan.
+
+Navigator diktori: gaplari `src/diktor.js`, ovozi `src/diktor-ovoz.js`, sinov `tools/test-diktor.mjs`. Brauzerda `uz-UZ` ovozi bo'lsa (Microsoft Edge) o'sha gapiradi, bo'lmasa matn kirillga o'girilib ruscha ovozga beriladi, u ham bo'lmasa faqat ohang va karta.
 
 Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 36–42 FPS (bozor va vokzal oldida 36–38). Yuqori sozlama sinov modellari bilan o'lchangan, haqiqiy odam va buyum modellari bilan kompyuter bo'sh paytda qayta o'lchash kerak.
 
@@ -32,7 +44,6 @@ Ichki xonalar va chiroqlar (`xona-kodi`): do'kon, kafe, bank va uy jihozlari `pu
 | Ish | Izoh |
 |---|---|
 | 61 ta bino taxminiy | surati yo'q, ro'yxati `MODELLAR.md` da. Birinchi navbatda surat kerak: kutubxona, avtosalon-1, avtosalon-3, avtosalon-4, restoran-2, restoran-3 |
-| Charxpalak, karusel, kaptar, mushuk va kuchuk | modellari tayyor (`hayot.glb`), qismlarini qimirlatish va joylashtirish kerak |
 | Ko'cha savdosi yetkazishlari | qo'lda tashiladigan yuklar tayyor (`hayot.glb` dagi `yuk_...`), topshiriqlarini yozish kerak |
 | Yana mashina qo'shish | hozir 19 ta bor. Modeli `blender/mashinalar.py` bilan yasaladi, so'ng `node tools/raqam.mjs` raqamini yozadi, keyin `src/cars.js` va `src/game/config.js` dagi `GARAGE` ga kiritiladi |
 | Yana elektromobil | Song Plus tokda, Chazor va Seal 6 gibrid yuradi. Yangisini qo'shganda id sini `config.js` dagi `PLUG` ga yozing |

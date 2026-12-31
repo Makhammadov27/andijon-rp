@@ -335,14 +335,6 @@ body::after {
   font-variant-numeric: tabular-nums;
 }
 
-#map {
-  background: #0a2345;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding: 16px;
-  gap: 12px;
-  z-index: 6;
-}
 .maphead {
   display: flex;
   align-items: center;
@@ -360,13 +352,6 @@ body::after {
   font-weight: 700;
   padding: 9px 18px;
   border-radius: 9px;
-}
-#big {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  border-radius: 12px;
-  cursor: crosshair;
 }
 #load {
   position: fixed;
@@ -594,7 +579,7 @@ body::after {
   border-radius: 4px;
   animation: patrul 0.6s steps(1) infinite;
 }
-#avtobus {
+.yolda {
   position: absolute;
   top: 76px;
   left: 50%;
@@ -607,14 +592,14 @@ body::after {
   background: rgba(10, 18, 38, 0.82);
   font-variant-numeric: tabular-nums;
 }
-#avtobus[hidden],
-#patrul:not([hidden]) ~ #avtobus {
+.yolda[hidden],
+#patrul:not([hidden]) ~ .yolda {
   display: none;
 }
-#avtobus b {
+.yolda b {
   font-size: 18px;
 }
-#avtobus span {
+.yolda span {
   font-size: 14px;
   opacity: 0.9;
   white-space: pre-wrap;
@@ -856,9 +841,6 @@ body.pad :focus {
 #hud:has(#tut:not([hidden])) #fps {
   top: 190px;
 }
-#map {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -882,4 +864,370 @@ body.pad :focus {
   #settings .cols {
     grid-template-columns: 1fr;
   }
+}
+
+/* Haydovchi paneli */
+#dash {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: none;
+  justify-items: center;
+  gap: 8px;
+}
+#hud[data-act='drive'] #dash {
+  display: grid;
+}
+#dash .row {
+  display: flex;
+  gap: 8px;
+}
+#dash .group {
+  display: flex;
+  padding: 4px;
+  border-radius: 13px;
+  background: rgba(5, 26, 54, 0.84);
+  pointer-events: auto;
+}
+#dash button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 58px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: none;
+  color: #dfe9f6;
+}
+#dash button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+#dash svg {
+  width: 25px;
+  height: 25px;
+}
+#dash kbd,
+#dash span {
+  font:
+    650 12px/1 'Sofia Sans Variable',
+    sans-serif;
+  opacity: 0.85;
+}
+#dash button:has(span) kbd {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-size: 11px;
+}
+#dash button.on {
+  background: var(--sun);
+  color: #2a1c00;
+}
+#limit {
+  display: none;
+}
+#rev {
+  display: none;
+}
+#hud[data-act='drive'] #speed {
+  grid-template-columns: auto auto auto;
+}
+#hud[data-act='drive'] #limit {
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-right: 4px;
+  border: 7px solid #d8232a;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  font:
+    850 29px/1 'Sofia Sans Extra Condensed Variable',
+    sans-serif;
+  text-shadow: none;
+  box-shadow: 0 2px 10px rgba(0, 12, 30, 0.45);
+}
+#hud[data-act='drive'] #speed b {
+  min-width: 1.1em;
+}
+#hud[data-act='drive'] #speed.over b {
+  color: #ff6a58;
+}
+#hud[data-act='drive'] #speed.over #limit {
+  animation: limit 0.8s ease-in-out infinite;
+}
+@keyframes limit {
+  50% {
+    transform: scale(1.14);
+  }
+}
+#hud[data-act='drive'] #rev {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 3px;
+  margin-top: 12px;
+}
+#rev i {
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+#speed #rev i.on {
+  background: #fff;
+}
+#speed #rev i.hot {
+  background: #ff5a4a;
+}
+#hud[data-act='drive'] #carstat {
+  bottom: 142px;
+}
+#hud[data-act='drive'] #hint {
+  top: auto;
+  bottom: 88px;
+}
+#hud[data-act='drive']:has(#dash .group:not([hidden]) + .row) #hint {
+  bottom: 156px;
+}
+@media (max-width: 1040px) {
+  #dash button {
+    min-width: 44px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 860px) {
+  #hud[data-act='drive'] #dash,
+  #hud[data-act='drive'] #hint {
+    display: none;
+  }
+}
+
+/* Katta xarita */
+#map {
+  display: grid;
+  grid-template: 'head head' auto 'side box' minmax(0, 1fr) 'foot foot' auto / 340px minmax(0, 1fr);
+  gap: 12px 14px;
+  padding: 16px 20px;
+  background: #0a2345;
+  z-index: 6;
+}
+#map .maphead {
+  grid-area: head;
+}
+#map aside {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+#mapq {
+  font: inherit;
+  font-size: 17px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  border: 0;
+  color: var(--ink);
+  background: #fff;
+}
+#maptabs button {
+  flex: 1;
+  padding: 7px 8px;
+}
+#mapkinds button {
+  padding: 5px 10px;
+  font-size: 13.5px;
+}
+#maplist {
+  scrollbar-width: thin;
+  scrollbar-color: #4d74ad transparent;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 3px;
+}
+#maplist button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+}
+#maplist button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+#maplist button.on {
+  background: var(--blue);
+}
+#maplist b {
+  font-size: 16px;
+  font-weight: 700;
+}
+#maplist small {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.mapbox {
+  grid-area: box;
+  position: relative;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#big {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 0;
+}
+#big:active {
+  cursor: grabbing;
+}
+.mapbox small {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-size: 12px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.mapzoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 8px;
+}
+.mapzoom button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(5, 26, 54, 0.9);
+  font-size: 24px;
+  font-weight: 700;
+}
+.mapzoom button:hover {
+  background: var(--blue);
+}
+.mapzoom svg {
+  width: 20px;
+}
+#mapway {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  border-radius: 20px;
+  border: 2px solid #2fa8ff;
+  background: rgba(5, 26, 54, 0.92);
+  font-weight: 700;
+  white-space: nowrap;
+}
+#map footer {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#map footer div {
+  margin-right: auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+#mapname {
+  font-size: 19px;
+  font-weight: 750;
+}
+#mapnote {
+  font-size: 14px;
+  opacity: 0.85;
+}
+#map footer button {
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 700;
+}
+#map footer #mapgo {
+  background: var(--sun);
+  color: #2a1c00;
+}
+#map footer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 860px) {
+  #map {
+    grid-template: 'head' auto 'side' minmax(0, 0.8fr) 'box' minmax(0, 1fr) 'foot' auto / minmax(0, 1fr);
+    padding: 12px;
+  }
+  #map footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* Navigator: keyingi burilish */
+#turn {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 46px auto;
+  column-gap: 14px;
+  align-items: center;
+  min-width: 250px;
+  max-width: 420px;
+  padding: 9px 18px 10px 14px;
+  border-radius: 13px;
+  background: rgba(5, 26, 54, 0.86);
+}
+#turn[hidden] {
+  display: none;
+}
+#turn svg {
+  grid-row: 1 / 4;
+  width: 46px;
+  color: var(--sun);
+}
+#turn b {
+  font:
+    850 32px/1 'Sofia Sans Extra Condensed Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#turn span {
+  font-size: 16px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#hud #turn small {
+  position: static;
+  font-size: 13px;
+  opacity: 0.85;
+  text-shadow: none;
+}
+#set-sound small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
 }

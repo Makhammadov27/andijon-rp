@@ -14,18 +14,21 @@ const ACTIONS = [
   ['KeyJ', 'Taksi ishi'],
   ['KeyM', 'Xarita'],
   ['KeyT', 'Joylar ro‘yxati'],
-  ['KeyX', 'Mashinani chaqirish'],
+  ['KeyX', 'Mashinani chaqirish, avariya chirog‘i'],
   ['KeyR', 'Yo‘lga qaytish'],
   ['KeyC', 'Mashinada kamera'],
-  ['KeyV', 'Piyodada kamera'],
+  ['KeyV', 'Piyodada kamera, mashinada o‘ngga burilish chirog‘i'],
+  ['KeyZ', 'Chapga burilish chirog‘i'],
   ['KeyH', 'Signal'],
   ['KeyB', 'Radio'],
   ['KeyG', 'Dron'],
   ['KeyQ', 'Dron pastga'],
   ['KeyN', 'Kun va tun'],
-  ['KeyL', 'Joy nomlari'],
+  ['KeyL', 'Joy nomlari, mashinada yaqin chiroq'],
   ['KeyK', 'Ovozni o‘chirish'],
-  ['KeyF', 'FPS'],
+  ['KeyF', 'FPS, mashinada uzoq chiroq'],
+  ['KeyY', 'Haydash panelida yana'],
+  ['KeyO', 'Navigator diktori'],
 ];
 const DEF = new Set(ACTIONS.map((a) => a[0]));
 const NAME = {
@@ -70,7 +73,7 @@ const PAD = {
   7: ['ShiftLeft', '', ''],
   8: ['KeyM', 'KeyM', 'KeyM'],
   9: ['Escape', 'Escape', 'Escape'],
-  10: ['', '', 'ShiftLeft'],
+  10: ['', 'KeyX', 'ShiftLeft'],
   11: ['', 'KeyR', ''],
   12: ['KeyP', 'KeyP', ''],
   13: ['KeyG', 'KeyG', 'KeyG'],
@@ -115,6 +118,15 @@ export class Input {
   // bosilgan tugma -> standart tugma
   map() {
     for (const k in S.keys) if (!DEF.has(k) || FIXED.test(S.keys[k]) || S.keys[k] === k) delete S.keys[k];
+    // oldin bo'sh bo'lgan tugma yangi amalga berilgan bo'lsa, eski ko'chirish bekor bo'ladi
+    for (let n = 1; n;) {
+      n = 0;
+      for (const k in S.keys)
+        if (DEF.has(S.keys[k]) && !S.keys[S.keys[k]]) {
+          delete S.keys[k];
+          n = 1;
+        }
+    }
     const used = new Set();
     for (const k of DEF) {
       if (used.has(S.keys[k] || k)) delete S.keys[k];

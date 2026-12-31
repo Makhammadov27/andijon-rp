@@ -160,6 +160,7 @@ export function createBus({
   group.visible = false;
   scene.add(group);
   bar.id = 'avtobus';
+  bar.className = 'yolda';
   bar.hidden = true;
   bar.append(document.createElement('b'), document.createElement('span'));
   document.querySelector('#hud').append(bar);

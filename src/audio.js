@@ -125,6 +125,23 @@ export class Sound {
       this.h = null;
     }
   }
+  // burilish chirog'i relesi: mayin chiqillash
+  tick(hi) {
+    if (!this.c) return;
+    const c = this.c,
+      t = c.currentTime,
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(hi ? 1250 : 950, t);
+    o.frequency.exponentialRampToValueAtTime(hi ? 700 : 520, t + 0.03);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    o.connect(g).connect(this.bus.engine.gate);
+    o.start(t);
+    o.stop(t + 0.06);
+  }
   mute(m) {
     this.muted = m;
     this.volume();
@@ -135,9 +152,14 @@ export class Sound {
     const t = this.c.currentTime,
       set = (g, v) => g.gain.setTargetAtTime(v, t, 0.03);
     set(this.out, this.muted ? 0 : level(S.all, 80, 0.5));
-    set(this.bus.engine.vol, level(S.engine, 70));
+    const low = this.low ? 0.35 : 1; // diktor gapirayotganda radio pasayadi
+    set(this.bus.engine.vol, level(S.engine, 70) * (this.low ? 0.7 : 1));
     set(this.bus.city.vol, level(S.city, 70));
-    set(this.bus.radio.vol, level(S.radio, 60));
+    set(this.bus.radio.vol, level(S.radio, 60) * low);
+  }
+  duck(on) {
+    this.low = on;
+    this.volume();
   }
   // play: o'yin ketyaptimi, act: walk, drive, drone
   scene(play, act) {

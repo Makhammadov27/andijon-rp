@@ -8,12 +8,15 @@ import { CityMap } from './map.js';
 import { Vehicle } from './physics.js';
 import { Car, COLORS } from './car.js';
 import { CARS } from './cars.js';
-import { S, SettingsUi, firstRun } from './settings.js'; // qism-interfeys (5 satr)
+import { S, SettingsUi, saveSettings, firstRun } from './settings.js'; // qism-interfeys (5 satr)
 import { Input } from './input.js';
 import { Ambient } from './ambient.js';
 import { Tutorial } from './tutorial.js';
 import { Sound } from './audio.js';
-import { MiniMap, MAPKIND } from './minimap.js';
+import { MiniMap } from './minimap.js';
+import { BigMap } from './xarita.js';
+import { createDash } from './haydash-view.js';
+import { createDiktor, Voice } from './diktor-ovoz.js';
 import { loadAssets, loadCar } from './assets.js';
 import { Walker, Drone, TYPE, REF } from './rp.js';
 import { RASTA, placeStalls, asShop } from './rasta.js';
@@ -154,7 +157,8 @@ async function boot() {
     store.set('time', k);
     game.timeSet(k);
     world.setTime(k);
-    car.lights(TIMES[k].night);
+    dash.lamps.auto();
+    dash.lights();
     renderer.toneMappingExposure = TIMES[k].expo;
     setEnv();
   };
@@ -190,7 +194,7 @@ async function boot() {
     scene.remove(car.group);
     car = c;
     car.paint.color.set(COLORS[colorI][1]);
-    car.lights(TIMES[time].night);
+    dash.lights();
     scene.add(car.group);
     carId = id;
     game.carSet(id);
@@ -230,7 +234,6 @@ async function boot() {
   const me = () => (act === 'drive' ? v : act === 'drone' ? dr : man);
   addEventListener('resize', () => {
     resize();
-    if (mode === 'map') mm.big($('#big'), me());
   });
 
   // ---------- joylashtirish ----------
@@ -333,7 +336,7 @@ async function boot() {
       camera.updateProjectionMatrix();
       return;
     }
-    if (act === 'bus') return life.bus.camera(dt, camera, off, cp, S.fov);
+    if (act === 'bus') return life.ride.camera(dt, camera, off, cp, S.fov);
     if (act === 'walk') {
       const ex = man.x,
         ez = man.z,
@@ -434,9 +437,10 @@ async function boot() {
     msgT = setTimeout(() => m.classList.remove('on'), ms);
   };
   const HINT = {
+    park: 'Space darrov tushish|KeyC kamera|KeyP telefon|KeyM xarita',
     bus: 'KeyE keyingi bekatda tushish|Space tez yetib borish|KeyC kamera|KeyP telefon|KeyM xarita',
     walk: 'WASD yurish|ShiftLeft yugurish|KeyE harakat|KeyP telefon|KeyJ taksi|KeyT joylar|KeyM xarita',
-    drive: 'WASD haydash|Space qo‘l tormozi|KeyE tushish|KeyP telefon|KeyJ taksi|KeyB radio|KeyM xarita',
+    drive: 'WASD haydash|Space qo‘l tormozi|KeyC kamera|KeyJ taksi|KeyE tushish',
     drone: 'WASD uchish|Space tepaga|KeyQ pastga|ShiftLeft tez|KeyG erkin kamera|KeyE shu yerga tushish',
   };
   const wasd = () =>
@@ -444,11 +448,12 @@ async function boot() {
   // yozuvlar tugma almashsa yoki geympad ulansa ham to'g'ri tursin
   const hints = () => {
     $('#hint').hidden = !S.hint;
-    $('#hint').textContent = HINT[act]
+    $('#hint').textContent = HINT[act === 'bus' ? life.ride.hint : act]
       .split('|')
       .map((q) => q.replace(/^\S+/, (k) => (k === 'WASD' ? wasd() : input.label(k))))
       .join('   ');
     $('#prompt kbd').textContent = input.label('KeyE');
+    dash.labels();
     $('#keylist').replaceChildren(
       ...[
         [wasd(), 'yurish'],
@@ -472,9 +477,11 @@ async function boot() {
     );
   };
   input.onSwitch = hints;
+  const dash = createDash({ input, map, rp, snd, v, getCar: () => car, night: () => TIMES[time].night });
+  const voice = new Voice(snd);
   const setAct = (a) => {
     if (a !== 'walk') leave();
-    if (act === 'bus' && a !== 'bus') life.bus.quit();
+    if (act === 'bus' && a !== 'bus') life.ride.quit();
     if (a === 'bus') {
       off = 0;
       cp = -0.06;
@@ -484,6 +491,8 @@ async function boot() {
     $('#speed').hidden = a === 'walk';
     $('#speed span').textContent = a === 'drone' ? 'metr' : 'km/soat';
     $('#gear').hidden = a !== 'drive';
+    $('#hud').dataset.act = a;
+    if (a !== 'drive') dash.lamps.off();
     hints();
     snd.scene(mode === 'play', a);
     snd.horn(false);
@@ -506,14 +515,16 @@ async function boot() {
     snd.horn(false);
     snd.scene(m === 'play', act);
     if (m !== 'play') {
+      voice.stop();
       lock(false);
       $('#panel').hidden = true;
     }
-    if (m === 'map') mapUi();
+    if (m === 'map') big.open();
     if (m === 'tele') teleUi('');
     if (m === 'menu') ui();
     if (m === 'menu') $('#start').textContent = driven ? 'Davom etish' : 'Boshlash';
   };
+  let tryT = 0;
   let driven = false,
     pending = false,
     target = null,
@@ -574,7 +585,7 @@ async function boot() {
   };
   const interact = () => {
     if (!$('#panel').hidden) return ($('#panel').hidden = true);
-    if (act === 'bus' || target?.bus) return life.bus.use();
+    if (act === 'bus' || target?.bus) return life.ride.use();
     if (act === 'drone') {
       const x = dr.x,
         z = dr.z;
@@ -609,7 +620,7 @@ async function boot() {
   addEventListener('keydown', (e) => {
     if (mode === 'load' || e.ctrlKey || e.metaKey) return;
     const k = e.code;
-    if (mode === 'tele' && k !== 'Escape') return;
+    if ((mode === 'tele' || e.target.tagName === 'INPUT') && k !== 'Escape') return;
     if (k === 'Escape') {
       e.preventDefault();
       if (mode === 'play' && !$('#panel').hidden) return ($('#panel').hidden = true);
@@ -627,9 +638,18 @@ async function boot() {
       return show('tele');
     }
     if (act === 'bus') {
-      if (k === 'Space') life.bus.skip();
-      if (k === 'KeyC') say(life.bus.nextView(), 1100);
-      if (k === 'KeyG') return say('Dron avtobusda ishlamaydi', 1500);
+      if (k === 'Space') life.ride.skip();
+      if (k === 'KeyC') say(life.ride.nextView(), 1100);
+      if (k === 'KeyG') return say('Dron bu yerda ishlamaydi', 1500);
+    }
+    if (k === 'F2') $('#fps').hidden = !$('#fps').hidden;
+    if (act === 'drive' && dash.key(k)) return;
+    if (k === 'KeyO' && act === 'drive') {
+      S.speak = !S.speak;
+      saveSettings();
+      if (S.speak) voice.say('Diktor yoqildi', true);
+      else voice.stop();
+      say(S.speak ? 'Diktor yoqildi' : 'Diktor o‘chdi', 1100);
     }
     if (k === 'KeyG') {
       if (act !== 'drone') {
@@ -676,6 +696,7 @@ async function boot() {
     if (k === 'KeyH' && act === 'drive') snd.horn(true);
     if (k === 'KeyK') {
       snd.mute(!snd.muted);
+      if (snd.muted) voice.stop();
       say(snd.muted ? 'Ovoz o‘chdi' : 'Ovoz yondi', 1100);
     }
     if (k === 'KeyF') $('#fps').hidden = !$('#fps').hidden;
@@ -725,33 +746,7 @@ async function boot() {
     { passive: true },
   );
   $('#start').onclick = go;
-  $('#mapx').onclick = $('#telex').onclick = () => show('play');
-  // xaritada biznes turini tanlab ko'rsatish; tanlanganda belgini bosish yo'l chizadi
-  const mapUi = () => {
-    opt(
-      $('#mapkinds'),
-      MAPKIND.map(([k, n]) => [k, n]),
-      mm.kind,
-      (k) => {
-        mm.kind = k;
-        mapUi();
-      },
-    );
-    $('#maptip').textContent = mm.kind
-      ? 'Belgini bosing, navigator yo‘l ko‘rsatadi'
-      : 'Borish uchun ko‘chani bosing';
-    mm.big($('#big'), me());
-  };
-  $('#big').onclick = (e) => {
-    const b = mm.pick($('#big'), e);
-    if (b) {
-      show('play');
-      return game.jobs.cur ? say('Avval buyurtmani tugating', 1800) : game.g.waypoint(b);
-    }
-    if (mm.kind) return;
-    const [x, z] = mm.world($('#big'), e);
-    teleport(x, z, me().h || 0, { car: false }).then(() => show('play'));
-  };
+  $('#telex').onclick = () => show('play');
   const teleUi = (q) => {
     const L = $('#telelist'),
       n = q.trim().toLowerCase().replace(/[‘’`]/g, "'"),
@@ -934,6 +929,10 @@ async function boot() {
         say('Xarita hozircha shu yerda tugaydi', 1500);
       }
     }
+    if (play) {
+      dash.step(dt, act);
+      diktor.step(dt, act);
+    }
     if (play && act === 'walk') man.step(dt, I, cy);
     if (play && act === 'drone') dr.step(dt, I, cy, cp);
     if (mode !== 'map') life.step(dt, T, me()); // qism-harakat
@@ -965,8 +964,9 @@ async function boot() {
         s =
           act === 'drone'
             ? Math.round(dr.y)
-            : Math.round(Math.abs(act === 'bus' ? life.bus.speed : v.fwd) * 3.6);
+            : Math.round(Math.abs(act === 'bus' ? life.ride.speed : v.fwd) * 3.6);
       $('#speed b').textContent = s;
+      if (act === 'drive') dash.draw();
       $('#gear').textContent = v.rev ? 'R' : s < 1 ? 'N' : v.gear;
       mm.mini($('#mini'), act === 'walk' ? { x: man.x, z: man.z, h: cy, fwd: 0 } : m);
       const q = map.nearestRoad(m.x, m.z, 30, 4, m.y > 7 ? null : m.y),
@@ -1004,7 +1004,7 @@ async function boot() {
         }
       }
       if ((act === 'walk' && !tip && !world.room) || act === 'bus') {
-        tip = life.bus.tip();
+        tip = life.ride.tip();
         if (tip) target = { bus: true };
       }
       const P = $('#prompt');
@@ -1080,6 +1080,24 @@ async function boot() {
     getAct: () => act,
     getMode: () => mode,
   });
+  const diktor = createDiktor({ game, map, mm, v, voice, limits: dash.limits });
+  const big = new BigMap({
+    d,
+    rp,
+    mm,
+    nav: game.nav,
+    me,
+    walk: () => act !== 'drive',
+    busy: () => !!game.jobs.cur,
+    go(o) {
+      show('play');
+      game.g.waypoint(o.b || { id: '', name: o.n, interaction: { p: o.p } });
+      lock(true);
+    },
+    clear: () => game.g.waypoint(null),
+    jump: ([x, z]) => teleport(x, z, me().h || 0, { car: act !== 'walk' }).then(() => show('play')),
+    close: () => show('play'),
+  });
   // qism-harakat
   await progress('Ko‘chalarga mashinalar chiqmoqda', 0.92);
   const life = createLife({
@@ -1117,11 +1135,17 @@ async function boot() {
     }),
     sets = new SettingsUi({
       input,
+      voiceNote: () => voice.note(),
       save: () => game.save(),
       restart: () => tut.restart(),
       ui: () => ui(),
       change(k) {
         if (/all|engine|city|radio/.test(k)) snd.volume();
+        if (/nav|diktor|speak/.test(k)) {
+          clearTimeout(tryT);
+          tryT = setTimeout(() => voice.say('Ikki yuz metrdan keyin o‘ngga buriling', true), 350);
+        }
+        if (k === 'speak' && !S.speak) voice.stop();
         if (k === 'all') snd.tone(660);
         if (/keys|hint/.test(k)) hints();
       },
@@ -1130,6 +1154,9 @@ async function boot() {
   const api = (window.__game = {
     snd,
     amb,
+    dash,
+    big,
+    diktor,
     tut,
     sets,
     input,

@@ -30,15 +30,17 @@ const NUM = {
   engine: [0, 100, 70],
   city: [0, 100, 70],
   radio: [0, 100, 60],
+  nav: [0, 100, 90],
   sens: [20, 300, 100],
   fov: [50, 85, 62],
 };
-export const S = { invert: false, hint: true, keys: {}, station: 0, tut: -1 };
+export const S = { invert: false, hint: true, speak: true, diktor: 'ayol', keys: {}, station: 0, tut: -1 };
 for (const k in NUM) S[k] = NUM[k][2];
 try {
   const q = JSON.parse(localStorage.getItem(KEY)) || {};
   for (const k in NUM) if (Number.isFinite(q[k])) S[k] = Math.max(NUM[k][0], Math.min(NUM[k][1], q[k]));
-  for (const k of ['invert', 'hint']) if (typeof q[k] === 'boolean') S[k] = q[k];
+  if (q.diktor === 'erkak') S.diktor = q.diktor;
+  for (const k of ['invert', 'hint', 'speak']) if (typeof q[k] === 'boolean') S[k] = q[k];
   for (const k of ['station', 'tut']) if (Number.isInteger(q[k])) S[k] = q[k];
   for (const [k, v] of Object.entries(q.keys || {})) if (typeof v === 'string') S.keys[k] = v;
 } catch {}
@@ -88,6 +90,7 @@ const SLIDE = [
   ['engine', 'Motor va mashina', '%'],
   ['city', 'Shahar', '%'],
   ['radio', 'Radio', '%'],
+  ['nav', 'Navigator diktori', '%'],
   ['sens', 'Sichqon tezligi', '%'],
   ['fov', 'Ko‘rish burchagi', '°'],
 ];
@@ -139,6 +142,29 @@ export class SettingsUi {
       l.append(i, el('span', '', n));
       $(to).append(l);
     };
+    check('speak', 'Diktor yo‘lni aytib tursin', '#set-sound');
+    const seg = el('div', 'seg'),
+      who = [
+        ['ayol', 'Ayol ovozi'],
+        ['erkak', 'Erkak ovozi'],
+      ].map(([k, n]) => {
+        const b = el('button', '', n);
+        b.type = 'button';
+        b.onclick = () => {
+          S.diktor = k;
+          saveSettings();
+          show();
+          o.change('diktor');
+        };
+        return [k, b];
+      }),
+      show = () => who.forEach(([k, b]) => b.setAttribute('aria-pressed', k === S.diktor));
+    seg.role = 'group';
+    seg.ariaLabel = 'Diktor ovozi';
+    seg.append(...who.map((q) => q[1]));
+    this.voiceNote = el('small');
+    $('#set-sound').append(seg, this.voiceNote);
+    show();
     check('invert', 'Yuqori va pastni almashtirish', '#set-mouse');
     check('hint', 'Tugmalar yozuvi ekran pastida tursin', '#set-view');
 
@@ -241,6 +267,8 @@ export class SettingsUi {
   }
   open() {
     this.say('');
+    this.voiceNote.textContent = this.o.voiceNote();
+    this.dlg.querySelector('[data-k=speak]').checked = S.speak;
     this.found = null;
     this.dlg.querySelector('#set-apply').hidden = true;
     this.dlg.querySelector('#set-pad').textContent = this.o.input.padInfo();

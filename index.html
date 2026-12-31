@@ -107,10 +107,40 @@
 
     <div id="map" class="screen" hidden>
       <div class="maphead">
-        <strong>Andijon markazi</strong><span id="maptip"></span><button id="mapx">Yopish</button>
+        <strong>Qayerga boramiz?</strong><button id="mapx" type="button">Yopish</button>
       </div>
-      <div id="mapkinds" class="chips" role="group" aria-label="Xaritada ko‘rsatish"></div>
-      <canvas id="big"></canvas>
+      <aside>
+        <input
+          id="mapq"
+          type="search"
+          placeholder="Ko‘cha, do‘kon yoki bino"
+          aria-label="Joy qidirish"
+          autocomplete="off"
+        />
+        <div id="maptabs" class="chips" role="group" aria-label="Bo‘lim"></div>
+        <div id="mapkinds" class="chips" role="group" aria-label="Bino turi"></div>
+        <div id="maplist"></div>
+      </aside>
+      <div class="mapbox">
+        <canvas id="big"></canvas>
+        <div class="mapzoom">
+          <button id="mapin" type="button" aria-label="Yaqinlashtirish">+</button>
+          <button id="mapout" type="button" aria-label="Uzoqlashtirish">−</button>
+          <button id="mapme" type="button" aria-label="Turgan joyim" title="Turgan joyim">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 3l7 17-7-4-7 4z" />
+            </svg>
+          </button>
+        </div>
+        <output id="mapway" hidden></output>
+        <small>© OpenStreetMap</small>
+      </div>
+      <footer>
+        <div><b id="mapname"></b><span id="mapnote"></span></div>
+        <button id="mapoff" type="button" hidden>Yo‘lni o‘chirish</button>
+        <button id="mapjump" type="button">Shu yerga ko‘chish</button>
+        <button id="mapgo" type="button">Yo‘lni belgilash</button>
+      </footer>
     </div>
 
     <div id="tele" class="screen" hidden>

@@ -9,6 +9,8 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 - 447 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
+- Haydovchi paneli, tezlik cheklovi, qidiruvli katta xarita va yo'lni o'zbekcha aytib turadigan navigator
+- Bolalar bog'ida aylanadigan charxpalak va karusel, ko'chalarda kaptar, mushuk va kuchuklar
 - Ko'cha savdosi: tarvuz rastasi, issiq non aravachasi va do'konchalar
 - Do'kon, kafe, avtosalon, bank va uyning ichki xonalari
 - 19 ta mashina: Matiz, Damas, Labo, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor, Song Plus va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
@@ -51,8 +53,12 @@ Saytga qo'yish uchun `npm run build` ni bajaring va `dist` papkasining ichini yu
 | T, M             | joylar ro'yxati, xarita                      |
 | X                | mashinani chaqirish                          |
 | E, Probel, C     | avtobusda: tushish, tez yetib borish, kamera |
+| Probel, C        | attraksionda: darrov tushish, kamera         |
 | V, C             | piyodada va mashinada kamera                 |
-| N, L, K, F       | vaqt, nomlar, ovoz, FPS                      |
+| N, L, K, F2      | vaqt, nomlar, ovoz, FPS                      |
+| Z, X, V          | mashinada: chap, avariyka, o'ng chiroq       |
+| L, F, H          | mashinada: yaqin va uzoq chiroq, signal      |
+| Y, O             | mashinada: yana tugmalar, navigator diktori  |
 
 Tugmalarni Sozlamalar oynasida almashtirsa bo'ladi. Geympad ham ishlaydi.
 
