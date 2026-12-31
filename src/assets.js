@@ -104,7 +104,7 @@ export async function loadAssets(low, tick) {
       return {};
     }
   };
-  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha] = await Promise.all([
+  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha, chiroq] = await Promise.all([
     loadCar('asaka'),
     model('cars/kocha.glb'),
     model('trees.glb'),
@@ -114,6 +114,7 @@ export async function loadAssets(low, tick) {
     json('models/b/manifest.json'),
     more('odamlar'),
     more('kocha'),
+    more('chiroq'),
   ]);
   await tick();
   const [fac] = await layers(
@@ -157,5 +158,8 @@ export async function loadAssets(low, tick) {
     const [id, far, part] = n.split('_');
     ((lods[id] ||= [[], []])[+(far === 'uzoq')] ||= [])[+(part === 'rest')] = m.geometry;
   }
-  return { man, folk: kits(folk), kocha, rp, manifest, lods, trees: pick(trees), leaf: lt, fac, gc, gn };
+  const A = { man, folk: kits(folk), kocha, chiroq, xona: {}, rp, manifest, lods };
+  Object.assign(A, { trees: pick(trees), leaf: lt, fac, gc, gn });
+  more('xona').then((o) => (A.xona = o)); // ichki jihozlar kutilmaydi: biznesga kirguncha yuklanib bo'ladi
+  return A;
 }

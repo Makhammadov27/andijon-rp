@@ -911,15 +911,20 @@ export class World {
       this.wires.frustumCulled = false;
       sc.add(this.wires);
     }
-    const lg = lampGeos(),
+    // chiroq.glb kelsa o'sha modellar, bo'lmasa oddiy shakllar
+    const CH = this.A.chiroq,
+      lg = lampGeos().map((g, i) => {
+        const n = 'chiroq_' + ['oddiy', 'tilla', 'yashil', 'qosh'][i];
+        return CH[n + '_uzoq'] ? [CH[n] || g, CH[n + '_uzoq']] : [CH[n] || g];
+      }),
       LK = rp.lampK;
     this.lamps = new Scatter(
       sc,
       d.lamps,
       3,
-      lg.map((g) => [[[g, vm, true]]]),
-      [320],
-      [],
+      lg.map((l) => l.map((g) => [[g, vm, true]])),
+      [320, 320],
+      [50],
       (D, o) => [LK[o / 3] || 0, D[o + 2], 1],
     );
     this.glowMat = new THREE.MeshBasicMaterial({
@@ -991,7 +996,7 @@ export class World {
     this.people = this.crowd();
     this.signals = new Signals(sc, rp.signals);
     this.founts = rp.fountains.map((f) => {
-      const g = fountain(f);
+      const g = fountain(f, this.A.chiroq);
       sc.add(g);
       return g;
     });
@@ -1285,6 +1290,8 @@ export class World {
       b,
       man: this.people.m[0][0].map((m) => m.geometry),
       lods: this.A.lods,
+      xona: this.A.xona,
+      folk: this.A.folk,
       night: this.t.night,
     });
     this.body = body;

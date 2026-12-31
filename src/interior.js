@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { C, hash } from './citygeo.js';
 import { BIG } from './katta.js';
+import { KINDS, kindOf, standing, dye } from './odamlar.js';
+import { SELLER } from './rasta.js';
 import { signTexture } from './textures.js';
 
 const Y0 = -60;
@@ -54,6 +56,24 @@ const BREND = [
 ];
 const FOOD = [0xd23b32, 0xf0b429, 0x2c78c4, 0x3a9d5d, 0xf4f1e8, 0xe87a2b, 0x7a4fa3, 0xe9d9a8];
 
+// Tokchadagi mollar (xona.glb dagi mol_...), takrorlangani ko'proq uchraydi
+const GOODS = {
+  dorixona: ['dori'],
+  elektronika: ['elektronika'],
+  zargarlik: ['zargarlik'],
+  gullar: ['gul'],
+  'ehtiyot-qismlar': ['ehtiyot'],
+  gozallik: ['gozallik'],
+  kiyim: ['kiyim'],
+  'savdo-markazi': ['kiyim', 'gozallik', 'elektronika', 'ovqat'],
+};
+const DISH = (b) =>
+  /lavash|evos|bananza/i.test(b.name) || b.type === 'fastfud'
+    ? ['taom_lavash', 'taom_burger']
+    : b.type === 'restoran'
+      ? ['taom_osh', 'choy']
+      : ['choy', 'taom_osh'];
+
 const cache = {};
 function floorTexture(kind) {
   if (cache[kind]) return cache[kind];
@@ -101,8 +121,11 @@ function floorTexture(kind) {
 }
 
 // Xona yig'uvchi: qutilar bitta to'rga birlashadi, to'siqlar yurish uchun yig'iladi
+// xona.glb kelgan bo'lsa jihozlar o'sha modeldan olinadi, yo'g'i qutilardan yasaladi
 class Kit {
-  constructor() {
+  constructor(models = {}) {
+    this.has = models;
+    this.sets = new Map(); // model va rangi -> joylari
     this.g = [];
     this.lit = [];
     this.solid = [];
@@ -118,6 +141,26 @@ class Kit {
     (lit ? this.lit : this.g).push(g);
     return g;
   }
+  // Tayyor model qo'yadi. Modeli yo'q bo'lsa false: o'rniga quti yasaladi. col: bo'yaladigan joyining rangi
+  put(n, x, z, { ry = 0, y = 0, col = null, s = 1, wide = 1 } = {}) {
+    if (!this.has[n]) return false;
+    const key = n + '|' + col,
+      q = this.sets.get(key) || { n, col, at: [] };
+    this.sets.set(key, q);
+    q.at.push(
+      new THREE.Matrix4()
+        .makeRotationY(ry)
+        .setPosition(x, y, z)
+        .scale(new THREE.Vector3(s * wide, s, s)),
+    );
+    return true;
+  }
+  // len uzunlikni bo'laklar bilan to'ldiradi (one: bitta bo'lak eni), f(o'rtadan siljish, tartibi, cho'zilishi)
+  span(len, one, f) {
+    const n = Math.max(1, Math.round(len / one)),
+      w = len / n;
+    for (let i = 0; i < n; i++) f((i + 0.5) * w - len / 2, i, w / one);
+  }
   // w, h, d: o'lcham; x, z: markazi; y: tagi
   box(w, h, d, x, y, z, col, ry = 0, lit) {
     return this.geo(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z), col, lit);
@@ -128,14 +171,28 @@ class Kit {
   block(w, d, x, z, h = 1) {
     this.solid.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2, h]);
   }
-  shelf(x, z, len, ry, pal, seed, hi = 2) {
+  shelf(x, z, len, ry, pal, seed, hi = 2, goods = ['ovqat', 'ovqat', 'ichimlik']) {
     const s = Math.sin(ry),
       c = Math.cos(ry),
       at = (l, o) => [x + c * l + s * o, z - s * l + c * o];
-    this.box(len, hi, 0.05, ...[at(0, -0.2)[0], 0, at(0, -0.2)[1]], 0xb9b3a6, ry);
-    for (let y = 0.12; y < hi - 0.2; y += 0.42) {
+    const model = hi > 2 ? 'javon_baland' : 'javon_past',
+      made = !!this.has[model];
+    if (made) this.span(len, 0.9, (l, i, wide) => this.put(model, ...at(l, 0), { ry, wide }));
+    else this.box(len, hi, 0.05, ...[at(0, -0.2)[0], 0, at(0, -0.2)[1]], 0xb9b3a6, ry);
+    for (let y = 0.12, r = 0; y < hi - 0.2; y += 0.42, r++) {
       const [a, b] = at(0, 0);
-      this.box(len, 0.035, 0.42, a, y, b, 0xf2efe8, ry);
+      if (!made) this.box(len, 0.035, 0.42, a, y, b, 0xf2efe8, ry);
+      if (this.has['mol_' + goods[0]]) {
+        this.span(len, 0.9, (l, i, wide) => {
+          const g = goods[Math.floor(hash(seed * 7 + r * 13 + i * 3.1) * goods.length)];
+          this.put('mol_' + (this.has['mol_' + g] ? g : goods[0]), ...at(l, 0.02), {
+            ry,
+            y: y + 0.035,
+            wide,
+          });
+        });
+        continue;
+      }
       for (let l = -len / 2 + 0.1, i = 0; l < len / 2 - 0.1; i++) {
         const q = hash(seed + y * 91 + i * 3.7),
           w = 0.1 + q * 0.13,
@@ -158,17 +215,21 @@ class Kit {
     this.block(along ? len : 0.46, along ? 0.46 : len, x, z, hi);
   }
   counter(w, z, col, x = 0) {
+    this.block(w, 0.7, x, z, 1.1);
+    if (this.has.peshtaxta)
+      return this.span(w, 1, (l, i, wide) => this.put('peshtaxta', x + l, z, { col, wide }));
     this.box(w, 0.98, 0.62, x, 0, z, col);
     this.box(w + 0.12, 0.06, 0.74, x, 0.98, z, 0xf1eee6);
     this.box(w, 0.12, 0.64, x, 0, z, 0x2b2d30);
-    this.block(w, 0.7, x, z, 1.1);
   }
   till(x, z) {
+    if (this.put('kassa', x, z, { y: 1.04 })) return;
     this.box(0.34, 0.1, 0.3, x, 1.04, z, 0x26292d);
     this.box(0.36, 0.26, 0.03, x, 1.16, z + 0.02, 0x15181c, 0.25);
     this.box(0.3, 0.2, 0.01, x - 0.012, 1.19, z - 0.004, 0x8fd0ff, 0.25, true);
   }
-  chair(x, z, ry, col) {
+  chair(x, z, ry, col, model = 'stul') {
+    if (this.put(model, x, z, { ry, col })) return;
     const s = Math.sin(ry),
       c = Math.cos(ry);
     this.box(0.42, 0.06, 0.42, x, 0.43, z, col, ry);
@@ -187,6 +248,8 @@ class Kit {
         );
   }
   plant(x, z, k = 1) {
+    this.block(0.4 * k, 0.4 * k, x, z);
+    if (this.put('osimlik', x, z, { s: k / 1.2, ry: x * 3 + z })) return;
     this.cyl(0.17 * k, 0.36 * k, x, 0, z, 0xd8d2c6, 12, 0.22 * k);
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4,
@@ -200,25 +263,58 @@ class Kit {
         i % 2 ? 0x2f6f3a : 0x458a47,
       );
     }
-    this.block(0.4 * k, 0.4 * k, x, z);
   }
+  // y: qalpoq balandligi, shift undan 0,8 m tepada
   lamp(x, y, z) {
+    if (this.put('lampa', x, z, { y: y + 0.8 })) return;
     this.cyl(0.012, 0.8, x, y, z, 0x222222, 5);
     this.cyl(0.2, 0.2, x, y - 0.2, z, 0x3a2a1e, 14, 0.07);
     this.box(0.2, 0.02, 0.2, x, y - 0.21, z, 0xffe2ae, 0, true);
   }
 }
 
+// Mebel do'koni: javonlar o'rniga jihozlarning o'zi turadi
+function showroom(k, S, seed) {
+  const P = Math.PI / 2,
+    DIVAN = [0x3b5a44, 0x8c2f39, 0x4a5a70, 0xb08a5a, 0x5f4a6e],
+    // [model, x, z, burilishi, eni (X), chuqurligi (Z), balandligi]
+    L = [
+      ['shkaf', -3.2, -S.b + 0.34, 0, 1.55, 0.65, 2.2],
+      ['sandiq', 3.2, -S.b + 0.34, 0, 1.15, 0.65, 1.3],
+      ['divan', -S.w + 0.5, 0.2, P, 0.9, 1.95, 0.85],
+      ['divan', -S.w + 0.5, 2.7, P, 0.9, 1.95, 0.85],
+      ['shkaf', S.w - 0.34, -0.6, -P, 0.65, 1.55, 2.2],
+      ['divan', S.w - 0.5, 1.7, -P, 0.9, 1.95, 0.85],
+      ['televizor', S.w - 0.28, 3.9, -P, 0.5, 1.85, 1.4],
+    ];
+  L.forEach(([n, x, z, ry, w, d, h], i) => {
+    const col = n === 'divan' ? DIVAN[(seed + i) % DIVAN.length] : null;
+    if (k.put(n, x, z, { ry, col })) k.block(w, d, x, z, h);
+  });
+  k.put('gilam', 0, 2.6, { ry: P });
+  for (const x of [-2.2, 2.2]) {
+    k.put('stol_kafe', x, 2.2);
+    for (const s of [-1, 1]) k.chair(x, 2.2 + s * 0.68, s < 0 ? 0 : Math.PI, 0x7a4a2a);
+    k.block(0.9, 1.7, x, 2.2);
+  }
+  if (k.people[1]) k.people[1] = [-1.3, 0.6, -1.4, 0x7a2f33];
+}
+
 const MAKE = {
   dokon(k, S, b, seed) {
     const pal = PROD[b.type] || FOOD,
+      goods = GOODS[b.type],
       acc = b.color || 0x1c6e3a;
+    k.people = [[-0.3, -1.85, 0, 0x2f4f7a], ...(hash(seed) < 0.6 ? [[-3.4, 1.1, -1.4, 0x7a2f33]] : [])];
     k.counter(2.6, -1.25, acc);
     k.till(0.55, -1.25);
-    for (const x of [-3, 0, 3]) k.shelf(x, -S.b + 0.3, 2.7, 0, pal, seed + x, 2.3);
+    if (b.type === 'mebel' && k.has.divan && k.has.shkaf) return showroom(k, S, seed);
+    for (const x of [-3, 0, 3]) k.shelf(x, -S.b + 0.3, 2.7, 0, pal, seed + x, 2.3, goods);
     if (b.type === 'kiyim')
       for (const x of [-3.9, 3.9, -2.1, 2.1])
         for (const z of Math.abs(x) > 3 ? [-0.4, 2.2] : [1.2, 3.1]) {
+          k.block(0.5, 1.6, x, z);
+          if (k.put('kiyim_ilgich', x, z, { ry: x < 0 ? Math.PI / 2 : -Math.PI / 2 })) continue;
           k.box(0.05, 0.05, 1.5, x, 1.5, z, 0x8f969c);
           for (const q of [-0.72, 0.72]) k.box(0.05, 1.5, 0.05, x, 0, z + q, 0x8f969c);
           for (let i = 0; i < 12; i++)
@@ -231,16 +327,17 @@ const MAKE = {
               z - 0.62 + i * 0.112,
               pal[Math.floor(hash(seed + i * 3 + x * 5 + z) * pal.length)],
             );
-          k.block(0.5, 1.6, x, z);
         }
     else {
       for (const s of [-1, 1]) {
-        k.shelf(s * (S.w - 0.3), 1.2, 4.6, (-s * Math.PI) / 2, pal, seed + 5 * s, 2.1);
-        k.shelf(s * 2.35, 1.9, 2.4, (-s * Math.PI) / 2, pal, seed + 9 * s, 1.4);
-        k.shelf(s * 2.75, 1.9, 2.4, (s * Math.PI) / 2, pal, seed + 13 * s, 1.4);
+        k.shelf(s * (S.w - 0.3), 1.2, 4.6, (-s * Math.PI) / 2, pal, seed + 5 * s, 2.1, goods);
+        k.shelf(s * 2.35, 1.9, 2.4, (-s * Math.PI) / 2, pal, seed + 9 * s, 1.4, goods);
+        k.shelf(s * 2.75, 1.9, 2.4, (s * Math.PI) / 2, pal, seed + 13 * s, 1.4, goods);
+        // oziq-ovqat do'konida eshik yonida ichimlik muzlatgichi
+        if (!goods && k.put('muzlatgich', s * (S.w - 0.36), 4.05, { ry: (-s * Math.PI) / 2 }))
+          k.block(0.68, 0.78, s * (S.w - 0.36), 4.05, 2);
       }
     }
-    k.people = [[-0.3, -1.85, 0, 0x2f4f7a], ...(hash(seed) < 0.6 ? [[-3.4, 1.1, -1.4, 0x7a2f33]] : [])];
   },
   kafe(k, S, b, seed) {
     const [cc, ch, cs, cw, cb] = BREND.find((q) => q[0].test(b.name))?.[1] || [
@@ -249,11 +346,15 @@ const MAKE = {
     if (cw) k.box(S.w * 2 - 0.1, 0.16, 0.03, 0, 1.72, -S.b + 0.04, cw);
     k.counter(4, -1.35, cc);
     k.till(1.3, -1.35);
-    k.box(0.6, 0.46, 0.42, -1.3, 1.04, -1.4, 0xb9bec2);
-    k.box(0.5, 0.1, 0.44, -1.3, 1.1, -1.38, 0x1b1d20);
-    k.box(1.1, 0.34, 0.4, 0, 1.04, -1.42, 0xdfe9ec);
-    for (let i = 0; i < 6; i++)
-      k.cyl(0.06, 0.07, -0.42 + i * 0.17, 1.38, -1.42, i % 2 ? 0xc98b45 : 0xe8c58a, 8);
+    if (!k.put('qahva_mashina', -1.3, -1.4, { y: 1.04, ry: Math.PI })) {
+      k.box(0.6, 0.46, 0.42, -1.3, 1.04, -1.4, 0xb9bec2);
+      k.box(0.5, 0.1, 0.44, -1.3, 1.1, -1.38, 0x1b1d20);
+    }
+    if (!k.put('vitrina', 0, -1.42, { y: 1.04 })) {
+      k.box(1.1, 0.34, 0.4, 0, 1.04, -1.42, 0xdfe9ec);
+      for (let i = 0; i < 6; i++)
+        k.cyl(0.06, 0.07, -0.42 + i * 0.17, 1.38, -1.42, i % 2 ? 0xc98b45 : 0xe8c58a, 8);
+    }
     // menyu taxtasi va javonlar
     for (const x of [-1.5, 0, 1.5]) {
       k.box(1.35, 0.8, 0.05, x, 2.05, -S.b + 0.06, cb);
@@ -272,13 +373,23 @@ const MAKE = {
       [2.2, 4.3],
     ];
     T.forEach(([x, z], i) => {
-      k.cyl(0.44, 0.04, x, 0.72, z, 0xa87646, 20);
-      k.cyl(0.04, 0.72, x, 0, z, 0x26221e, 8);
-      k.cyl(0.24, 0.03, x, 0, z, 0x26221e, 14);
+      if (!k.put('stol_kafe', x, z)) {
+        k.cyl(0.44, 0.04, x, 0.72, z, 0xa87646, 20);
+        k.cyl(0.04, 0.72, x, 0, z, 0x26221e, 8);
+        k.cyl(0.24, 0.03, x, 0, z, 0x26221e, 14);
+      }
       k.chair(x - 0.68, z, Math.PI / 2, ch);
       k.chair(x + 0.68, z, -Math.PI / 2, ch);
-      k.cyl(0.04, 0.08, x + 0.12, 0.76, z + 0.1, 0xf6f3ea, 8);
-      k.cyl(0.1, 0.015, x - 0.14, 0.76, z - 0.05, 0xf6f3ea, 12);
+      const dish = DISH(b),
+        at = (n, o) => k.put(dish[n], x + o, z + o * 0.3, { y: 0.76, ry: hash(seed + i + n) * 6.28 });
+      // ayrim stollar bo'sh turadi
+      if (!k.has[dish[0]]) {
+        k.cyl(0.04, 0.08, x + 0.12, 0.76, z + 0.1, 0xf6f3ea, 8);
+        k.cyl(0.1, 0.015, x - 0.14, 0.76, z - 0.05, 0xf6f3ea, 12);
+      } else if (hash(seed + i * 5) < 0.75) {
+        at(0, -0.2);
+        at(1, 0.2);
+      }
       k.lamp(x, S.h - 0.8, z);
       k.block(1.7, 0.75, x, z);
     });
@@ -325,21 +436,25 @@ const MAKE = {
           0.6 + i * 0.62,
           x < 0 ? Math.PI / 2 : -Math.PI / 2,
           0x2c4a72,
+          'kutish',
         );
       k.block(0.6, 2.6, x < 0 ? -S.w + 0.45 : S.w - 0.45, 1.5);
     }
     // navbat ustunlari
     for (const x of [-1.2, 1.2]) {
+      k.block(0.1, 1.6, x, 1.55);
+      if (k.put('navbat', x, 1.55, { ry: Math.PI / 2 })) continue;
       for (const z of [0.8, 2.3]) {
         k.cyl(0.03, 0.95, x, 0, z, 0xc9a24a, 8);
         k.cyl(0.14, 0.03, x, 0, z, 0xc9a24a, 14);
       }
       k.box(0.02, 0.05, 1.5, x, 0.86, 1.55, 0x8c1f2c);
-      k.block(0.1, 1.6, x, 1.55);
     }
     // bankomat
-    k.box(0.75, 1.75, 0.6, S.w - 0.5, 0, 4.3, b.color || 0x0b4c9c);
-    k.box(0.02, 0.4, 0.42, S.w - 0.88, 1.15, 4.3, 0x9fdcff, 0, true);
+    if (!k.put('bankomat', S.w - 0.4, 4.3, { ry: -Math.PI / 2 })) {
+      k.box(0.75, 1.75, 0.6, S.w - 0.5, 0, 4.3, b.color || 0x0b4c9c);
+      k.box(0.02, 0.4, 0.42, S.w - 0.88, 1.15, 4.3, 0x9fdcff, 0, true);
+    }
     k.block(0.8, 0.7, S.w - 0.5, 4.3, 1.8);
     k.plant(-S.w + 0.45, 4.6, 1.4);
     k.people = [
@@ -351,50 +466,62 @@ const MAKE = {
   },
   uy(k, S, b) {
     // karavot
-    k.box(1.7, 0.34, 2.1, -2.6, 0, -2.1, 0x6b4327);
-    k.box(1.62, 0.2, 2, -2.6, 0.34, -2.1, 0xf3efe6);
-    k.box(1.64, 0.07, 1.35, -2.6, 0.52, -1.75, 0x9c2f3a);
-    k.box(1.7, 0.95, 0.08, -2.6, 0, -S.b + 0.12, 0x55351f);
-    for (const x of [-3, -2.2]) k.box(0.6, 0.13, 0.36, x, 0.54, -2.85, 0xffffff);
+    if (!k.put('karavot', -2.6, -2.25)) {
+      k.box(1.7, 0.34, 2.1, -2.6, 0, -2.1, 0x6b4327);
+      k.box(1.62, 0.2, 2, -2.6, 0.34, -2.1, 0xf3efe6);
+      k.box(1.64, 0.07, 1.35, -2.6, 0.52, -1.75, 0x9c2f3a);
+      k.box(1.7, 0.95, 0.08, -2.6, 0, -S.b + 0.12, 0x55351f);
+      for (const x of [-3, -2.2]) k.box(0.6, 0.13, 0.36, x, 0.54, -2.85, 0xffffff);
+    }
     k.block(1.75, 2.2, -2.6, -2.1);
     // javon, televizor
-    k.box(1.8, 0.45, 0.42, 1.6, 0, -S.b + 0.26, 0x7a4f2c);
-    k.box(1.35, 0.78, 0.05, 1.6, 0.6, -S.b + 0.2, 0x111316);
-    k.box(1.27, 0.7, 0.01, 1.6, 0.64, -S.b + 0.235, 0x3f6f9a, 0, true);
+    if (!k.put('televizor', 1.6, -S.b + 0.26)) {
+      k.box(1.8, 0.45, 0.42, 1.6, 0, -S.b + 0.26, 0x7a4f2c);
+      k.box(1.35, 0.78, 0.05, 1.6, 0.6, -S.b + 0.2, 0x111316);
+      k.box(1.27, 0.7, 0.01, 1.6, 0.64, -S.b + 0.235, 0x3f6f9a, 0, true);
+    }
     k.block(1.8, 0.5, 1.6, -S.b + 0.26);
-    k.box(0.6, 2.2, 1.5, S.w - 0.32, 0, -1.5, 0x8a5a32);
-    for (const z of [-1.52, -1.48])
-      k.box(0.02, 0.2, 0.02, S.w - 0.63, 1.05, z > -1.5 ? -1.42 : -1.58, 0xd9c48a);
+    if (!k.put('shkaf', S.w - 0.32, -1.5, { ry: -Math.PI / 2 })) {
+      k.box(0.6, 2.2, 1.5, S.w - 0.32, 0, -1.5, 0x8a5a32);
+      for (const z of [-1.58, -1.42]) k.box(0.02, 0.2, 0.02, S.w - 0.63, 1.05, z, 0xd9c48a);
+    }
     k.block(0.65, 1.5, S.w - 0.32, -1.5, 2.2);
     // gilam, xontaxta, ko'rpacha
-    k.box(3.2, 0.015, 2.4, 0.9, 0, 0.9, 0x8f2230);
-    k.box(2.9, 0.02, 2.1, 0.9, 0, 0.9, 0xc8a15a);
-    k.box(2.6, 0.025, 1.8, 0.9, 0, 0.9, 0x7a1c2a);
-    for (let i = 0; i < 5; i++)
-      k.box(0.28, 0.03, 0.28, -0.1 + i * 0.5, 0, 0.9, i % 2 ? 0xe2c98f : 0x23415f, Math.PI / 4);
-    k.box(1.1, 0.05, 0.75, 1.9, 0.32, 2.2, 0x8a5a32);
-    for (const x of [-0.45, 0.45])
-      for (const z of [-0.28, 0.28]) k.box(0.06, 0.32, 0.06, 1.9 + x, 0, 2.2 + z, 0x5f3d22);
-    k.cyl(0.09, 0.14, 1.75, 0.37, 2.2, 0x2f5f9a, 10, 0.06);
-    for (const x of [2.05, 2.25]) k.cyl(0.05, 0.05, x, 0.37, 2.15, 0xf4f4f0, 8);
+    if (!k.put('gilam', 0.9, 0.9)) {
+      k.box(3.2, 0.015, 2.4, 0.9, 0, 0.9, 0x8f2230);
+      k.box(2.9, 0.02, 2.1, 0.9, 0, 0.9, 0xc8a15a);
+      k.box(2.6, 0.025, 1.8, 0.9, 0, 0.9, 0x7a1c2a);
+      for (let i = 0; i < 5; i++)
+        k.box(0.28, 0.03, 0.28, -0.1 + i * 0.5, 0, 0.9, i % 2 ? 0xe2c98f : 0x23415f, Math.PI / 4);
+    }
+    if (!k.put('xontaxta', 1.9, 2.2)) {
+      k.box(1.1, 0.05, 0.75, 1.9, 0.32, 2.2, 0x8a5a32);
+      for (const x of [-0.45, 0.45])
+        for (const z of [-0.28, 0.28]) k.box(0.06, 0.32, 0.06, 1.9 + x, 0, 2.2 + z, 0x5f3d22);
+      k.cyl(0.09, 0.14, 1.75, 0.37, 2.2, 0x2f5f9a, 10, 0.06);
+      for (const x of [2.05, 2.25]) k.cyl(0.05, 0.05, x, 0.37, 2.15, 0xf4f4f0, 8);
+    }
     k.block(1.1, 0.75, 1.9, 2.2);
-    k.box(0.75, 0.12, 2.6, S.w - 0.42, 0, 1.9, 0x23608a);
-    k.box(0.16, 0.45, 2.6, S.w - 0.12, 0.1, 1.9, 0xb8453a);
+    if (!k.put('korpacha', S.w - 0.42, 1.9, { ry: -Math.PI / 2 })) {
+      k.box(0.75, 0.12, 2.6, S.w - 0.42, 0, 1.9, 0x23608a);
+      k.box(0.16, 0.45, 2.6, S.w - 0.12, 0.1, 1.9, 0xb8453a);
+    }
+    if (k.put('sandiq', -S.w + 0.36, 0.7, { ry: Math.PI / 2 })) k.block(0.65, 1.15, -S.w + 0.36, 0.7, 1.3);
     k.block(0.7, 2.6, S.w - 0.4, 1.9, 0.5);
     k.plant(-S.w + 0.4, 2.9, 1.2);
-    k.lamp(0.9, S.h - 0.7, 0.9);
+    k.lamp(0.9, S.h - 0.8, 0.9);
     k.people = b.type === 'mehmonxona' ? [[-1.2, -2.3, 0.3, 0x64406e]] : [];
   },
 };
 
 export class Room {
-  // o: { b, man: [oq qismi, qolgani], lods, night }
+  // o: { b, man: [oq qismi, qolgani], lods, night, xona: jihoz modellari, folk: odam turlari }
   constructor(scene, o) {
     const { b } = o,
       kind = (this.kind = roomKind(b)),
       S = (this.S = SIZE[kind]),
       seed = [...b.id].reduce((s, q) => (s * 31 + q.charCodeAt(0)) % 9973, 7),
-      k = new Kit();
+      k = new Kit(o.xona);
     this.scene = scene;
     this.b = b;
     this.y = Y0;
@@ -415,8 +542,26 @@ export class Room {
     const lam = new THREE.MeshLambertMaterial({ vertexColors: true }),
       lit = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.own.push(lam, lit);
-    mesh(mergeGeometries(k.g), lam, true);
+    if (k.g.length) mesh(mergeGeometries(k.g), lam, true);
     k.g.forEach((g) => g.dispose());
+    // tayyor jihozlar: bir xillari bitta buyruqda chiziladi. Asl modeli keyingi xonaga ham kerak, bo'shatilmaydi
+    for (const { n, col, at } of k.sets.values())
+      for (const [name, m] of [
+        [n, lam],
+        [n + '_nur', lit],
+      ]) {
+        const src = k.has[name];
+        if (!src) continue;
+        const g = col === null || m === lit ? src : dye(src.clone(), C(col)),
+          q = new THREE.InstancedMesh(g, m, at.length);
+        if (g !== src) this.own.push(g);
+        at.forEach((M, i) => q.setMatrixAt(i, M));
+        q.frustumCulled = false;
+        q.castShadow = m === lam && n !== 'gilam';
+        q.receiveShadow = m === lam;
+        G.add(q);
+        this.own.push(q);
+      }
 
     // devor, pol, shift: burchak va jihoz tagi qoraroq
     const plane = (w, h, nx, ny, place, col, shade) => {
@@ -550,15 +695,26 @@ export class Room {
       if (kind === 'bank') s.position.set(0, S.h - 0.4, -1.3);
     }
     // odamlar
-    for (const [x, zz, h, col] of k.people || []) {
-      const p = new THREE.Group();
-      o.man.forEach((g, i) => {
-        const m = new THREE.MeshLambertMaterial({ vertexColors: true, color: i ? 0xffffff : col }),
-          q = new THREE.Mesh(g, m);
+    const have = ['erkak', ...Object.keys(o.folk || {})],
+      staff = have.filter((n) => ['erkak', 'yigit', 'ayol', 'qiz'].includes(n));
+    for (const [i, [x, zz, h, col]] of (k.people || []).entries()) {
+      const p = new THREE.Group(),
+        who = kindOf(SELLER + seed * 5 + i, zz < -1.5 ? staff : have); // peshtaxta ortida keksalar turmaydi
+      if (who !== 'erkak') {
+        const g = standing(o.folk[who], C(col)),
+          q = new THREE.Mesh(g, lam);
         q.castShadow = true;
-        this.own.push(m);
+        p.scale.setScalar(KINDS[who].size);
+        this.own.push(g);
         p.add(q);
-      });
+      } else
+        o.man.forEach((g, i) => {
+          const m = new THREE.MeshLambertMaterial({ vertexColors: true, color: i ? 0xffffff : col }),
+            q = new THREE.Mesh(g, m);
+          q.castShadow = true;
+          this.own.push(m);
+          p.add(q);
+        });
       p.position.set(x, 0, zz);
       p.rotation.y = h;
       G.add(p);

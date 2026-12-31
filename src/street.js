@@ -161,7 +161,7 @@ export class Signals {
     this.m.instanceColor.needsUpdate = true;
   }
 }
-export function fountain([x, z, r]) {
+export function fountain([x, z, r], K = {}) {
   const g = new THREE.Group(),
     st = new THREE.MeshLambertMaterial({ color: 0xc9bfae }),
     L = (p) =>
@@ -180,20 +180,29 @@ export function fountain([x, z, r]) {
   );
   st.side = THREE.DoubleSide;
   bowl.castShadow = bowl.receiveShadow = true;
-  g.add(
-    bowl,
-    new THREE.Mesh(
-      L([
-        [0, 0.1],
-        [0.5, 0.1],
-        [0.34, 0.9],
-        [1.1, 1.3],
-        [1.15, 1.42],
-        [0, 1.36],
-      ]),
-      st,
-    ),
-  );
+  // chiroq.glb dagi tosh kosa (kichik: 4,6 m, katta: 7,5 m)
+  const big = r > 6,
+    own = K[big ? 'favvora_katta' : 'favvora_kichik'];
+  if (own) {
+    const m = new THREE.Mesh(own, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    m.scale.set(r / (big ? 7.5 : 4.6), 1, r / (big ? 7.5 : 4.6));
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+  } else
+    g.add(
+      bowl,
+      new THREE.Mesh(
+        L([
+          [0, 0.1],
+          [0.5, 0.1],
+          [0.34, 0.9],
+          [1.1, 1.3],
+          [1.15, 1.42],
+          [0, 1.36],
+        ]),
+        st,
+      ),
+    );
   const wt = new THREE.Mesh(
     new THREE.CircleGeometry(r - 0.15, 32).rotateX(-Math.PI / 2).translate(0, 0.38, 0),
     new THREE.MeshStandardMaterial({ color: 0x3f7f92, roughness: 0.08, metalness: 0.2 }),
