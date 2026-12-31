@@ -463,6 +463,10 @@ export function createGame(h) {
       say(`Kunlik topshiriq: ${e.q.n}\n+${som(e.n)}` + (e.all ? '\nBugungi uchalasi tugadi' : ''), 3800);
       save();
     },
+    lane: (e) => fine('Qarama-qarshi yo‘lakda haydadingiz', e.n),
+    oneway: (e) => fine('Bir tomonlama ko‘chada teskari haydadingiz', e.n),
+    path: (e) => fine('Piyodalar yo‘lagida haydadingiz', e.n),
+    patrol: (e) => fine(`Patrul ko‘rdi: ${e.kmh} km/soat, ruxsat ${e.max}`, e.n),
     red: (e) => fine('Qizil chiroqdan o‘tdingiz', e.n),
     radar: (e) => fine(`Radar: ${e.kmh} km/soat, ruxsat ${e.max}`, e.n),
     dead: () => {
@@ -478,7 +482,8 @@ export function createGame(h) {
         const n = state.revive(),
           [x, z] = b.interaction.p,
           q = b.entrance.h;
-        await h.teleport(x + Math.sin(q) * 2, z + Math.cos(q) * 2, q);
+        // binoga qarab turadi: kamera ko'cha tomonda qoladi, devor ichida emas
+        await h.teleport(x + Math.sin(q) * 2, z + Math.cos(q) * 2, q + Math.PI);
         say(`Shifoxonadasiz. Davolanish: ${som(n)}`, 4000);
         save();
       }).finally(() => (busy = false));
@@ -563,6 +568,7 @@ export function createGame(h) {
     // menyuda hamma mashina bepul tanlanadi, faqat yo'lovchi yoki yuk bor paytda almashmaydi
     carBusy: () => !!jobs.cur && !jobs.cur.foot,
     fine, // qism-harakat: piyoda urilganda
+    offence: (f) => f && emit([f]),
     // qism-harakat: patrul to'xtatdi
     seize() {
       const n = state.seize();

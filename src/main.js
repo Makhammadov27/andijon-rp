@@ -1114,6 +1114,7 @@ async function boot() {
     getAct: () => act,
     getMode: () => mode,
     getGfx: () => gfx,
+    getCar: () => car,
     snd,
     d,
     setAct,

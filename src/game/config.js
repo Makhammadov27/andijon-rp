@@ -81,6 +81,11 @@ export const LAW = {
   radar: 150_000,
   red: 250_000,
   person: 400_000,
+  lane: 200_000, // qarama-qarshi yo'lak
+  oneway: 250_000, // bir tomonlama ko'chada teskari
+  path: 120_000, // piyodalar yo'lagi
+  crash: [0, 100_000, 250_000, 500_000], // avariyada aybdor bo'lsa: yengil, o'rta, og'ir
+  over: 20, // patrul shuncha km/soat oshganini kechirmaydi
   debt: 300_000,
   block: 1_000_000,
   discount: 0.1, // kassada to'lansa
