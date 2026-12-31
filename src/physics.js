@@ -130,7 +130,7 @@ export class Vehicle {
     if (wr > 6400) drive = 0;
     if (this.rev && sp > 9) drive = 0;
     const road = this.surface ?? 1,
-      mu = 1.02 * road,
+      mu = 1.02 * road * (1 - 0.22 * (this.wet || 0)), // ho'l yo'l sirpanchiq
       Nf = (M * G * B) / (A + B),
       Nr = (M * G * A) / (A + B);
     const capF = mu * Nf,

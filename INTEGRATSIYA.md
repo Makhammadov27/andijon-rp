@@ -37,7 +37,7 @@ c.getBusiness('giotto');
 c.nearest(x, z, 60, 'dorixona');
 c.setOwner('giotto', 'oyinchi-1');          // brauzerda saqlanadi, serverga o'zingiz ulaysiz
 await c.teleport(c.spawn.p[0], c.spawn.p[1], c.spawn.h);
-c.on('interact', (b) => ochMenyu(b));       // yana: owner, mode, teleport
+c.on('interact', (b) => ochMenyu(b));       // yana: owner, mode, teleport, game
 c.groundHeight(x, z, y); c.isInsideBuilding(x, z); c.fromLatLon(40.7617, 72.3522);
 c.player;                                    // { mode, x, y, z, heading }
 ```

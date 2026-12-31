@@ -1,7 +1,7 @@
 # Tayyor (yuklab olingan) mashina modellarini o'yin uchun yengil GLB qiladi.
 #   blender -b --factory-startup -P blender/mashinalar.py -- [malibu onix ...] [--preview papka]
 # Manba: cars/ (GitHub'ga chiqmaydi). Natija: public/models/cars/<id>.glb va kocha.glb (turgan mashinalar)
-import bpy, bmesh, sys, os, math, zipfile, tempfile, json
+import bpy, bmesh, sys, os, math, zipfile, tempfile, json, subprocess, shutil, re
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -40,14 +40,226 @@ def damas(m, o, c, uv):
     if m == 'Mat.3': return 'amber'
     if m == 'RandomColor_17': return 'rubber'
     return 'mat'
+def tracker(m, o, c, uv):
+    if m in ('CarPaint', 'Car_P_Normal'): return 'paint'
+    if m == 'Plate1': return DEL
+    if m in ('Windows', 'D_windows', 'Roof_glass', 'Glass_N', 'Glass_N_2'): return 'glass'
+    if m in ('Light_Glass1', 'Light_glaass', 'EXT_L_Glass'): return 'lens'
+    if m in ('Light_Red_glass', 'EXT_Red_glass'): return 'tail'
+    if m == 'Light_Chorme': return 'reflector'
+    if m == 'RimChrome': return 'alloy'
+    if m == 'Disk': return 'disc'
+    if m in ('Tire', 'rubber', 'EXT_rubber'): return 'rubber'
+    if m in ('EXT_Chrome1', 'Chrome_N1', 'Chrome_Normal_2', 'mirrors', 'Roof_Chrome1', 'Dash_Chrome', 'Seat_Chrome', 'Door_Chrome1'): return 'chrome'
+    if m in ('EXT_Plastic1', 'EXT_Black_Metal', 'Light_BlasckP', 'Glass_surr', 'Chassis', 'Black_Normal', 'Ext_Metal', 'METN_Normal', 'Rim_C2', 'Rim_Black', 'black_Screen'): return 'black'
+    return 'mat'
+def captiva(m, o, c, uv):
+    ol = o.lower()
+    if m in ('CarPaint_Mat', 'CarPaint_sencor'): return 'paint'
+    if m == 'plates': return DEL
+    if m in ('material', 'windows', 'glass_stinted'): return 'glass'
+    if m in ('red_glass', 'chromered', 'Chromered__beehive'): return 'tail'
+    if m == 'd_chromered': return 'tail' if 'rear' in ol or 'trunk' in ol else 'black'
+    if m == 'chromeorange': return 'amber'
+    if m in ('Lights', 'lightcold'): return 'head'
+    if m == 'tyres': return 'rubber'
+    if m == 'discbrake': return 'disc'
+    if m in ('Alum_Br', 'metalgraphite_Airbag'): return 'alloy'
+    if m in ('chrome1', 'Chrome_Br', 'template_chrome', 'Chrome_Lines1', 'sqare_chrome', 'gold1', 'Gold_SQ', 'chevrolet', 'CAPTIVA', 'aluminiumshiny_D'): return 'chrome'
+    if m in ('blackp', 'plasticrough', 'SQ_Blackp', 'Sensor_Plas'): return 'black'
+    if m == 'plasticdiffuse': return 'mat' if ol.startswith('int') else 'black'
+    return 'mat'
+def chazor(m, o, c, uv):
+    if m == 'CarPaint': return 'paint'
+    if m in ('Glass', 'D_Glass'): return 'glass'
+    if m == 'Light_glass': return 'lens'
+    if m in ('Red_emiss', 'mk_reflector_red'): return 'tail'
+    if m == 'mk_reflector_white': return 'head'
+    if m in ('tire', 'rubber'): return 'rubber'
+    if m == 'CHROME': return 'chrome'
+    if m in ('Bkack_SH', 'Plastic', 'Plastic_R', 'Plastic_B', 'Chassis'): return 'black'
+    return 'mat'
+def seal6(m, o, c, uv):
+    ol = o.lower()
+    if m == 'phong1AO_CarPaint': return 'paint'
+    if m in ('windows', 'D_glass', 'map_C_plast_c', 'dfrost'): return 'glass'
+    if m in ('light_glass1', 'glass_L_HL', 'tl_gl', 'map_C_glass'): return 'lens'
+    if m in ('red_mapr_glass', 'red_Light', 'material_31', 'phong31'): return 'tail'
+    if m == 'material': return 'head'
+    if m == 'reflector': return 'reflector'
+    if m in ('tire_1_R', 'tire_2_R', 'rubber'): return 'rubber'
+    if m in ('rimAO', 'rim_Metal'): return 'alloy'
+    if m == 'disk_AO': return 'disc'
+    if m == 'MAPC': return 'tail' if 'red' in ol else 'chrome'
+    if m in ('chrome', 'chrome_AO', 'metal_HL', 'logo_AO', 'TL_MET'): return 'chrome'
+    if m in ('plstic_R', 'plastic_SH', 'llight_Black_SH', 'TL_PLASt_SH', 'under', 'HL_PR', 'tl_R'): return 'black'
+    return 'mat'
+def cobalt(m, o, c, uv):
+    if m == 'Realistic_Car_Paint': return 'paint'
+    if m == 'Car_windshield_glass': return 'glass'
+    if o.startswith('lanterna_glass'): return 'tail'
+    if m in ('left_front_light', 'right_front_light'): return 'head'
+    if m in ('left_rear_light', 'right_rear_light'): return 'tail'
+    if m == 'roda': return 'alloy'
+    if m == 'escape': return 'disc' if 'roda' in o else 'chrome'
+    if m == 'bump_front_ok': return 'rubber' if 'roda' in o else 'black'
+    if m == 'bancos.4': return 'chrome' if 'bump' in o else 'mat'
+    return 'mat'
+def matiz(m, o, c, uv):
+    if m == 'Car_Paint': return 'paint'
+    if m == 'Car_windshield_glass': return 'glass'
+    if o.startswith('lanterna_glass'): return 'tail'
+    if m in ('Car_windshield_glass_rearlights', 'rear_light_glass'): return 'lens'
+    if m in ('rear_lamp', 'rear_brake_light', 'material'): return 'tail'
+    if m == 'Material': return 'tail' if 'lights' in o.lower() else 'black'
+    if m in ('turn_signals', 'front_turn_signals', 'rear_turn_signals'): return 'amber'
+    if m == 'wheelrim': return 'alloy'
+    if m == 'tire': return 'rubber'
+    if m in ('Brake_disck_coroded', 'brake_disc1'): return 'disc'
+    if m in ('Chrome', 'mirrors'): return 'chrome'
+    if m in ('black', 'Car_plastic_dark', 'Car_antichrome', 'chassis', 'fail', 'material_30', 'material_32', 'material_36'): return 'black'
+    return 'mat'
+def k3(m, o, c, uv):
+    if m.startswith('carpaint'): return 'paint'
+    if m.startswith('name_plate'): return DEL
+    if m.startswith('glass'): return 'glass'
+    if m.startswith(('head_lamp_turn', 'side_mirror_lamp', 'rear_signal_turn')): return 'amber'
+    if m.startswith('head_lamp'): return 'head'
+    if m.startswith(('rear_signal', 'rear_straight_light', 'tailgate_light', 'reflector')): return 'tail'
+    if m.startswith('backup_light'): return 'reverse'
+    if m.startswith('Tire_RL'): return 'rubber'
+    if m.startswith(('wheel_chrome', 'bolt', 'wheellogo')): return 'alloy'
+    if m.startswith(('Disk', 'caliper')): return 'disc'
+    if m.startswith(('silver', 'kia_logo', 'k3_logo', 'mirror', 'dark_chrome', 'metal_paint')): return 'chrome'
+    if m.startswith(('black', 'nonglossy_paint_black', 'highglossy_paint_black', 'wheel_black_metal', 'gray_plastic')): return 'black'
+    return 'mat'
+def k5(m, o, c, uv):
+    if m.startswith('primary'): return 'paint'
+    if m.startswith('window_lf'): return 'glass'
+    if m == 'bumper_r.1': return DEL
+    if o.startswith('headlight'): return 'head'
+    if o.startswith(('taillight', 'brakelight')): return 'tail'
+    if o.startswith('reversinglight'): return 'reverse'
+    if o.startswith('indicator'): return 'amber'
+    if o.startswith('fara'): return 'tail' if o == 'fara.002' else 'lens'
+    if o.startswith('wheel_lf'): return 'alloy'
+    if o.startswith('hub_'): return 'disc'
+    if m.startswith('secondary'): return 'black'
+    if o.startswith(('interior', 'seats', 'steeringwheel', 'dials', 'dlf', 'dlr', 'drf', 'drr', 'extra_')): return 'mat'
+    if o.startswith(('grill', 'bumper_', 'motor', 'suspension', 'chassis', 'bodyshell', 'bonnet', 'boot', 'boorstuff', 'door_', 'misc_c')): return np.where(c.mean(1) > .45, I['chrome'], I['black'])
+    return 'mat'
+def songplus(m, o, c, uv):
+    ol = o.lower()
+    if m == 'CarPaint': return 'paint'
+    if m == 'glass': return 'glass'
+    if m in ('red_glass', 'Light_ON', 'Red_Diam_N'): return 'tail'
+    if m in ('mk_Led', 'Whilte_Emiss'): return 'head'
+    if m == 'NCF_Light': return 'reflector'
+    if m == 'tire': return 'rubber'
+    if m == 'Metal': return 'disc'
+    if m in ('material', 'alum'): return 'alloy'
+    if m == 'chrome_1': return 'black' if ('black' in ol or 'piano' in ol) else 'chrome'
+    if m in ('Black_Ext', 'Black_R', 'Black_S', 'B_Plas', 'mk_Plastic_Skin_Black'): return 'black'
+    return 'mat'
+def lacetti(m, o, c, uv):
+    ol = o.lower()
+    if m == 'primary': return 'paint'
+    if m == 'chassis.0': return 'glass'
+    if m == 'glass':
+        if 'st.002' in ol: return 'lens'
+        if 'st.001' in ol: return 'head'
+        if 'fara' in ol or 'st_' in ol: return 'tail'
+        return 'glass'
+    if m == 'Faralar_on.0': return 'head'
+    if m == 'right_front_light':
+        if 'rear_light' in ol: return 'reverse'
+        if 'salon' in ol: return 'mat'
+        return 'head'
+    if m in ('right_rear_light', 'arxa_stop.0'): return 'tail'
+    if m in ('povorotnikler.0', 'povorotnikler.1'): return 'amber'
+    if m == 'povo.2': return 'reverse'
+    if m in ('unnamed.002', 'unnamed.004', 'unnamed.006'): return 'rubber'
+    if m in ('unnamed.003', 'unnamed.005', 'unnamed.007'): return 'alloy'
+    if m == 'unnamed.0': return 'black' if 'bumper' in ol else ('mat' if 'chassis' in ol else 'rubber')
+    if m == 'unnamed.1': return 'alloy'
+    if m in ('chassis.4', 'chassis.10', 'door_lf_ok.6'): return 'chrome'
+    if m in ('chassis.5', 'chassis.8', 'chassis.9', 'chassis.11', 'door_lf_ok.7', 'bumper_r.3', 'bumper_r.4'): return 'black'
+    return 'mat'
+def labo(m, o, c, uv):
+    if m == 'Car_paint': return 'paint'
+    if m == 'Glass_clean': return 'glass'
+    if m in ('License_plate', 'Licence_plate_metal'): return DEL
+    if m == 'headlights_chrome': return 'head'
+    if m == 'taillights': return 'tail'
+    if m == 'blink_lights': return 'amber'
+    if m == 'Tyre': return 'rubber'
+    if m == 'Steel': return 'alloy'
+    if m == 'mirrors': return 'chrome'
+    if m in ('ext_plastic', 'Black_plastic_PL', 'insta_black', 'Carbon_Fiber_Procedural', 'Metal_Mesh_Grill', 'Iron_Clean_Distorted'): return 'black'
+    return 'mat'
+def avtobus(m, o, c, uv):
+    ol = o.lower()
+    if 'material.056' in ol or 'material.080' in ol: return DEL
+    if m == 'Material' and 'material.0' not in ol: return 'glass'
+    if 'material.020' in ol or 'material.005' in ol: return 'head'
+    if 'material.036' in ol: return 'rubber'
+    if 'material.033' in ol or 'material.057' in ol: return 'alloy'
+    if 'material.037' in ol or 'material.034' in ol: return 'disc'
+    if 'material.046' in ol: return 'tail'
+    if m == 'Base_Color' or 'material.016' in ol: return 'paint'
+    if m == 'Badge_Color': return 'chrome'
+    if m in ('Black_Paint_Inside', 'Door_Border', 'Spilter', 'Steering_Wheel') or 'material.004' in ol or 'material.015' in ol or 'material.026' in ol or 'material.045' in ol or 'material.042' in ol: return 'black'
+    return np.where((c[:, 0] > .25) & (c[:, 0] > 2.2*np.maximum(c[:, 1], c[:, 2])), I['tail'], I['mat'])
+def isuzu(m, o, c, uv):
+    if m in ('Paint5Mtl', 'Paint6Mtl', 'Paint1Mtl'): return 'paint'
+    if m == 'Plate1Mtl': return DEL
+    if m in ('LMirrorGlass1Mtl', 'Meshpart70Mtl'): return 'glass'
+    if m in ('Meshpart79Mtl', 'Meshpart83Mtl'): return 'amber'
+    if m == 'Meshpart19Mtl': return 'head'
+    if m in ('Meshpart31Mtl', 'Meshpart32Mtl'): return 'tail'
+    if m in ('Meshpart37Mtl', 'Meshpart30Mtl'): return 'alloy'
+    if m in ('Meshpart2Mtl', 'Meshpart3Mtl', 'Meshpart1Mtl', 'Meshpart13Mtl', 'Meshpart49Mtl', 'Meshpart61Mtl', 'Meshpart17Mtl', 'LMirrorStalk1Mtl', 'Part1Mtl', 'Part7Mtl'): return 'black'
+    return 'mat'
+def gentra(m, o, c, uv):
+    if m == 'carpaint': return 'paint'
+    if m in ('LicPlate_black', 'LicPlate_white', 'LicPlate_yellow', 'LicPlate_blue'): return DEL
+    if m in ('windowglass', 'darkglass'): return 'glass'
+    if m == 'clearglass': return 'lens'
+    if m == 'redglass': return 'tail'
+    if m == 'orangeglass': return 'amber'
+    if m == 'material': return 'alloy'
+    if m == 'tire': return 'rubber'
+    if m == 'brakedisk': return 'disc'
+    if m == 'chrome': return 'chrome'
+    if m == 'black': return 'black'
+    return 'mat'
+def k5_shift(o, v):
+    if o.name == 'wheel_lf.2':
+        v = v.copy()
+        v[:, 2] += 0.07
+    return v
 tab = lambda t: lambda m, o, c, uv: t.get(m, 'mat')
 CARS = { # uzunligi (m), turgan mashinadagi raqam balandligi (old, orqa)
  'malibu': dict(src='chevrolet-malibu-xl-2023.zip', f=malibu, L=4.93, body=42000, flip=True, tyre=.69),
  'onix': dict(src='chevrolet-onix-2024.zip', f=tab(ON), L=4.16, body=40000),
- 'nexia2': dict(src='daewoo-nexia-2.zip', f=tab(N2), L=4.51, body=42000, plate=(.40, .74)),
+ 'nexia2': dict(src='daewoo-nexia-2.zip', f=tab(N2), L=4.51, body=42000, plate=(.475, .835)),
  'nexia3': dict(src='nexia3.zip', f=nexia3, L=4.33, body=40000),
  'spark': dict(src='2012_chevrolet_spark_gt_1.2_lt.glb', f=tab(SP), L=3.64, body=42000, plate=(.44, .80)),
- 'damas': dict(src='damas_v2.glb', f=damas, L=3.485, body=40000, group=True, rest=(3000, 1700), plate=(.42, .52)),
+ 'damas': dict(src='damas_v2.glb', f=damas, L=3.485, body=40000, group=True, rest=(3000, 1700), plate=(.50, .94)),
+ 'tracker': dict(src='2022_chevrolet_tracker_rs_335t.glb', f=tracker, L=4.27, body=42000),
+ 'captiva': dict(src='2024_chevrolet_captiva_premier_xl.glb', f=captiva, L=4.71, body=42000),
+ 'chazor': dict(src='2025_byd_seal_5_dm-i_chazor_king_destroyer_05.glb', f=chazor, L=4.78, body=42000, plate=(.44, .72)),
+ 'seal6': dict(src='2025_byd_seal_6_dm-i_touring.glb', f=seal6, L=4.83, body=42000, plate=(.44, .74)),
+ 'cobalt': dict(src='chevrolet_cobalt_ltz_2014.glb', f=cobalt, L=4.48, body=42000, plate=(.44, .74), skip=lambda o, v: o.name.startswith('roda') and not o.name.startswith(('roda.002_', 'roda.004_', 'roda.008_', 'roda.012_'))),
+ 'matiz': dict(src='daewoo_matiz.glb', f=matiz, L=3.50, body=40000, plate=(.42, .64), skip=lambda o, v: v[:, 2].min() < -0.75),
+ 'k3': dict(src='kia-k3-hatchback-2024.zip', f=k3, L=4.30, body=42000, skip=lambda o, v: 'Lights_On' in o.name or 'Turn_Signal' in o.name or o.name == '00_mi005 f_signal_ramp'),
+ 'k5': dict(src='kia-k5-2025.zip', f=k5, L=4.91, body=42000, plate=(.44, .74), shift=k5_shift),
+ 'lacetti': dict(src='lacetti_uzb.glb', skip=lambda o, v: o.name.startswith(('boot_unnamed', 'boot_boot')), f=lacetti, L=4.515, body=42000, plate=(.44, .78), wdmin=.1),
+ 'labo': dict(src='suzuki_carry_kei_truck_1993.glb', f=labo, L=3.30, body=42000, dmin=.42, plate=(.42, None)),
+ 'songplus': dict(src='2022_byd_song_plus_ev.glb', f=songplus, L=4.71, body=42000, plate=(.44, .78)),
+ 'avtobus': dict(src='man_lions_city_12g_efficiencyhybrid.glb', f=avtobus, L=12.0, body=42000, lod=(5200, 2000), wmin=.18, wrat=.75, dmin=.75, dmax=1.25, wdmax=.7, wh_in=.45, wh_out=.25, wout=True, plate=(None, .65), skip=lambda o, v: v[:, 2].min() < 0.9 or v[:, 2].max() > 2.0),
+ 'isuzu': dict(src='isuzu_elf_series.glb', f=isuzu, L=7.2, body=42000, lod=(5200, 2000), wmin=.18, wrat=.75, dmin=.52, dmax=.95, wdmax=.65),
+ 'gentra': dict(src='ravon_gentra_2015_3ds.glb', f=gentra, L=4.52, body=42000),
 }
 
 def image(im, cache={}):
@@ -84,16 +296,34 @@ def load(spec):
     bpy.ops.wm.read_factory_settings(use_empty=True); image.__defaults__[0].clear()
     p = SRC+spec['src']
     if p.endswith('.zip'):
-        t = tempfile.mkdtemp(); z = zipfile.ZipFile(p); n = next(n for n in z.namelist() if n.startswith('source/') and n.lower().endswith(('.glb', '.fbx'))); p = z.extract(n, t)
+        t = tempfile.mkdtemp(); z = zipfile.ZipFile(p); nl = z.namelist()
+        n = next((n for n in nl if n.startswith('source/') and n.lower().endswith(('.glb', '.fbx'))), None)
+        if not n: n = next((n for n in nl if n.lower().endswith(('.glb', '.fbx'))), None)
+        if n: p = z.extract(n, t)
+        else:
+            n7 = next(n for n in nl if n.lower().endswith('.7z'))
+            p7 = z.extract(n7, t)
+            wr = r'C:\Program Files\WinRAR\WinRAR.exe'
+            if os.path.exists(wr): subprocess.run([wr, 'x', '-ibck', '-y', p7, t+os.sep], check=True)
+            else:
+                z7 = shutil.which('7z')
+                assert z7, '7z yoki WinRAR topilmadi'
+                subprocess.run([z7, 'x', '-y', f'-o{t}', p7], check=True)
+            found = [os.path.join(r, fn) for r, _, fns in os.walk(t) for fn in fns if fn.lower().endswith(('.glb', '.fbx'))]
+            assert found, ('arxiv ichida model topilmadi', nl)
+            p = found[0]
     (bpy.ops.import_scene.gltf if p.endswith('.glb') else bpy.ops.import_scene.fbx)(filepath=p); bpy.context.view_layer.update()
     V, F, U, K, Q, N, G, tex, off = [], [], [], [], [], [], [], {}, 0
     for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
         me = o.data; me.calc_loop_triangles(); n, t = len(me.vertices), len(me.loop_triangles)
         if not t: continue
         M = np.array(o.matrix_world); v = np.empty(n*3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3)@M[:3, :3].T+M[:3, 3]
+        if spec.get('skip') and spec['skip'](o, v): continue
+        if spec.get('shift'): v = spec['shift'](o, v)
         f = np.empty(t*3, np.int32); me.loop_triangles.foreach_get('vertices', f); l = np.empty(t*3, np.int32); me.loop_triangles.foreach_get('loops', l)
         mi = np.empty(t, np.int32); me.loop_triangles.foreach_get('material_index', mi)
-        nr = np.empty(len(me.loops)*3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3)[l]@np.linalg.inv(M[:3, :3])
+        invM = np.linalg.pinv(M[:3, :3]) if abs(np.linalg.det(M[:3, :3])) < 1e-8 else np.linalg.inv(M[:3, :3])
+        nr = np.empty(len(me.loops)*3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3)[l]@invM
         nr /= np.linalg.norm(nr, axis=1, keepdims=True)+1e-9
         uv = np.zeros((t*3, 2), np.float32)
         if me.uv_layers: a = np.empty(len(me.loops)*2, np.float32); me.uv_layers[0].data.foreach_get('uv', a); uv = a.reshape(-1, 2)[l]
@@ -114,6 +344,7 @@ def load(spec):
     tex = tex.get('img'); H = np.ptp(V[:, 2]); w = 5e-4*np.ptp(V, axis=0).max()/4.5
     _, ix, inv = np.unique(np.round(V/w).astype(np.int64), axis=0, return_index=True, return_inverse=True); V, F = V[ix], inv.reshape(-1)[F]
     g = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); one = np.zeros(len(F), bool); one[np.unique(np.sort(F, axis=1), axis=0, return_index=True)[1]] = True; g &= one # ustma-ust yuzalar ham kerak emas
+    if spec.get('trim'): g &= spec['trim'](V, F)
     F, U, K, Q, N, G = F[g], U[g], K[g], Q[g], N[g], G[g]
     return V, F, U, K, Q, N, G, tex
 
@@ -122,9 +353,10 @@ def box(V, F, L): # har bo'lakning chegaralari
     for k in range(3): np.minimum.at(lo, i, V[F[:, k]]); np.maximum.at(hi, i, V[F[:, k]])
     return i, lo, hi
 def align(V, F, spec): # 4 shinani topib, mashinani old tomoni -Y, o'qlar o'rtasi 0, metrda
-    V = V.copy(); z0 = V[:, 2].min(); H = np.ptp(V[:, 2]); L = islands(F, len(V)); i, lo, hi = box(V, F, L); d = hi-lo; c = (lo+hi)/2
+    V = V.copy(); UF = V[F].reshape(-1, 3); z0 = UF[:, 2].min(); H = np.ptp(UF[:, 2]); L = islands(F, len(V)); i, lo, hi = box(V, F, L); d = hi-lo; c = (lo+hi)/2
     a = np.maximum(d[:, 0], d[:, 1]); b = np.minimum(d[:, 0], d[:, 1])
-    s = (np.abs(a/d[:, 2].clip(1e-9)-1) < .06) & (b < .55*a) & (d[:, 2] > .28*H) & (d[:, 2] < .55*H) & (np.abs(lo[:, 2]-z0) < .06*H)
+    wmin = spec.get('wmin', .28); wmax = spec.get('wmax', .55); wrat = spec.get('wrat', .55); ztol = spec.get('ztol', .06)
+    s = (np.abs(a/d[:, 2].clip(1e-9)-1) < .06) & (b < wrat*a) & (d[:, 2] > wmin*H) & (d[:, 2] < wmax*H) & (np.abs(lo[:, 2]-z0) < ztol*H)
     assert s.sum() >= 4, ('shina topilmadi', s.sum())
     T = c[s]; mid = (T.min(0)+T.max(0))/2; Q4 = [T[((T[:, 0] > mid[0]) == p) & ((T[:, 1] > mid[1]) == q)].mean(0) for p, q in ((0, 0), (0, 1), (1, 0), (1, 1))]
     e = max(((Q4[2]+Q4[3]-Q4[0]-Q4[1])/2, (Q4[1]+Q4[3]-Q4[0]-Q4[2])/2), key=lambda v: np.hypot(v[0], v[1])) # uzun yo'nalish
@@ -136,7 +368,7 @@ def frame(V, F, K, N, spec):
     flip = y[t].mean() < 0 if t.sum() > 20 else spec.get('flip', False)
     if spec.get('flip') is not None: flip = spec['flip']
     if flip: V = V*(-1, -1, 1); N = N*(-1, -1, 1)
-    s = spec['L']/np.ptp(V[:, 1]); V = V*s; V[:, 2] -= V[:, 2].min(); print('  o\'lcham', np.ptp(V, axis=0).round(2)); return V, N
+    UF = V[F].reshape(-1, 3); s = spec['L']/np.ptp(UF[:, 1]); V = V*s; V[:, 2] -= UF[:, 2].min()*s; print('  o\'lcham', np.ptp(V[F].reshape(-1, 3), axis=0).round(2)); return V, N
 
 def mesh(name, V, F, K, U=None, Q=None):
     me = bpy.data.meshes.new(name); u, i = np.unique(F, return_inverse=True); me.vertices.add(len(u)); me.vertices.foreach_set('co', V[u].astype(np.float32).ravel())
@@ -247,7 +479,7 @@ def strip(o, uv): # ishlatilmagan material va qatlamlar
     bpy.context.view_layer.objects.active = o; bpy.ops.object.material_slot_remove_unused()
 def export(objs, path):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_yup=True, export_animations=False, export_image_format='JPEG', export_jpeg_quality=82); print('  ', os.path.basename(path), os.path.getsize(path)//1024, 'KB')
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_yup=True, export_animations=False, export_extras=True, export_image_format='JPEG', export_jpeg_quality=82); print('  ', os.path.basename(path), os.path.getsize(path)//1024, 'KB')
 
 def materials(tex):
     global MT; MT = {}
@@ -268,19 +500,20 @@ def process(k, spec):
     g = K != DEL; F, U, K, Q, N, GR = F[g], U[g], K[g], Q[g], N[g], GR[g]
     # g'ildiraklar
     L = islands(F, len(V)); i, lo, hi = box(V, F, L); d = hi-lo; c = (lo+hi)/2
-    ty = (np.abs(d[:, 1]/d[:, 2].clip(1e-9)-1) < .06) & (d[:, 0] < .4) & (d[:, 2] > .48) & (d[:, 2] < .75) & (lo[:, 2] < .06)
+    dmin = spec.get('dmin', .48); dmax = spec.get('dmax', .75); wdmin = spec.get('wdmin', 0); wdmax = spec.get('wdmax', .4); loz = spec.get('loz', .11)
+    ty = (np.abs(d[:, 1]/d[:, 2].clip(1e-9)-1) < .06) & (d[:, 0] > wdmin) & (d[:, 0] < wdmax) & (d[:, 2] > dmin) & (d[:, 2] < dmax) & (lo[:, 2] < loz)
     T = [np.flatnonzero(ty & (c[:, 0]*x > 0) & (c[:, 1]*y > 0)) for y in (-1, 1) for x in (1, -1)]; assert all(len(t) for t in T), [len(t) for t in T]
-    wh = np.full(len(d), -1); info = []
+    wh = np.full(len(d), -1); info = []; wh_in = spec.get('wh_in', .2); wh_out = spec.get('wh_out', .07)
     for n, t in enumerate(T):
-        t = t[np.argmax(d[t, 2])]; r = d[t, 2]/2; info.append((c[t], r, d[t, 0])); far = np.hypot(np.maximum(abs(lo[:, 1]-c[t, 1]), abs(hi[:, 1]-c[t, 1])), 0)
-        wh[(far < r*1.04) & (np.maximum(abs(lo[:, 2]-c[t, 2]), abs(hi[:, 2]-c[t, 2])) < r*1.04) & (lo[:, 0] > c[t, 0]-d[t, 0]*.5-(.2 if c[t, 0] > 0 else .07)) & (hi[:, 0] < c[t, 0]+d[t, 0]*.5+(.07 if c[t, 0] > 0 else .2))] = n
+        t = t[np.argmax(np.abs(c[t, 0]))] if spec.get('wout') else t[np.argmax(d[t, 2])]; r = d[t, 2]/2; info.append((c[t], r, d[t, 0])); far = np.hypot(np.maximum(abs(lo[:, 1]-c[t, 1]), abs(hi[:, 1]-c[t, 1])), 0)
+        wh[(far < r*1.04) & (np.maximum(abs(lo[:, 2]-c[t, 2]), abs(hi[:, 2]-c[t, 2])) < r*1.04) & (lo[:, 0] > c[t, 0]-d[t, 0]*.5-(wh_in if c[t, 0] > 0 else wh_out)) & (hi[:, 0] < c[t, 0]+d[t, 0]*.5+(wh_out if c[t, 0] > 0 else wh_in))] = n
     w = wh[i]; R = float(np.mean([q[1] for q in info])); zf = float(-(info[0][0][1]+info[1][0][1])/2); zr = float(-(info[2][0][1]+info[3][0][1])/2); hw = float(np.mean([abs(q[0][0]) for q in info]))
     pc = V[F].mean(1)
     for n, q in enumerate(info):
         s = w == n; rr = np.hypot(pc[:, 1]-q[0][1], pc[:, 2]-q[0][2])/q[1]; K[s & (rr > spec.get('tyre', .8)) & (K != I['chrome'])] = I['rubber']; K[s & (K == I['paint'])] = I['alloy']
     dy = (zf+zr)/2; V = V+np.array((0, dy, 0)); zf -= dy; zr -= dy; plate = [(p+np.array((0, dy, 0)), s) for p, s in plate]
     # chiroq shishalari: old va orqa burchakdagi kichik oynalar; rasmli qismlar joyiga qarab chiroq bo'ladi
-    lo, hi = lo+(0, dy, 0), hi+(0, dy, 0); ye = V[:, 1].min(), V[:, 1].max(); cy = ((lo+hi)/2)[i][:, 1]; sz = np.sort(hi-lo, axis=1)[:, 1][i]
+    lo, hi = lo+(0, dy, 0), hi+(0, dy, 0); UFy = V[F][:, :, 1]; ye = UFy.min(), UFy.max(); cy = ((lo+hi)/2)[i][:, 1]; sz = np.sort(hi-lo, axis=1)[:, 1][i]
     s = (K == I['glass']) & (sz < .42) & ((cy < ye[0]+.75) | (cy > ye[1]-.55)) & (((lo+hi)/2)[i][:, 2] < .95 if k != 'spark' else ((hi-lo)[i][:, 0] < .5)); K[s] = I['lens']
     fy = V[F].mean(1)[:, 1]; K[(K == I['tex']) & (fy < ye[0]+.9)] = I['headtex']; K[(K == I['tex']) & (fy > ye[1]-.7)] = I['tailtex']; K[(K == I['amber']) & (fy > ye[1]-.4) & (k == 'damas')] = I['tail']
     if k == 'nexia3': K[(K == I['lens']) & (fy > ye[1]-.7)] = I['tail']
@@ -299,9 +532,11 @@ def process(k, spec):
     wv = V-(info[0][0]+np.array((0, dy, 0))); g = w == 0; W = mesh('w', wv, F[g], K[g], U[g], Q[g]); decimate(W, 4200)
     normals(B, sm); normals(W, Smooth(wv, F[g], N[g], K[g]))
     # raqam belgilari
-    bv = BVHTree.FromObject(B, bpy.context.evaluated_depsgraph_get())
+    bv = BVHTree.FromObject(B, bpy.context.evaluated_depsgraph_get()); ray_y = float(np.ptp(V[:, 1])*0.6+2)
     for s, z in zip((-1, 1), spec.get('plate', ())):
-        h = [bv.ray_cast(Vector((x, s*4, zz)), Vector((0, -s, 0)))[0] for x in (-.24, 0, .24) for zz in (z-.05, z+.05)]; h = [p.y for p in h if p]; plate.append((np.array((0, (min(h) if s < 0 else max(h)), z)), s))
+        if z is None: continue
+        h = [bv.ray_cast(Vector((x, s*ray_y, zz)), Vector((0, -s, 0)))[0] for x in (-.24, 0, .24) for zz in (z-.05, z+.05)]; h = [p.y for p in h if p]
+        if h: plate.append((np.array((0, (min(h) if s < 0 else max(h)), z)), s))
     PL = []
     for p, s in plate:
         x, y, z = float(p[0]) if abs(p[0]) > .05 else 0., float(p[1])+s*.012, float(p[2]); X = .26*-s; me = bpy.data.meshes.new('pl'); me.from_pydata([(x-X*-1*-1, y, z-.056), (x+X, y, z-.056), (x+X, y, z+.056), (x-X, y, z+.056)], [], [(0, 1, 2, 3)]); me.uv_layers.new(name='UV').data.foreach_set('uv', (0, 0, 1, 0, 1, 1, 0, 1))
@@ -324,28 +559,33 @@ def process(k, spec):
             elif lod and c in LIN: r[g] = LIN[c]
         return r*(.18+.82*np.clip(A*1.12, 0, 1)), m
     A = ao(B); q, _ = color(B, A, False); put(B, 'Col', q); q, _ = color(W, np.ones((len(W.data.loops), 1)), False); put(W, 'Col', q)
-    # turgan mashina: faqat tashqi qobiq, oyna qora
-    ob = B.copy(); ob.data = B.data.copy(); sc.collection.objects.link(ob); q, m = color(ob, A, True); a = ob.data.color_attributes['Q']; a.data.foreach_set('color', np.c_[q, np.ones(len(q))].astype(np.float32).ravel())
-    v, f, kk, u, q = read(ob); bpy.data.objects.remove(ob); keep = cull(v, f, kk, [I['lens']]); f, kk, u, q = f[keep], kk[keep], u[keep], q[keep]; LO = []; ii, lo2, hi2 = box(v, f, islands(f, len(v))); sz = (hi2-lo2).max(1)[ii]
-    gl = kk == I['glass']; lamp = np.isin(kk, [I[c] for c in ('lens', 'head', 'tail', 'reflector', 'amber', 'headtex', 'tailtex')]); pm = kk == I['paint']; big = sz > .12; oth = ~(gl | lamp | pm); thin = np.sort(hi2-lo2, axis=1)[:, 1][ii] < .05
-    for nm, nw, np_, sets in (('yaqin', 900, 3200, ((gl, 700), (lamp & (sz > .05), 700), (oth & big, spec.get('rest', (2300,))[0]))), ('uzoq', 0, 1500, ((gl, 320), (lamp & (sz > .2), 260), (oth & (sz > .3) & ~thin, spec.get('rest', (0, 900))[1])))):
-        for part in ('paint', 'rest'):
-            P = []
-            for sel, lim in ((pm & (sz > (.12 if nw else .3)), np_),) if part == 'paint' else sets:
-                if sel.any(): o = mesh('l', v, f[sel], kk[sel], u[sel], q[sel]); decimate(o, lim); normals(o, sm); P.append(o)
-            if part == 'rest':
-                for D in demo: P.append(lodwheel(D, W, R, info[0][2], nw, color))
-                for o in P: me = o.data; q4 = np.empty(len(me.loops)*4, np.float32); me.color_attributes['Q'].data.foreach_get('color', q4); put(o, 'Col', q4.reshape(-1, 4)[:, :3])
-                o = join(P, 'l')
-            else: o = P[0]; me = o.data; q4 = np.empty(len(me.loops)*4, np.float32); me.color_attributes['Q'].data.foreach_get('color', q4); put(o, 'Col', q4.reshape(-1, 4)[:, :3])
-            o.name = o.data.name = f'{k}_{nm}_{part}'; o.data.polygons.foreach_set('material_index', [0]*len(o.data.polygons)); o.data.materials.clear(); o.data.materials.append(MT['paint' if part == 'paint' else 'gloss']); strip(o, False); LO.append(o)
-    print('  LOD', [(o.name, len(o.data.polygons)) for o in LO])
-    if PREV: preview(k, B, demo, LO, G)
+    LO = []
+    if not spec.get('nolod'):
+        # turgan mashina: faqat tashqi qobiq, oyna qora
+        ob = B.copy(); ob.data = B.data.copy(); sc.collection.objects.link(ob); q, m = color(ob, A, True); a = ob.data.color_attributes['Q']; a.data.foreach_set('color', np.c_[q, np.ones(len(q))].astype(np.float32).ravel())
+        v, f, kk, u, q = read(ob); bpy.data.objects.remove(ob); keep = cull(v, f, kk, [I['lens']]); f, kk, u, q = f[keep], kk[keep], u[keep], q[keep]; ii, lo2, hi2 = box(v, f, islands(f, len(v))); sz = (hi2-lo2).max(1)[ii]
+        gl = kk == I['glass']; lamp = np.isin(kk, [I[c] for c in ('lens', 'head', 'tail', 'reflector', 'amber', 'headtex', 'tailtex')]); pm = kk == I['paint']; big = sz > .12; oth = ~(gl | lamp | pm); thin = np.sort(hi2-lo2, axis=1)[:, 1][ii] < .05
+        pl = spec.get('lod', (3200, 1500))
+        for nm, nw, np_, sets in (('yaqin', 900, pl[0], ((gl, 700), (lamp & (sz > .05), 700), (oth & big, spec.get('rest', (2300,))[0]))), ('uzoq', 0, pl[1], ((gl, 320), (lamp & (sz > .2), 260), (oth & (sz > .3) & ~thin, spec.get('rest', (0, 900))[1])))):
+            for part in ('paint', 'rest'):
+                P = []
+                for sel, lim in ((pm & (sz > (.12 if nw else .3)), np_),) if part == 'paint' else sets:
+                    if sel.any(): o = mesh('l', v, f[sel], kk[sel], u[sel], q[sel]); decimate(o, lim); normals(o, sm); P.append(o)
+                if part == 'rest':
+                    for D in demo: P.append(lodwheel(D, W, R, info[0][2], nw, color))
+                    for o in P: me = o.data; q4 = np.empty(len(me.loops)*4, np.float32); me.color_attributes['Q'].data.foreach_get('color', q4); put(o, 'Col', q4.reshape(-1, 4)[:, :3])
+                    o = join(P, 'l')
+                else: o = P[0]; me = o.data; q4 = np.empty(len(me.loops)*4, np.float32); me.color_attributes['Q'].data.foreach_get('color', q4); put(o, 'Col', q4.reshape(-1, 4)[:, :3])
+                o.name = o.data.name = f'{k}_{nm}_{part}'; o.data.polygons.foreach_set('material_index', [0]*len(o.data.polygons)); o.data.materials.clear(); o.data.materials.append(MT['paint' if part == 'paint' else 'gloss']); strip(o, False); LO.append(o)
+        print('  LOD', [(o.name, len(o.data.polygons)) for o in LO])
+    if PREV: preview(k, B, demo, LO, G, float(np.ptp(V[:, 1])))
     has = any(c.endswith('tex') for c in (C[i] for i in {p.material_index for p in B.data.polygons})); small(tex)
-    strip(B, True); strip(W, False); W.hide_render = False; os.makedirs(OUT, exist_ok=True); export([B, W], OUT+k+'.glb'); tmp = tempfile.mkdtemp()+'/l.blend'; bpy.data.libraries.write(tmp, set(LO))
-    return tmp, dict(R=round(R, 3), zf=round(zf, 3), zr=round(zr, 3), x=round(hw, 3), L=round(float(ye[1]-ye[0]), 2), W=round(hw*2+info[0][2], 2), H=round(float(np.percentile(V[F[K == I['paint']]].reshape(-1, 3)[:, 2], 99.9)), 2), front=round(float(-ye[0]), 2), rear=round(float(ye[1]), 2))
+    strip(B, True); strip(W, False); W.hide_render = False; os.makedirs(OUT, exist_ok=True); export([B, W], OUT+k+'.glb')
+    if spec.get('nolod'): return None, None
+    tmp = tempfile.mkdtemp()+'/l.blend'; bpy.data.libraries.write(tmp, set(LO))
+    return tmp, dict(R=round(R, 3), zf=round(zf, 3), zr=round(zr, 3), x=round(hw, 3), L=round(float(ye[1]-ye[0]), 2), W=round(float(hw*2+info[0][2]), 2), H=round(float(np.percentile(V[F[K == I['paint']]].reshape(-1, 3)[:, 2], 99.9)), 2), front=round(float(-ye[0]), 2), rear=round(float(ye[1]), 2))
 
-def preview(k, B, demo, LO, G):
+def preview(k, B, demo, LO, G, L=4.8):
     sc = bpy.context.scene; w = sc.world; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.7, .78, .9, 1); sc.render.resolution_x, sc.render.resolution_y = 760, 480; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'Standard'
     for c, m in MT.items():
         nt = m.node_tree; b = nt.nodes['Principled BSDF']; mx = nt.nodes.new('ShaderNodeVertexColor'); mx.layer_name = 'Col'; mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs[0].default_value = 1; nt.links.new(mx.outputs[0], mu.inputs[6]); mu.inputs[7].default_value = (*{**LIN, 'gloss': (1, 1, 1), 'paint': (.02, .09, .2)}.get(c, (1, 1, 1)), 1)
@@ -354,26 +594,52 @@ def preview(k, B, demo, LO, G):
         nt.links.new(mu.outputs[2], b.inputs[0])
         if c in ('glass', 'lens'): ms = nt.nodes.new('ShaderNodeMixShader'); ms.inputs[0].default_value = .66 if c == 'glass' else .2; nt.links.new(nt.nodes['Transparent BSDF'].outputs[0], ms.inputs[1]); nt.links.new(b.outputs[0], ms.inputs[2]); nt.links.new(ms.outputs[0], nt.nodes['Material Output'].inputs[0])
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50; s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); s.data.energy = 2.5; s.rotation_euler = (.8, .3, .6); sc.collection.objects.link(s)
-    def shot(n, p, t=(0, 0, .6)): cam.location = p; cam.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{PREV}/{k}_{n}.png'; bpy.ops.render.render(write_still=True)
+    k_ = max(1.0, L/4.8); tz = 1.2 if L > 8 else (0.9 if L > 5.5 else 0.6)
+    def shot(n, p, t=(0, 0, tz)): cam.location = p; cam.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{PREV}/{k}_{n}.png'; bpy.ops.render.render(write_still=True)
     for o in LO: o.hide_render = True
-    shot('1', (3.6, -5.6, 1.7)); shot('2', (-3.6, 5.6, 1.7)); shot('3', (7, 0, 1.2))
-    for o in (B, *demo): o.hide_render = True
-    for o in LO: o.hide_render = 'yaqin' not in o.name
-    shot('4', (3.6, -5.6, 1.7))
-    for o in LO: o.hide_render = 'uzoq' not in o.name
-    shot('5', (3.6, -5.6, 1.7)); [bpy.data.objects.remove(o) for o in (cam, s)]
+    shot('1', (3.6*k_, -5.6*k_, 1.7*k_)); shot('2', (-3.6*k_, 5.6*k_, 1.7*k_)); shot('3', (7*k_, 0, 1.2*k_))
+    rows = 3
+    if LO:
+        for o in (B, *demo): o.hide_render = True
+        for o in LO: o.hide_render = 'yaqin' not in o.name
+        shot('4', (3.6*k_, -5.6*k_, 1.7*k_))
+        for o in LO: o.hide_render = 'uzoq' not in o.name
+        shot('5', (3.6*k_, -5.6*k_, 1.7*k_)); rows = 5
+    [bpy.data.objects.remove(o) for o in (cam, s)]
     for o in (B, *demo, *LO): o.hide_render = False
-    W, H = 760, 480; out = np.ones((H*5, W, 4), np.float32)
-    for r in range(5): im = bpy.data.images.load(f'{PREV}/{k}_{r+1}.png'); a = np.empty(W*H*4, np.float32); im.pixels.foreach_get(a); out[H*(4-r):H*(5-r)] = a.reshape(H, W, 4)
-    im = bpy.data.images.new('o', W, H*5); im.pixels.foreach_set(out.ravel()); im.filepath_raw = f'{PREV}/{k}.png'; im.file_format = 'PNG'; im.save()
+    W, H = 760, 480; out = np.ones((H*rows, W, 4), np.float32)
+    for r in range(rows): im = bpy.data.images.load(f'{PREV}/{k}_{r+1}.png'); a = np.empty(W*H*4, np.float32); im.pixels.foreach_get(a); out[H*(rows-1-r):H*(rows-r)] = a.reshape(H, W, 4)
+    im = bpy.data.images.new('o', W, H*rows); im.pixels.foreach_set(out.ravel()); im.filepath_raw = f'{PREV}/{k}.png'; im.file_format = 'PNG'; im.save()
 
 if __name__ == '__main__':
     ids = [a for a in arg if a in CARS] or list(CARS); jp = ROOT+'/src/cars.json'; J = json.load(open(jp)) if os.path.exists(jp) else {}; keepdir = tempfile.gettempdir()+'/andijon-lod/'; os.makedirs(keepdir, exist_ok=True)
-    for k in ids: t, J[k] = process(k, CARS[k]); print('  ', J[k]); os.replace(t, keepdir+k+'.blend') if os.path.splitdrive(t)[0] == os.path.splitdrive(keepdir)[0] else None
-    os.makedirs(OUT, exist_ok=True); json.dump({k: J[k] for k in CARS if k in J}, open(jp, 'w'), indent=1)
-    if all(os.path.exists(keepdir+k+'.blend') for k in CARS):
-        bpy.ops.wm.read_factory_settings(use_empty=True); obs = []
-        for k in CARS:
-            with bpy.data.libraries.load(keepdir+k+'.blend') as (a, b): b.objects = [n for n in a.objects if n.startswith(k)]
-            for o in b.objects: bpy.context.scene.collection.objects.link(o); obs.append(o)
-        export(obs, OUT+'kocha.glb')
+    need_kocha = False
+    for k in ids:
+        t, info = process(k, CARS[k])
+        if t is not None:
+            J[k] = info; print('  ', J[k]); need_kocha = True
+            os.replace(t, keepdir+k+'.blend') if os.path.splitdrive(t)[0] == os.path.splitdrive(keepdir)[0] else None
+    if need_kocha:
+        os.makedirs(OUT, exist_ok=True); json.dump({k: J[k] for k in CARS if k in J}, open(jp, 'w'), indent=1)
+        kocha = OUT+'kocha.glb'
+        built = [k for k in CARS if os.path.exists(keepdir+k+'.blend')]
+        if built and (len(built) == len([x for x in CARS if not CARS[x].get('nolod')]) or os.path.exists(kocha)):
+            bpy.ops.wm.read_factory_settings(use_empty=True); obs = []
+            if os.path.exists(kocha) and len(built) < len([x for x in CARS if not CARS[x].get('nolod')]):
+                bpy.ops.import_scene.gltf(filepath=kocha); bpy.context.view_layer.update()
+                bset = set(built)
+                for o in list(bpy.context.scene.objects):
+                    if o.type != 'MESH': continue
+                    nm = re.sub(r'\.\d{3}$', '', o.name)
+                    if nm.split('_')[0] in bset: d = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(d); continue  # eskisi qolsa yangisining nomi .001 bo'lib ketadi
+                    M = o.matrix_world.copy(); o.parent = None; o.data.transform(M); o.matrix_world.identity()
+                    o.name = o.data.name = nm
+                    if o.data.color_attributes:
+                        ca = o.data.color_attributes[0]
+                        o.data.color_attributes.active_color = ca
+                        o.data.color_attributes.render_color_index = 0
+                    obs.append(o)
+            for k in built:
+                with bpy.data.libraries.load(keepdir+k+'.blend') as (a, b): b.objects = [n for n in a.objects if n.startswith(k+'_')]
+                for o in b.objects: bpy.context.scene.collection.objects.link(o); obs.append(o)
+            export(obs, kocha)

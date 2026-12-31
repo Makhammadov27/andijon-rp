@@ -234,10 +234,12 @@ export const LANDMARKS = [
     lv: 3,
     osm: 491885480,
     gen: 'hokimlik',
+    kir: 0.783, // o'rtadagi «Hokimlik» peshtog'i
     name: 'Andijon shahar hokimligi',
     t: 'idora',
-    ref: 'taxminiy',
-    face: [40.7494, 72.3652],
+    ref: 'real',
+    face: [40.7479, 72.3652],
+    src: Y + '?ll=72.364801,40.748227&l=stv,sta',
   },
   {
     id: 'jiddai-masjidi',
@@ -247,11 +249,22 @@ export const LANDMARKS = [
     gen: 'masjid',
     name: "Jiddai Muborak jome' masjidi",
     t: 'ibodatxona',
-    ref: 'taxminiy',
-    face: [40.7625, 72.3362],
-    src: '',
+    ref: 'qisman',
+    face: [40.7624, 72.3368],
+    src: Y + '?ll=72.336087,40.763569&l=stv,sta',
+    note: "Ko'cha tomonlari, darvoza va minoralar suratdan, hovlisi taxminiy",
   },
-  { id: 'hyundai', osm: 1041345884, gen: 'salon', name: 'Hyundai markazi', t: 'avtosalon', ref: 'taxminiy' },
+  {
+    id: 'hyundai',
+    osm: 1041345884,
+    gen: 'hyundai',
+    name: 'Hyundai markazi',
+    t: 'avtosalon',
+    ref: 'real',
+    face: [40.7558, 72.3429],
+    src: Y + '?ll=72.342369,40.756169&l=stv,sta',
+    note: '2026-yilda bino BYD salonida, belgisi eski suratdan',
+  },
   {
     id: 'kfc',
     osm: 124552184,
@@ -299,7 +312,9 @@ export const LANDMARKS = [
     gen: 'kuranti',
     name: 'Kuranti',
     t: 'yodgorlik',
-    ref: 'taxminiy',
+    ref: 'qisman',
+    src: Y + '?ll=72.375567,40.754760&l=stv,sta',
+    note: 'Tanasi suratdan, soati taxminiy',
     clear: 6,
   },
   {
@@ -320,7 +335,8 @@ export const LANDMARKS = [
     gen: 'royal',
     name: 'Royal Garden',
     t: 'turar-joy',
-    ref: 'taxminiy',
+    ref: 'qisman',
+    src: Y + '?ll=72.347589,40.749025&l=stv,sta',
   },
 ];
 // Yandex Maps'dan aniqlangan avto-bizneslar (OSM'da yo'q)
@@ -344,6 +360,7 @@ const EXTRA = [
   ['restoran', 'Osiyo Grand', 40.76412, 72.35305],
   ['kafe', 'Violette', 40.76425, 72.3541],
   ['kafe', 'Feed Up', 40.76385, 72.3531],
+  ['fastfud', 'Oqtepa Lavash', 40.751587, 72.358492, -1], // -1: ro'yxat oxirida, eski raqamlar surilmaydi
 ];
 const LABEL = {
   avtosalon: '#10243f',
@@ -362,6 +379,70 @@ const GEN = {
   supermarket: 'market',
   mehmonxona: 'mehmonxona',
 };
+
+// OSM'dan chiqqan bizneslardan surati topilganlari; front: old tomon normali (sharq, janub)
+const SURAT = {
+  'restoran-1': { gen: 'ozbekiston', ref: 'real', ll: '72.355728,40.748752' },
+  'restoran-4': {
+    gen: 'gumbaz',
+    ref: 'qisman',
+    ll: '72.341880,40.751275',
+    front: [0, 1],
+    note: 'Old tomoni suratdan, daraxt ortidagi joyi taxminiy',
+  },
+  'restoran-5': {
+    gen: 'choyxona',
+    ref: 'qisman',
+    ll: '72.374030,40.755923',
+    note: "Bino suratdan (77-uy), 2026-yilda choyxona ko'chaning narigi tomonida",
+  },
+  'restoran-6': {
+    gen: 'latin',
+    ref: 'qisman',
+    ll: '72.359001,40.757708',
+    front: [-0.33, -0.94],
+    note: "Uy suratdan (11A), birinchi qavatida 2026-yilda boshqa do'konlar bor",
+  },
+  'mehmonxona-13': { gen: 'toshkent', ref: 'real', ll: '72.375787,40.754963' },
+};
+// Kuryer buyurtma oladigan joylar. Boshqalarning raqami va urug'i surilmasligi uchun modeli ro'yxat oxirida qo'yiladi.
+// kir: eshikning old qirradagi o'rni; H: balandlik; old: [chuqurlik, boshidan, oxiridan] - uy oldiga qurilgan qism
+const BREND = {
+  'fastfud-1': {
+    nom: /evos/i,
+    gen: 'evos',
+    ref: 'real',
+    ll: '72.346545,40.749034',
+    front: [0, 1],
+    kir: 0.7,
+    H: 8.8,
+  },
+  'fastfud-2': { nom: /penta/i, front: [0, 1], kir: 0.3 },
+  'kafe-12': {
+    nom: /bananza/i,
+    gen: 'bananza',
+    ref: 'real',
+    ll: '72.364049,40.748117',
+    front: [-0.19, -0.98],
+    kir: 0.5,
+    old: [7, 5, 0.6],
+    maydon: [0, 10.5], // oldidagi g'isht yotqizilgan joy
+  },
+  'fastfud-13': {
+    nom: /oqtepa/i,
+    gen: 'oqtepa',
+    ref: 'qisman',
+    ll: '72.358725,40.751789',
+    front: [0.87, -0.49],
+    kir: 0.31,
+    H: 5.4,
+    note: 'Peshtoqi suratdan, yon va orqa tomoni taxminiy',
+  },
+};
+// OSM'dagi takror yozuv o'rniga shu binodagi haqiqiy qo'shni
+const NOM = { n4418803891: 'Penta Zone Mini' };
+// eshigi uylar orasidagi yopiq hovliga tushib qolganlar: old tomonining yo'nalishi
+const ESHIK = { n4419062890: [-0.8, 0.6] };
 
 export function buildRP(C) {
   const {
@@ -554,6 +635,7 @@ export function buildRP(C) {
     }
     if (dir) B.dir = dir.map(r3);
     if (L.ext) B.ext = L.ext;
+    if (L.old) B.old = L.old;
     lm.push(o);
     blender.push(B);
     L.o = o;
@@ -592,7 +674,7 @@ export function buildRP(C) {
       const fe = front(b, L.face && ll(...L.face)),
         c = cen(b.p);
       put(L, b, [r2(c[0]), r2(c[1])], [fe.nx, fe.nz], fe);
-      ent[L.id] = { e: fe, t: 0.5 };
+      ent[L.id] = { e: fe, t: L.kir || 0.5 };
       L.o.pts = b.p;
       continue;
     }
@@ -720,16 +802,16 @@ export function buildRP(C) {
       t: T[0],
       label: T[1],
       c: T[2],
-      n: uzName(g['name:uz'] || g.name || g.brand) || T[1],
+      n: NOM[e.type[0] + e.id] || uzName(g['name:uz'] || g.name || g.brand) || T[1],
       x,
       z,
       b,
       k: e.type === 'node' ? 0 : 1,
     });
   }
-  EXTRA.forEach(([t, n, a, o], i) => {
+  EXTRA.forEach(([t, n, a, o, k = 1], i) => {
     const [x, z] = ll(a, o);
-    list.push({ osm: 'y' + i, t, label: n, c: LABEL[t], n, x, z, b: null, k: 1 });
+    list.push({ osm: 'y' + i, t, label: n, c: LABEL[t], n, x, z, b: null, k });
   });
   const lmOf = new Map(LANDMARKS.filter((L) => L.b).map((L) => [L.b, L])),
     slot = new Map();
@@ -752,6 +834,7 @@ export function buildRP(C) {
     kutubxona: /yusuf/i,
   };
   const TYPED = new Set(Object.keys(GEN)),
+    later = [],
     cntT = {};
   list.sort((a, b) => b.k - a.k);
   for (const q of list) {
@@ -764,13 +847,32 @@ export function buildRP(C) {
         continue;
       }
     }
-    if (seen.some((s) => s.n === q.n && Math.hypot(s.x - q.x, s.z - q.z) < 40)) continue;
+    if (q.k >= 0 && seen.some((s) => s.n === q.n && Math.hypot(s.x - q.x, s.z - q.z) < 40)) continue;
     seen.push(q);
     const L = q.b && lmOf.get(q.b);
     if (L && SAME[L.id]?.test(q.n)) continue;
     const id = `${q.t}-${(cntT[q.t] = (cntT[q.t] || 0) + 1)}`;
     let e, t;
     if (q.b) {
+      const BR = BREND[id]?.nom.test(q.n) ? BREND[id] : null;
+      if (BR?.old) {
+        // ko'p qavatli uyning oldiga qurilgan bir qavatli qism poydevorga qo'shiladi
+        const [d, s0, s1] = BR.old,
+          b = q.b,
+          e = edges(b).reduce((p, k) =>
+            k.nx * BR.front[0] + k.nz * BR.front[1] > p.nx * BR.front[0] + p.nz * BR.front[1] ? k : p,
+          ),
+          u = [(e.c[0] - e.a[0]) / e.l, (e.c[1] - e.a[1]) / e.l],
+          at = (s, o) => [e.a[0] + u[0] * s + e.nx * o, e.a[1] + u[1] * s + e.nz * o],
+          Q = [at(s0, 0), at(s0, d), at(e.l - s1, d), at(e.l - s1, 0)];
+        b.p.splice(e.i + 1, 0, ...Q);
+        for (let i = 0; i < 3; i++) bGrid.add({ b, p: Q[i], q: Q[i + 1] }, ...Q[i], ...Q[i + 1]);
+        b.E = null;
+        clear(
+          (x, z) => inBuilding(x, z) === b || Q.some((p, i) => i && segDist(x, z, ...Q[i - 1], ...p) < 1.3),
+        );
+        cut(lamps, 3, (i) => inBuilding(lamps[i], lamps[i + 1]) === b);
+      }
       // eng yaqin ko'chaga qaragan qirra
       const E = edges(q.b).filter((e) => e.l > 2.2 && e.free);
       if (!E.length) {
@@ -786,13 +888,16 @@ export function buildRP(C) {
           e = k;
         }
       }
+      const F = SURAT[id]?.front || BR?.front || ESHIK[q.osm],
+        sc = (k) => k.nx * F[0] + k.nz * F[1] + (BR ? k.l * 1e-3 : 0);
+      if (F) e = E.reduce((p, k) => (sc(k) > sc(p) ? k : p));
       t = ((q.x - e.a[0]) * (e.c[0] - e.a[0]) + (q.z - e.a[1]) * (e.c[1] - e.a[1])) / e.l / e.l;
       const W = Math.min(e.l, 7),
         key = e,
         S = slot.get(key) || [];
       slot.set(key, S);
       const m = Math.min(0.5, (W / 2 + 0.2) / e.l);
-      t = Math.max(m, Math.min(1 - m, t));
+      t = Math.max(m, Math.min(1 - m, BR?.kir ?? t));
       if (S.length) {
         let ok = null;
         for (let k = 0; k <= 40 && ok === null; k++)
@@ -812,6 +917,21 @@ export function buildRP(C) {
       }
       S.push(t);
       q.w = W;
+      if (BR) {
+        if (BR.H) q.b.h = BR.H;
+        q.b.brend = e;
+        if (BR.gen)
+          later.push(() => {
+            const o = put(
+              { id, name: q.n, t: q.t, ...BR, src: `${Y}?ll=${BR.ll}&l=stv,sta` },
+              q.b,
+              cen(q.b.p).map(r2),
+              [e.nx, e.nz],
+              e,
+            );
+            q.lm = o.id;
+          });
+      }
       // alohida turuvchi kichik bino: o'z GLB modeli
       if (
         TYPED.has(q.t) &&
@@ -826,7 +946,16 @@ export function buildRP(C) {
         S[S.length - 1] = t;
         const c = cen(q.b.p).map(r2);
         const o = put(
-          { id, gen: GEN[q.t], name: q.n, t: q.t, ref: 'taxminiy', col: q.c },
+          {
+            id,
+            gen: GEN[q.t],
+            name: q.n,
+            t: q.t,
+            ref: 'taxminiy',
+            col: q.c,
+            ...SURAT[id],
+            src: SURAT[id] ? `${Y}?ll=${SURAT[id].ll}&l=stv,sta` : '',
+          },
           q.b,
           c,
           [e.nx, e.nz],
@@ -893,6 +1022,7 @@ export function buildRP(C) {
     }
     biz.push({ id, q, e, t });
   }
+  for (const f of later) f();
   for (const L of LANDMARKS)
     if (L.o)
       biz.push({
@@ -910,7 +1040,7 @@ export function buildRP(C) {
           osm: L.osm ? 'w' + L.osm : '',
         },
         e: ent[L.id]?.e,
-        t: 0.5,
+        t: ent[L.id]?.t ?? 0.5,
       });
 
   // ---------- gameplay nuqtalari ----------
@@ -926,9 +1056,44 @@ export function buildRP(C) {
       for (const v of [-l / 2, 0, l / 2]) o.push([X - d[1] * u + d[0] * v, Z + d[0] * u + d[1] * v]);
     return o;
   };
+  // binolarning zinasi, supasi va ustunlari (oxirgi Blender yig'imidan): ustiga mashina qo'yilmaydi
+  const TUSIQ = new Grid(12),
+    DEVOR = [];
+  let MAN = {};
+  try {
+    MAN = JSON.parse(readFileSync(new URL('../public/models/b/manifest.json', import.meta.url)));
+  } catch {}
+  for (const o of lm) {
+    const add = (a, b, c, d, w) =>
+      TUSIQ.add([o.x + a, o.z + b, o.x + c, o.z + d, w], o.x + a, o.z + b, o.x + c, o.z + d);
+    for (const q of MAN[o.id]?.deck || [])
+      if (Math.max(q[4], q[5]) >= 0.2 && Math.min(q[4], q[5]) < 1.4) add(q[0], q[1], q[2], q[3], q[6] / 2);
+    for (const c of MAN[o.id]?.col || [])
+      if (c[0] === 'c') add(c[1], c[2], c[1], c[2], c[3]);
+      else {
+        if (c[5] < 1.2) add(c[1], c[2], c[3], c[4], 0);
+        if (c[6] > 1.2) DEVOR.push([o.x + c[1], o.z + c[2], o.x + c[3], o.z + c[4]]);
+      }
+  }
+  // eshik oldi nuqtasi oldinga turtib chiqqan peshtoq yoki ayvonning ichida qolmasin: qancha surish kerak
+  const oldi = (E, n) => {
+    const W = DEVOR.filter((w) => segDist(...E, ...w) < 12),
+      p = (o) => [E[0] + n[0] * o, E[1] + n[1] * o];
+    for (let k = 0; k < 7; k += 0.25) {
+      let ok = true;
+      for (let o = 1.5 + k; ok && o < 9; o += 0.2) ok = W.every((w) => segDist(...p(o), ...w) > 0.42);
+      if (ok) return k;
+    }
+    return 0;
+  };
+  const onStair = (x, z, g = 0.7) => {
+    for (const q of TUSIQ.near(x, z, 26)) if (segDist(x, z, q[0], q[1], q[2], q[3]) < q[4] + g) return true;
+    return false;
+  };
   const freeBox = (X, Z, d, w, l) => {
     for (const [x, z] of box(X, Z, d, w, l))
       if (
+        onStair(x, z) ||
         TOZA.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2]) ||
         !inMap([x, z], -2) ||
         inBuilding(x, z) ||
@@ -954,13 +1119,16 @@ export function buildRP(C) {
     const at = (o, s = 0) => [r2(E[0] + n[0] * o - n[1] * s), r2(E[1] + n[1] * o + n[0] * s)],
       h = r3(Math.atan2(n[0], n[1]));
     // parking: avval bino oldida tik, bo'lmasa yo'l chetida
-    const P = [];
+    const P = [],
+      K = oldi(E, n);
+    const gap = q.b?.brend || MAN[q.lm]?.deck.some((d) => d[4] >= 0.2 || d[5] >= 0.2); // eshik oldi ochiq tursin
     const want = /savdo|bozor|vokzal|supermarket|mehmonxona|avtosalon|restoran/.test(q.t) ? 6 : 3;
-    for (let o = 3.6; o <= 20 && P.length < want; o += 1.4) {
+    for (let o = 3.6 + K; o <= 20 + K && P.length < want; o += 1.4) {
       const row = [];
       for (let k = 0; k < 24 && row.length < want; k++) {
         const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2.7 + 3.2,
           p = at(o + 2.2, s);
+        if (gap && Math.abs(s) < 2.6) continue;
         if (freeBox(p[0], p[1], n, 2.4, 5)) row.push([p[0], p[1], h, 0]);
       }
       if (row.length >= Math.min(2, want))
@@ -986,7 +1154,7 @@ export function buildRP(C) {
       }
     for (const p of P) if (!p[3]) park.push(...p.slice(0, 3));
     // yetkazib berish nuqtasi: yon yoki orqa qirra
-    let D = at(1.6, Math.min(q.w || 6, 9) * 0.45);
+    let D = at(1.6 + K, Math.min(q.w || 6, 9) * 0.45);
     if (q.b) {
       const k = edges(q.b)
         .filter((k) => k !== e && k.free && k.l > 2.5)
@@ -1115,10 +1283,10 @@ export function buildRP(C) {
       osm: q.osm,
       model: q.lm || null,
       entrance: { p: at(0.1), h },
-      interaction: { p: at(1.5), r: 2.2 },
+      interaction: { p: at(1.5 + K), r: 2.2 },
       parking: P.map((p) => ({ p: [p[0], p[1]], h: p[2], street: !!p[3] })),
       delivery: { p: D },
-      npc: { p: at(2.6, 2.4), h },
+      npc: { p: at(2.6 + K, 2.4), h },
       access: acc,
       ownership: {
         owner: null,
@@ -1132,7 +1300,7 @@ export function buildRP(C) {
         staff: [],
       },
       sign:
-        q.lm || !e
+        q.lm || !e || e === q.b?.brend
           ? null
           : [
               r2(e.a[0]),
@@ -1154,6 +1322,8 @@ export function buildRP(C) {
         parked.splice(i, 1);
         break;
       }
+  for (let i = parked.length - 1; i >= 0; i--)
+    if (onStair(parked[i][0], parked[i][1], 2.4)) parked.splice(i, 1);
   {
     const pg = new Grid(12);
     for (let i = 0; i < park.length; i += 3)
@@ -1172,6 +1342,28 @@ export function buildRP(C) {
         r3(park[i + 2] + (rnd() < 0.5 ? Math.PI : 0)),
         Math.floor(rnd() * 100),
       ]);
+  // eshik oldini to'sib turgan mashina olib tashlanadi
+  for (let i = parked.length - 1; i >= 0; i--) {
+    const [x, z, h] = parked[i],
+      f = [Math.sin(h), Math.cos(h)];
+    for (const b of OUT) {
+      const p = b.interaction.p,
+        d = [Math.sin(b.entrance.h), Math.cos(b.entrance.h)];
+      if (Math.hypot(p[0] - x, p[1] - z) > 6) continue;
+      if (
+        [0, 0.7, 1.4].some((o) => {
+          const X = p[0] + d[0] * o - x,
+            Z = p[1] + d[1] * o - z;
+          return Math.abs(X * f[0] + Z * f[1]) < 2.9 && Math.abs(X * f[1] - Z * f[0]) < 1.4;
+        })
+      ) {
+        parked.splice(i, 1);
+        stat.eshik_oldi = (stat.eshik_oldi || 0) + 1;
+        break;
+      }
+    }
+  }
+  seed = 1321707722; // parking soni o'zgarsa ham keyingi tasodiflar (bino uslubi, o'rindiq, daraxt) o'zgarmasin
 
   // ---------- 3. bino uslublari (fasad teksturasi) ----------
   // 0 hovli, 1 g'isht hovli, 2 panel, 3 g'isht ko'p qavatli, 4 zamonaviy, 5 klassik tosh, 6 ofis, 7 oynavand, 8 maktab, 9 garaj/ombor, 10 qurilish
@@ -1276,7 +1468,13 @@ export function buildRP(C) {
       if (
         g > 13 ||
         onBridge(M[0], M[1], 1.5) ||
-        crossings.some((q) => Math.hypot(q[0] - M[0], q[1] - M[1]) < 4.5) ||
+        // zebra ro'parasida panjara ochiq: piyoda ikkala yarmini ham kesib o'tadi
+        crossings.some(([X, Z, h, w]) => {
+          const dx = M[0] - X,
+            dz = M[1] - Z,
+            a = Math.abs(dx * Math.sin(h) + dz * Math.cos(h));
+          return Math.hypot(dx, dz) < 4.5 || (a < 2.9 && Math.hypot(dx, dz) < w / 2 + g + 2);
+        }) ||
         inBuilding(M[0], M[1]) ||
         [...mg.near(M[0], M[1], 4)].some((q) => q[2] !== r && Math.hypot(q[0] - M[0], q[1] - M[1]) < 2.6)
       )
@@ -1608,6 +1806,12 @@ export function buildRP(C) {
       ])
         trees.push([...P(s + a, b), rnd() < 0.6 ? 3 : 2, r3(0.55 + rnd() * 0.25)]);
   }
+  for (const { id, q, e } of biz)
+    if (q.b?.brend === e && BREND[id]?.maydon) {
+      const [o0, o1] = BREND[id].maydon,
+        P = (p, o) => [r2(p[0] + e.nx * o), r2(p[1] + e.nz * o)];
+      pave.push({ k: 7, p: [P(e.a, o0), P(e.c, o0), P(e.c, o1), P(e.a, o1)] });
+    }
   for (const L of LANDMARKS)
     if (/navruz|bozor/.test(L.id) && L.b) {
       const f = ent[L.id].e,
