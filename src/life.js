@@ -9,7 +9,9 @@ import { createRail } from './poyezd-view.js';
 import { createPark } from './attraksion-view.js';
 import { createAnimals } from './jonivor-view.js';
 import { Police, PoliceView, Siren } from './police.js';
-import { CAR, LAW, som } from './game/config.js';
+import { CAR, LAW, SOS, som } from './game/config.js';
+import { Rescue, drop } from './yordam.js';
+import { RescueView } from './yordam-view.js';
 import { fault, grade } from './avariya.js';
 import { CrashFx } from './avariya-view.js';
 
@@ -66,6 +68,7 @@ export function createLife({
   for (const m of st.m.flat(2)) m.count = m.userData.n = m.userData.sh = 0;
   env.cars = traffic.cars;
   people.onHit = (p, sp, c) => {
+    rescue.person(p, sp);
     if (c) return; // uni boshqa mashina urdi
     v.vx *= 0.8;
     v.vz *= 0.8;
@@ -90,6 +93,8 @@ export function createLife({
       return;
     }
     getCar().hit(e.me, e.x, e.z, e.dv);
+    // og'ir yaralansa atrofdagilar 103 ga qo'ng'iroq qiladi
+    if (e.dv > 9 && game.state.hp > 0 && game.state.hp < 40 && !sos.no('tez')) sos.call('tez');
     const g = grade(e.dv);
     if (!g || T < wreckT) return;
     wreckT = T + 5;
@@ -184,6 +189,107 @@ Zararni to‘ladi: ${som(n)}`,
     lost: () => say('Patrul sizni yo‘qotdi', 2600),
     caught: () => say(`Patrul to‘xtatdi\nUndirildi: ${som(game.seize())}`, 4200),
   });
+  // ---------- tez yordam va evakuator ----------
+  const wail = new Siren(snd, { lo: 480, hi: 620, rate: 0.9, vol: 0.06 }),
+    walk = () => getAct() !== 'drive',
+    // chaqirgan o'yinchi va uning mashinasi: qayerda bo'lsa shu yerda kuzatiladi
+    live = (o, speed) => ({
+      get x() {
+        return o().x;
+      },
+      get z() {
+        return o().z;
+      },
+      get y() {
+        return o().y;
+      },
+      get h() {
+        return o().h;
+      },
+      get spec() {
+        return v.spec;
+      },
+      get speed() {
+        return speed();
+      },
+    }),
+    self = live(
+      () => (walk() ? man : v),
+      () => (walk() ? man.fwd : Math.hypot(v.vx, v.vz)),
+    ),
+    mine = live(
+      () => v,
+      () => Math.hypot(v.vx, v.vz),
+    ),
+    NAME = { tez: 'Tez yordam', evak: 'Evakuator' };
+  const rescue = new Rescue(traffic, game.nav, {
+    come(q) {
+      if (q.me) say(`${NAME[q.kind]} yetib keldi\nJoyingizda turing`, 3000);
+    },
+    done(q) {
+      if (!q.me) return;
+      if (q.kind === 'evak') return towed();
+      game.state.hp = Math.max(game.state.hp, SOS.heal);
+      say('Yordam ko‘rsatildi. Ehtiyot bo‘ling', 3000);
+      game.save();
+    },
+    fail(q, why) {
+      if (q.me)
+        say(
+          why === 'uzoq'
+            ? `${NAME[q.kind]} ketdi: siz uzoqlashdingiz`
+            : `${NAME[q.kind]} yetib kelolmadi. Qayta chaqiring`,
+          3400,
+        );
+    },
+  });
+  const sos = (game.g.sos = {
+    no(kind) {
+      if (rescue.mine(kind)) return 'yo‘lda, kuting';
+      if (world.room) return 'avval ko‘chaga chiqing';
+      if (!['walk', 'drive'].includes(getAct())) return 'avval tushing';
+      if (police.chase) return 'patrul quvyapti';
+      if (kind === 'tez') return '';
+      if (walk() && Math.hypot(man.x - v.x, man.z - v.z) > 30) return 'mashinangiz yoniga boring';
+      return game.g.carLock().replace('avval to‘xtang', '');
+    },
+    call(kind) {
+      rescue.call(kind, kind === 'tez' ? self : mine);
+      say(`${NAME[kind]} yo‘lga chiqdi`, 2400);
+    },
+    rows: () =>
+      rescue.jobs
+        .filter((q) => q.me)
+        .map((q) => [
+          NAME[q.kind],
+          q.st === 'work'
+            ? 'yetib keldi'
+            : q.car
+              ? `${Math.round(Math.hypot(q.car.x - q.at.x, q.car.z - q.at.z))} m`
+              : 'yo‘lga chiqmoqda',
+        ]),
+  });
+  // o'yinchi mashinasi avtoservisga olib boriladi
+  const towed = () => {
+    const s = game.state,
+      b = game.g.closest((q) => q.type === 'avtoservis' && q.access.ok, v),
+      n = Math.min(s.money, SOS.tow);
+    if (!b || game.g.carLock().startsWith('avval buyurtma'))
+      return say('Evakuator qaytib ketdi: avval buyurtmani tugating', 3000);
+    game.fade('Evakuator mashinangizni olib ketdi', async () => {
+      if (walk()) await rest.teleport(b.interaction.p[0], b.interaction.p[1], b.entrance.h + Math.PI);
+      else {
+        await rest.teleport(b.access.x, b.access.z, v.h);
+        // katta ko'chaga emas, servis oldidagi yo'lning o'ziga qo'yiladi: ta'mirlash uchun yaqin bo'lsin
+        v.reset(...drop(map, b.access));
+      }
+      s.pay(n);
+      say(`${b.name}\nEvakuator: ${som(n)}`, 4000);
+      game.save();
+    });
+  };
+  const rview = new RescueView(scene, map, parts, world.glowMat.map);
+  let drawn = 0;
   const you = { x: 0, z: 0, y: 0, speed: 0, walk: false, hidden: false };
   let barT = 0;
   const guard = (dt, m) => {
@@ -226,6 +332,7 @@ Zararni to‘ladi: ${som(n)}`,
     // piyoda kamerasi avtobus yoki vagon ichiga kirib qolmasin
     sight: (...a) => Math.min(bus.sight(...a), train.rail.sight(...a)),
     police,
+    rescue,
     people,
     traffic,
     streets,
@@ -233,6 +340,7 @@ Zararni to‘ladi: ${som(n)}`,
     // m: o'yinchi (piyoda, mashina yoki dron)
     step(dt, t, m) {
       T = t;
+      if (getMode() !== 'play' || world.room) wail.update(false, 0, t);
       if (getMode() !== 'play') siren.update(false, 0, t);
       if (getMode() === 'map' || dt <= 0) return;
       if (world.room) {
@@ -254,6 +362,15 @@ Zararni to‘ladi: ${som(n)}`,
       bus.step(dt, env);
       park.step(dt, m);
       people.step(dt, t, env);
+      env.folk = people.all;
+      if (getMode() === 'play') {
+        rescue.step(dt, env);
+        let near = 1e9;
+        for (const q of rescue.jobs)
+          if (q.kind === 'tez' && q.st === 'go')
+            near = Math.min(near, Math.hypot(q.car.x - m.x, q.car.z - m.z));
+        wail.update(near < 1e9, near, t);
+      }
       animals.step(dt, m);
       smoke(dt);
       if (getMode() === 'play') guard(dt, m);
@@ -263,6 +380,8 @@ Zararni to‘ladi: ${som(n)}`,
       view.update(traffic.cars, cam, T);
       fx.draw(cam, world.t?.night || 0);
       pol.update(traffic.cars, cam, T);
+      rview.update(traffic.cars, rescue.jobs, cam, T, Math.min(0.1, T - drawn));
+      drawn = T;
       train.draw(cam);
       park.draw(cam);
       animals.draw(cam, T);

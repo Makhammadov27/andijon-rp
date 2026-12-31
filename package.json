@@ -7,7 +7,7 @@
     "dev": "vite --port 5173",
     "build": "vite build",
     "preview": "vite preview --port 4173",
-    "test": "node tools/test-physics.mjs && node tools/test-walk.mjs && node tools/test-game.mjs && node tools/test-mazmun.mjs && node tools/test-interfeys.mjs && node tools/test-shahar.mjs && node tools/test-traffic.mjs && node tools/test-avtobus.mjs && node tools/test-kocha.mjs && node tools/test-xona.mjs && node tools/test-modellar.mjs && node tools/test-poyezd.mjs && node tools/test-jonivor.mjs && node tools/test-haydash.mjs && node tools/test-diktor.mjs && node tools/test-mashina.mjs && node tools/test-avariya.mjs",
+    "test": "node tools/test-physics.mjs && node tools/test-walk.mjs && node tools/test-game.mjs && node tools/test-mazmun.mjs && node tools/test-interfeys.mjs && node tools/test-shahar.mjs && node tools/test-traffic.mjs && node tools/test-avtobus.mjs && node tools/test-kocha.mjs && node tools/test-xona.mjs && node tools/test-modellar.mjs && node tools/test-poyezd.mjs && node tools/test-jonivor.mjs && node tools/test-haydash.mjs && node tools/test-diktor.mjs && node tools/test-mashina.mjs && node tools/test-avariya.mjs && node tools/test-yordam.mjs",
     "map": "node tools/build-map.mjs && node tools/hujjat.mjs",
     "binolar": "node tools/blender.mjs blender/bino.py",
     "shahar": "node tools/export-city.mjs data/tex-eksport",

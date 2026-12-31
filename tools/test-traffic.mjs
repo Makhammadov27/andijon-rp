@@ -105,8 +105,8 @@ for (const [id, mins] of [
   if (mins === 10)
     ok(
       n + ' deyarli hamma tur uchraydi',
-      R.kinds.size >= KINDS.length - 2,
-      `${R.kinds.size} / ${KINDS.length}`,
+      R.kinds.size >= KINDS.length - 4, // tez yordam va evakuator oqimda yurmaydi
+      `${R.kinds.size} / ${KINDS.length - 2}`,
     );
 }
 // shu oqimlarda avtobus va yonidagi mashina burilishda bir-birini kutib, bozorni yopib qo'yardi

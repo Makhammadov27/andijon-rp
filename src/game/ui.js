@@ -1,5 +1,5 @@
 // O'yin interfeysi: pul va ehtiyojlar, buyurtma kartasi, telefon, amallar ro'yxati
-import { ITEMS, GARAGE, BAG_MAX, LAW, WEAR, TUNE, GEMS, DAY, som, short } from './config.js';
+import { ITEMS, GARAGE, BAG_MAX, LAW, SOS, WEAR, TUNE, GEMS, DAY, som, short } from './config.js';
 import { QUESTS, quest, daily, DAILY_ALL } from './quests.js';
 import { storePage } from './home.js';
 import { KIND } from './jobs.js';
@@ -332,7 +332,11 @@ export const PAGES = {
         { n: 'Sumka', p: `${s.bagN} / ${BAG_MAX}`, run: () => g.open('bag') },
         { n: 'Bizneslarim', p: String(Object.keys(s.biz).length), run: () => g.open('biz') },
         { n: 'Garaj', p: CARS[s.car].n, run: () => g.open('garage') },
-        { n: 'Holatim', p: `${s.level}-daraja`, run: () => g.open('me') },
+        {
+          n: 'Holatim',
+          p: s.hp < 40 || s.cond < 15 ? 'yordam kerakmi?' : `${s.level}-daraja`,
+          run: () => g.open('me'),
+        },
         ...(jobs.cur && jobs.cur.kind !== 'taxi'
           ? [{ n: 'Buyurtmani bekor qilish', p: '', run: () => g.drop() }]
           : g.wp
@@ -418,8 +422,7 @@ export const PAGES = {
     };
   },
   me(g) {
-    const s = g.state,
-      tow = Math.min(s.money, 150_000);
+    const s = g.state;
     return {
       title: 'Holatim',
       rows: [
@@ -438,15 +441,7 @@ export const PAGES = {
           no: !s.fines ? 'jarima yo‘q' : s.fines > s.money ? 'Pul yetmaydi' : '',
           run: () => s.payFines(),
         },
-        {
-          n: s.electric ? 'Yo‘lda yordam: 8 kVt·soat zaryad' : 'Yo‘lda yordam: 8 l benzin',
-          p: som(tow),
-          no: s.fuel > 4 ? (s.electric ? 'zaryad bor' : 'bakda yoqilg‘i bor') : '',
-          run: () => {
-            s.pay(tow);
-            s.fuel += 8;
-          },
-        },
+        { n: 'Yordam chaqirish', p: '103, evakuator, benzin', run: () => g.open('sos') },
         {
           n: 'Uyga yo‘l',
           p: '',
@@ -457,6 +452,42 @@ export const PAGES = {
           n: 'O‘yinni boshidan boshlash',
           p: '',
           run: () => g.confirm('reset', 'Hamma yutuq o‘chadi. Yana bir marta bosing', () => g.reset()),
+        },
+      ],
+    };
+  }, // yo'lda yordam: 103, evakuator, benzin
+  sos(g) {
+    const s = g.state,
+      tow = Math.min(s.money, SOS.tow),
+      fuel = Math.min(s.money, SOS.fuel);
+    return {
+      title: 'Yordam',
+      rows: [
+        ['Sog‘liq', `${Math.round(s.hp)}%`],
+        ['Mashina holati', `${Math.round(s.cond)}%`],
+        ...(g.sos?.rows() || []),
+      ],
+      items: [
+        {
+          n: 'Tez yordam, 103',
+          p: 'bepul',
+          no: g.sos?.no('tez') || (s.hp >= SOS.heal ? 'sog‘lig‘ingiz yaxshi' : ''),
+          run: () => (g.sos.call('tez'), g.close()),
+        },
+        {
+          n: 'Evakuator: avtoservisga',
+          p: som(tow),
+          no: g.sos?.no('evak') || '',
+          run: () => (g.sos.call('evak'), g.close()),
+        },
+        {
+          n: s.electric ? '8 kVt·soat zaryad' : '8 l benzin',
+          p: som(fuel),
+          no: s.fuel > 4 ? (s.electric ? 'zaryad bor' : 'bakda yoqilg‘i bor') : '',
+          run: () => {
+            s.pay(fuel);
+            s.fuel += 8;
+          },
         },
       ],
     };

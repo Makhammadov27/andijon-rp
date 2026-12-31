@@ -5,7 +5,7 @@ import { Vehicle, setup } from './physics.js';
 
 const wrap = (a) => ((((a + Math.PI) % 6.28319) + 6.28319) % 6.28319) - Math.PI,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  HEAVY = { avtobus: 7800, isuzu: 5200 },
+  HEAVY = { avtobus: 7800, isuzu: 5200, tez: 3100, evakuator: 5600 },
   SKIN = 0.04; // kuzov cheti modeldan shuncha ichkarida
 export const CRASH = {
   tap: 1.2, // shundan sekin tegish avariya emas, m/s
@@ -213,7 +213,7 @@ export class Crash {
     c.vx = c.vz = c.r = c.v = 0;
     c.asleep = true;
     c.rest += dt;
-    if (c.parked) return;
+    if (c.parked || c.tow) return; // tow: evakuatorni kutyapti
     // patrul darrov quvishni davom ettiradi, og'ir shikastlangan uzoqroq turadi
     const wait = c.siren ? 0.5 : c.dmg >= CRASH.wreck ? 28 : c.dmg > 3 ? 9 : 3.5;
     if (c.rest < wait) return;
@@ -256,6 +256,7 @@ export class Crash {
               a.rad + c.rad + Math.hypot(a.x - a.old.x - c.x + c.old.x, a.z - a.old.z - c.z + c.old.z) + 0.1,
             dx = a.x - c.x,
             dz = a.z - c.z;
+          if (a.hook || c.hook) continue; // evakuator ustida
           if (dx * dx + dz * dz > R * R || Math.abs((a.y || 0) - (c.y || 0)) > 1.6) continue;
           if (this.pair(a, c, dt, env)) any = true;
         }

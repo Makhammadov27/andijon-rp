@@ -616,6 +616,7 @@ export class People {
   }
   lie(p, dt) {
     p.t += dt;
+    if (p.aid) p.t = Math.min(p.t, 3.3); // tez yordamni kutib yotadi
     // surilib to'xtaydi
     const x = p.x + p.sx * dt,
       z = p.z + p.sz * dt,

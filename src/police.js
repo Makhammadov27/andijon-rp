@@ -1,6 +1,6 @@
 // Patrul: oddiy paytda oqimda yuradi, jarima ko'paysa o'yinchini quvib to'xtatadi va undiradi.
 import * as THREE from 'three';
-import { Driver, clamp, wrap } from './erkin.js';
+import { Driver, clamp } from './erkin.js';
 import { LAW } from './game/config.js';
 
 export const PATROL = {
@@ -108,10 +108,6 @@ export class Police extends Driver {
       } else if (d > 90 && env && !env.sees(c.x, c.z, 4)) this.drop(c);
     }
   }
-  join(c) {
-    for (const q of c.zones) this.T.free(c, q);
-    Object.assign(c, { free: true, siren: true, path: null, pt: 0, back: 0, still: 0, jam: 0, vf: c.v });
-  }
   end(how) {
     this.chase = null;
     this.wait = 0;
@@ -137,61 +133,13 @@ export class Police extends Driver {
       }
       if (c.path) {
         [tx, tz] = this.ahead(c, 7 + c.v * 0.55);
-        top = Math.min(top, this.bend(c));
+        top = Math.min(top, this.bend(c, PATROL.max));
       }
       if (!seen && d < 12) top = 0;
     }
     // yetib borganda urmaydi: tormoz yo'li hisobga olinadi
     if (seen) top = Math.min(top, Math.sqrt(2 * 5 * Math.max(0, d - 7 - n * 7)) + ps * 0.95);
     this.go(c, dt, tx, tz, top);
-  }
-  // oldindagi burilishga sig'adigan tezlik
-  bend(c) {
-    let v = PATROL.max,
-      [x, z] = this.ahead(c, 0),
-      h = null;
-    for (let l = 8; l <= 64; l += 8) {
-      const [X, Z] = this.ahead(c, l);
-      if (Math.hypot(X - x, Z - z) < 2) break;
-      const q = Math.atan2(X - x, Z - z);
-      if (h !== null) {
-        const k = Math.abs(wrap(q - h)) / 8;
-        v = Math.min(v, Math.sqrt(Math.max(25, 6 / (k + 1e-3)) + 2 * 6 * Math.max(0, l - 16)));
-      }
-      [x, z, h] = [X, Z, q];
-    }
-    return v;
-  }
-  // yo'l bo'ylab L metr oldindagi nuqta
-  ahead(c, L) {
-    const P = c.path;
-    let bd = 1e9,
-      at = 2,
-      ft = 0;
-    for (let i = 2; i < Math.min(P.length, 60); i += 2) {
-      const dx = P[i] - P[i - 2],
-        dz = P[i + 1] - P[i - 1],
-        t = clamp(((c.x - P[i - 2]) * dx + (c.z - P[i - 1]) * dz) / (dx * dx + dz * dz || 1), 0, 1),
-        d = Math.hypot(c.x - P[i - 2] - dx * t, c.z - P[i - 1] - dz * t);
-      if (d < bd - 0.01) {
-        bd = d;
-        at = i;
-        ft = t;
-      }
-    }
-    for (let i = at; i < P.length; i += 2) {
-      const dx = P[i] - P[i - 2],
-        dz = P[i + 1] - P[i - 1],
-        l = Math.hypot(dx, dz),
-        left = l * (1 - ft);
-      if (left >= L || i === P.length - 2) {
-        const t = Math.min(1, ft + L / (l || 1));
-        return [P[i - 2] + dx * t, P[i - 1] + dz * t];
-      }
-      L -= left;
-      ft = 0;
-    }
-    return [P.at(-2), P.at(-1)];
   }
 }
 
@@ -278,12 +226,12 @@ export class PoliceView {
 
 // Sirena: past va yumshoq ikki ohang. Balandligi umumiy ovoz sozlamasiga bo'ysunadi
 export class Siren {
-  constructor(snd) {
-    this.snd = snd;
+  constructor(snd, o) {
+    Object.assign(this, { snd, lo: 430, hi: 560, rate: 1.6, vol: 0.09, ...o });
   }
   update(on, dist, t) {
     const c = this.snd.c,
-      vol = on ? 0.09 * clamp(1 - dist / 130, 0, 1) : 0;
+      vol = on ? this.vol * clamp(1 - dist / 130, 0, 1) : 0;
     if (!c || (!this.o && !vol)) return;
     if (!this.o) {
       this.o = c.createOscillator();
@@ -294,6 +242,6 @@ export class Siren {
       this.o.start();
     }
     this.g.gain.setTargetAtTime(vol, c.currentTime, 0.12);
-    this.o.frequency.setTargetAtTime(Math.floor(t * 1.6) % 2 ? 560 : 430, c.currentTime, 0.06);
+    this.o.frequency.setTargetAtTime(Math.floor(t * this.rate) % 2 ? this.hi : this.lo, c.currentTime, 0.06);
   }
 }

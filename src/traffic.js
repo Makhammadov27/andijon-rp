@@ -838,7 +838,7 @@ export class Traffic {
       }
     };
     for (const o of this.cars) {
-      if (o === c || o === c.past) continue;
+      if (o === c || o === c.past || o.hook === c) continue;
       const dx = o.x - c.x,
         dz = o.z - c.z,
         s = Math.sin(o.h),
@@ -929,7 +929,11 @@ export class Traffic {
     c.queue = c.red || c.halt < 50 || (who?.zones && who.queue && c.v < 1 && who.who !== c);
     const idle = c.v < 0.25 && !c.queue;
     c.stuck = idle ? c.stuck + dt : Math.max(0, c.stuck - dt * 4);
-    if (c.stuck > 3 && !c.shiftTo && (who === 'v' || who === 'man' || who?.hold > 0 || who?.free))
+    if (
+      c.stuck > 3 &&
+      !c.shiftTo &&
+      (who === 'v' || who === 'man' || (who === 'odam' && c.stuck > 6) || who?.hold > 0 || who?.free)
+    )
       this.overtake(c, env, gap);
     if (c.stuck > 40) c.dead = true;
     if (c.shiftTo && c.s > c.shiftEnd) c.shiftTo = 0;

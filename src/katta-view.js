@@ -142,7 +142,77 @@ function truck(s, far) {
   return [paint, rest];
 }
 
-const MAKE = { avtobus: bus, isuzu: truck };
+// Tez yordam: oq furgon, qizil chiziqli. Yozuvi va chirog'i src/yordam-view.js da
+function van(s, far) {
+  const { W, H, front: f, rear: b } = s,
+    x = W / 2,
+    y0 = 0.36;
+  const paint = [
+      shell(W, -b, f - 0.85, y0, H, 0.16, [s.zr], s.R + 0.09),
+      shell(W - 0.04, f - 0.9, f, y0, 1.18, 0.16, [s.zf], s.R + 0.09),
+      // qiya peshoyna ustuni
+      tone(
+        new THREE.CylinderGeometry(0.62, 0.92, 1.3, 4, 1)
+          .rotateY(Math.PI / 4)
+          .scale((W - 0.1) / 1.3, 1, 1.1)
+          .translate(0, 1.8, f - 1.05),
+        0xffffff,
+      ),
+    ],
+    rest = [
+      box(W - 0.3, 0.5, f + b - 0.3, 0, 0.6, (f - b) / 2, DARK),
+      tone(new THREE.PlaneGeometry(W - 0.42, 0.92).rotateX(-0.27).translate(0, 1.72, f - 0.315), GLASS),
+      box(W, 0.24, 0.08, 0, y0 + 0.12, f, DARK),
+      box(W - 0.8, 0.14, 0.04, 0, 0.92, f + 0.01, DARK),
+      box(W - 0.5, 0.6, 0.04, 0, 1.9, -b - 0.005, GLASS),
+      box(0.03, H - 0.7, 0.03, 0, 1.45, -b - 0.01, DARK),
+      ...lamps(s, 0.86, 0.28),
+      ...plates(s),
+    ];
+  for (const k of [1, -1]) {
+    rest.push(box(0.03, 0.62, 0.8, k * (x + 0.004), 1.78, f - 1.42, GLASS));
+    rest.push(box(0.03, 0.14, f + b - 0.5, k * (x + 0.006), 1.06, (f - b) / 2 - 0.2, 0xc8161d));
+    rest.push(box(0.03, 0.5, 1.5, k * (x + 0.004), 1.86, -1.6, 0xb9c4c9));
+    if (!far) rest.push(box(0.16, 0.3, 0.1, k * (x + 0.1), 1.5, f - 0.78, DARK));
+  }
+  return [paint, rest];
+}
+// Evakuator: kabina va tekis platforma. Rampasi alohida (src/yordam-view.js)
+function tow(s, far) {
+  const { W, H, front: f, rear: b, bed } = s,
+    x = W / 2,
+    back = f - 1.65,
+    y0 = 0.42,
+    [y, z0, z1] = bed,
+    mid = (z0 + z1) / 2,
+    L = z1 - z0;
+  const paint = [shell(W - 0.08, back, f, y0, H - 0.25, 0.22, [s.zf], s.R + 0.08)],
+    rest = [
+      box(0.8, 0.22, f + b - 1.6, 0, 0.72, (back - b) / 2, DARK),
+      box(W - 0.02, 0.1, L, 0, y - 0.05, mid, 0x84898d),
+      box(W - 0.3, 0.72, 0.04, 0, 1.78, f + 0.005, GLASS),
+      box(W - 0.06, 0.24, 0.08, 0, y0 + 0.12, f, DARK),
+      box(W - 0.8, 0.16, 0.04, 0, 1.12, f + 0.01, DARK),
+      box(W - 0.3, 0.5, 1.4, 0, 0.7, f - 0.85, DARK),
+      // chig'ir (lebedka)
+      box(0.7, 0.3, 0.26, 0, y + 0.15, z1 - 0.05, 0x3a3d40),
+      box(W - 0.2, 1.1, 0.08, 0, y + 0.55, z1 + 0.1, 0x6d7276),
+      ...lamps(s, 0.86),
+      ...plates(s),
+    ];
+  for (const k of [1, -1]) {
+    rest.push(box(0.03, 0.62, 0.86, k * (x - 0.036), 1.8, f - 0.72, GLASS));
+    rest.push(box(0.07, 0.2, L, k * (x - 0.035), y + 0.04, mid, 0xf0a31c));
+    if (far) continue;
+    rest.push(box(0.16, 0.36, 0.1, k * (x + 0.1), 1.8, f + 0.02, DARK));
+    rest.push(box(0.05, 0.3, 2, k * (x - 0.1), 0.66, -0.3, 0x84898d));
+    // platformadagi yo'laklar
+    rest.push(box(0.46, 0.02, L - 0.5, k * 0.68, y + 0.01, mid - 0.2, 0x5f6569));
+  }
+  return [paint, rest];
+}
+
+const MAKE = { avtobus: bus, isuzu: truck, tez: van, evakuator: tow };
 export const bigLods = (s) =>
   [false, true].map((far) => {
     const [p, r] = MAKE[s.id](s, far);
