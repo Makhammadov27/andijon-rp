@@ -264,3 +264,57 @@
     margin-top: 6px;
   }
 }
+
+/* qissa: suhbat oynasi */
+#suhbat {
+  position: absolute;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  width: min(680px, 62vw);
+  padding: 15px 22px 14px;
+  border-radius: 14px;
+  background: rgba(5, 26, 54, 0.92);
+  box-shadow: 0 8px 30px rgba(0, 12, 30, 0.35);
+}
+#suhbat b {
+  font:
+    800 27px/1 'Sofia Sans Extra Condensed Variable',
+    sans-serif;
+  color: var(--sun);
+}
+#suhbat.men b {
+  color: #9fd0ff;
+}
+#suhbat i {
+  margin-left: 10px;
+  font-style: normal;
+  font-size: 14px;
+  opacity: 0.75;
+}
+#suhbat p {
+  margin: 8px 0 10px;
+  min-height: 2.7em;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 550;
+}
+#hud #suhbat small {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+  opacity: 1;
+}
+#suhbat kbd {
+  font:
+    850 17px/1 'Sofia Sans Extra Condensed Variable',
+    sans-serif;
+  background: var(--sun);
+  color: #2a1c00;
+  border-radius: 6px;
+  padding: 5px 9px;
+}

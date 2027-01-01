@@ -14,6 +14,7 @@ import { Rescue, drop } from './yordam.js';
 import { RescueView } from './yordam-view.js';
 import { fault, grade } from './avariya.js';
 import { CrashFx } from './avariya-view.js';
+import { TEZ } from './katta.js';
 import { Props } from './avariya-joyi.js';
 import { PropsView } from './avariya-joyi-view.js';
 
@@ -126,7 +127,8 @@ Zararni to‘ladi: ${som(n)}`,
     const c = getCar(),
       { cond } = game.state;
     c.wear(cond);
-    if (cond < 25 && Math.hypot(v.x - env.x, v.z - env.z) < 90) fx.hood(dt, 'v', v, 1 - cond / 25);
+    if (cond < 25 && !game.rent && Math.hypot(v.x - env.x, v.z - env.z) < 90)
+      fx.hood(dt, 'v', v, 1 - cond / 25);
     for (const q of traffic.cars)
       if (q.loose && q.dmg > 7 && Math.hypot(q.x - env.x, q.z - env.z) < 90)
         fx.hood(dt, q.id, q, Math.min(1, q.dmg / 14));
@@ -297,6 +299,35 @@ Zararni to‘ladi: ${som(n)}`,
   };
   const rview = new RescueView(scene, map, parts, world.glowMat.map, world.A.xizmat);
   let drawn = 0;
+  // o'yinchi haydayotgan tez yordam: oqim unga ham yo'l beradi, yozuvi va chirog'i shu yerda chiziladi
+  const furgon = {
+    kind: TEZ,
+    siren: true,
+    free: true,
+    fade: 0,
+    rise: 0,
+    get x() {
+      return v.x;
+    },
+    get y() {
+      return v.y;
+    },
+    get z() {
+      return v.z;
+    },
+    get h() {
+      return v.h;
+    },
+    get v() {
+      return Math.hypot(v.vx, v.vz);
+    },
+    get pitch() {
+      return v.pitch - v.slope;
+    },
+    get spec() {
+      return v.spec;
+    },
+  };
   const you = { x: 0, z: 0, y: 0, speed: 0, walk: false, hidden: false };
   let barT = 0;
   const guard = (dt, m) => {
@@ -364,6 +395,7 @@ Zararni to‘ladi: ${som(n)}`,
       env.drive = act === 'drive' && getMode() === 'play';
       env.man = act === 'walk' && getMode() === 'play' ? man : null;
       env.wet = world.wet || 0;
+      env.siren = game.rent ? furgon : null;
       people.max = folk[g] || folk.orta;
       env.rail = train.on ? train.rail : null;
       train.step(dt, t, m, people.all, traffic.cars);
@@ -380,6 +412,7 @@ Zararni to‘ladi: ${som(n)}`,
         for (const q of rescue.jobs)
           if (q.kind !== 'evak' && q.st === 'go' && q.car)
             near = Math.min(near, Math.hypot(q.car.x - m.x, q.car.z - m.z));
+        if (game.rent) near = Math.min(near, 70); // o'zimizniki ham eshitiladi, lekin baland emas
         wail.update(near < 1e9, near, t);
       }
       animals.step(dt, m);
@@ -392,7 +425,13 @@ Zararni to‘ladi: ${som(n)}`,
       fx.draw(cam, world.t?.night || 0);
       propsView.update(props.all, cam, T);
       pol.update(traffic.cars, cam, T);
-      rview.update(traffic.cars, rescue.jobs, cam, T, Math.min(0.1, T - drawn));
+      rview.update(
+        game.rent ? [furgon, ...traffic.cars] : traffic.cars,
+        rescue.jobs,
+        cam,
+        T,
+        Math.min(0.1, T - drawn),
+      );
       drawn = T;
       train.draw(cam);
       park.draw(cam);

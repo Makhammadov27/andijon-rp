@@ -734,7 +734,7 @@ export class Traffic {
     this.tick = (this.tick || 0) + 1;
     const { cars } = this;
     for (const c of cars) if (!c.free) this.look(c, t, dt, env);
-    this.give(dt);
+    this.give(dt, env.siren);
     // navbat: avval katta ko'chadagi va uzoq kutgani
     const Q = cars.filter((c) => {
       if (c.free) return false;
@@ -755,9 +755,10 @@ export class Traffic {
   }
   // ---------- sirenaga yo'l berish ----------
   // Sirenali mashinaning yo'lidagilar chetga suriladi, kesib o'tadiganlari to'xtab turadi
-  give(dt) {
+  // men: o'yinchi haydayotgan tez yordam
+  give(dt, men) {
     const L = [];
-    for (const s of this.cars) {
+    for (const s of men ? [...this.cars, men] : this.cars) {
       if (!s.siren || !s.free || s.loose || s.fade || (s.aid && s.aid.st === 'work')) continue;
       // o'zi turib qolgan bo'lsa kutilmaydi: bo'lmasa ikkalasi bir-birini kutib qoladi
       s.stay = s.v < 2 ? (s.stay || 0) + dt : Math.max(0, (s.stay || 0) - dt);

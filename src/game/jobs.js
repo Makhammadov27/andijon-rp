@@ -35,6 +35,7 @@ export class Jobs {
     return null;
   }
   blocked() {
+    if (this.band?.()) return 'Avval boshlagan topshirig‘ingizni tugating';
     return this.state.fines >= LAW.block ? 'Jarimalar ko‘payib ketdi. Avval ularni to‘lang' : null;
   }
   taxiBlocked() {
