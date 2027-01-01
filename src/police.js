@@ -6,6 +6,8 @@ import { LAW } from './game/config.js';
 
 export const PATROL = {
   max: 27, // eng katta tezlik, m/s
+  fast: 42, // o'yinchi tez qochsa, shungacha tezlashadi
+  cut: 9, // ortda qolgani shuncha soniyada bir marta yaqinroq ko'chadan chiqadi
   sight: 125, // shu masofagacha ko'radi
   spot: 75, // tinch yurganda payqash masofasi
   call: 40, // shuncha soniyada payqamasa, patrulga xabar beriladi
@@ -47,7 +49,10 @@ export class Police extends Smart {
         return;
       }
       this.wait += dt;
-      let c = this.cars.find((c) => c.y < 2 && !c.aid && !c.quit && this.sees(c, p, PATROL.spot));
+      let c = this.cars.find(
+        (c) =>
+          (c.y < 2 || Math.abs(c.y - (p.y || 0)) < 2.5) && !c.aid && !c.quit && this.sees(c, p, PATROL.spot),
+      );
       if (!c && this.wait > PATROL.call) {
         // xabar tushdi: yo'li eng yaqin patrul boradi
         this.wait -= 1;
@@ -94,7 +99,21 @@ export class Police extends Smart {
     const hot = seen || (C.lost < PATROL.radio && !p.hidden),
       q = hot ? p : { x: C.x, z: C.z, y: C.y, speed: 0, vx: 0, vz: 0 };
     if (hot) Object.assign(C, { x: p.x, z: p.z, y: p.y || 0 });
+    if (hot && (C.cut = (C.cut ?? 3) - dt) < 0 && L[0]) this.cut(L[0], p, env);
     L.forEach((c, i) => c.loose || this.drive(c, dt, q, hot, i));
+  }
+  // Ortda qolgan patrul ko'zdan yashirin turib, o'yinchiga yaqinroq ko'chadan chiqadi
+  cut(c, p, env) {
+    if (c.loose || Math.hypot(c.x - p.x, c.z - p.z) < 75 || !this.hidden(env, c.x, c.z, 8, c.y)) return;
+    for (let i = 0; i < 2; i++) {
+      const n = this.nook(p.x, p.z, 45, 85, env),
+        way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: n[3], by: p.y || 0 });
+      if (!way || way.len > 130) continue;
+      const [x, z, h, y] = n;
+      Object.assign(c, { x, z, h, y, v: 15, path: null, pt: 0, rev: null, old: null, off: 0, spun: 0 });
+      this.chase.cut = PATROL.cut;
+      return;
+    }
   }
   // o'yinchigacha yo'l uzunligi
   way(c, p) {
@@ -123,11 +142,12 @@ export class Police extends Smart {
   // n: o'yinchiga yaqinligi bo'yicha navbati, keyingisi orqaroqda turadi
   drive(c, dt, p, seen, n = 0) {
     const d = Math.hypot(p.x - c.x, p.z - c.z),
-      ps = p.speed || 0;
+      ps = p.speed || 0,
+      max = clamp(ps * 1.2 + 4, PATROL.max, PATROL.fast);
     let tx = p.x,
       tz = p.z,
-      top = PATROL.max;
-    const open = d < 32 && Math.abs((p.y || 0) - c.y) < 2.5 && !this.nav.blocked(c.x, c.z, p.x, p.z);
+      top = max;
+    const open = d < 32 && Math.abs((p.y || 0) - c.y) < 2.5 && !this.nav.blocked(c.x, c.z, p.x, p.z, c.y);
     if (open) {
       c.path = null;
     } else {
@@ -138,7 +158,7 @@ export class Police extends Smart {
       }
       if (c.path) {
         [tx, tz] = this.ahead(c, 7 + c.v * 0.55);
-        top = Math.min(top, this.bend(c, PATROL.max));
+        top = Math.min(top, this.bend(c, max));
       }
       if (!seen && d < 12) top = 0;
     }
@@ -208,7 +228,13 @@ export class PoliceView {
   update(cars, cam, t) {
     let i = 0;
     for (const c of cars) {
-      if (!c.police || c.fade > 0.4 || i >= this.L.length || Math.hypot(c.x - cam.x, c.z - cam.z) > 260)
+      if (
+        !c.police ||
+        c.fade > 0.4 ||
+        c.rise > 0.4 ||
+        i >= this.L.length ||
+        Math.hypot(c.x - cam.x, c.z - cam.z) > 260
+      )
         continue;
       const { o, lamps, S } = this.L[i++],
         s = c.spec;

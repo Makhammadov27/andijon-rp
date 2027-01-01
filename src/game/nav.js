@@ -83,12 +83,13 @@ export class Nav {
     return this.map.nearestRoad(x, z, 60, 4, y) || this.map.nearestRoad(x, z, 220, 4);
   }
   // Kesma past devor, panjara yoki ajratgichni kesib o'tadimi
-  blocked(ax, az, bx, bz) {
+  // y: ko'prik ustidagi kabi balandlik. Berilmasa yerdagi devorlar
+  blocked(ax, az, bx, bz, y = 0) {
     const rx = bx - ax,
       rz = bz - az;
     let hit = false;
     this.map.walls.each((ax + bx) / 2, (az + bz) / 2, Math.hypot(rx, rz) / 2 + 1, (w) => {
-      if (hit || w.y1 < 0.3 || w.y0 > 1) return;
+      if (hit || (y > 1.5 ? y > w.y1 - 0.2 || y + 1 < w.y0 : w.y1 < 0.3 || w.y0 > 1)) return;
       const sx = w.bx - w.ax,
         sz = w.bz - w.az,
         den = rx * sz - rz * sx;

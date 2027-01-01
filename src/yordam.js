@@ -10,6 +10,7 @@ export const AID = {
   max: { tez: 27, patrul: 28, evak: 20 }, // eng katta tezlik, m/s
   near: 35, // chiqadigan joyi: avariyadan shu oraliqda, m
   far: 150,
+  show: 90, // yashirin joy bo'lmasa, o'yinchidan shuncha uzoqda ko'rinib chiqadi
   loop: 170, // yo'li bundan uzun bo'lsa boshqa joydan chiqadi
   start: 15, // chiqqandagi tezligi
   see: 170, // o'yinchidan uzoqdagi avariyaga chaqirilmaydi
@@ -97,7 +98,7 @@ export class Rescue extends Smart {
     };
     for (const c of this.T.cars) {
       if (!c.loose) c.asked = null; // tuzalib ketdi: yana urilsa yana chaqiriladi
-      if (!c.loose || c.parked || c.siren || c.y > 1.5) continue;
+      if (!c.loose || c.parked || c.siren) continue;
       if (!(c.dmg >= CRASH.wreck) || Math.hypot(c.x - env.x, c.z - env.z) > AID.see) continue;
       // har xizmat bir marta chaqiriladi: biri hozir band bo'lsa, bo'shagach keladi
       const A = (c.asked ||= {}),
@@ -136,9 +137,19 @@ export class Rescue extends Smart {
     L.at = this.tick;
     for (let i = 0; i < 3; i++) {
       const far = q.hop ? Math.max(AID.near + 15, AID.far - q.hop * 40) : AID.far,
-        n = this.nook(p.x, p.z, q.hop ? 25 : AID.near, far, env),
-        way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: 0, by: p.y || 0 });
-      if (!way || way.len > AID.loop + Math.max(0, q.t - 9) * 12 || way.len < 18) continue;
+        // yashirin joy topilmasa (ko'prikda hammasi ko'rinadi), uzoqroqdan so'nib chiqib keladi
+        open = q.t > AID.call + AID.seek + 0.3 && !L.length,
+        n = this.nook(
+          p.x,
+          p.z,
+          q.hop ? 25 : AID.near,
+          open ? AID.show + 70 : far,
+          env,
+          open ? AID.show : 40,
+          open,
+        ),
+        way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: n[3], by: p.y || 0 });
+      if (!way || way.len > AID.loop + clamp(q.t - 2.5, 0, 6) * 20 || way.len < 18) continue;
       // shu yerdan chiqib kelolmagan bo'lsa, boshqa tomondan keladi
       if (q.bad?.some((b) => Math.hypot(b[0] - n[0], b[1] - n[1]) < 28)) continue;
       // boshida orqaga burilishi kerak bo'lgani tashlanadi
@@ -156,7 +167,7 @@ export class Rescue extends Smart {
       q.pool.splice(q.pool.indexOf(o), 1);
       if (
         !this.T.cars.some((k) => Math.hypot(k.x - x, k.z - z) < 8 + k.spec.L / 2) &&
-        this.hidden(env, x, z, 8)
+        (this.hidden(env, x, z, 8, o.n[3]) || Math.hypot(x - env.x, z - env.z) > AID.show)
       )
         return o;
     }
@@ -170,7 +181,7 @@ export class Rescue extends Smart {
       // yaqinda yurgan patrul bo'lsa o'sha buriladi
       const p = this.place(q);
       for (const c of T.cars) {
-        if (!c.police || c.free || c.y > 1 || Math.hypot(c.x - p.x, c.z - p.z) > 110) continue;
+        if (!c.police || c.free || Math.hypot(c.x - p.x, c.z - p.z) > 110) continue;
         const way = this.nav.route(c.x, c.z, p.x, p.z, { h: c.h, y: c.y, by: p.y || 0 });
         if (!way || way.len / 18 + this.crowd(way.p, c) * 0.8 + 1 > (q.pool[0]?.e ?? 9)) continue;
         this.join(c);
@@ -182,11 +193,12 @@ export class Rescue extends Smart {
     }
     const b = this.pick(q, env);
     if (!b) return;
-    const [x, z, h] = b.n;
+    const [x, z, h, y] = b.n;
     q.from = b.n;
     const c = T.blank(KIND[q.kind]);
-    Object.assign(c, { x, z, h, v: AID.start, paint: PAINT[q.kind], aid: q, dead: true });
+    Object.assign(c, { x, z, h, y, v: AID.start, paint: PAINT[q.kind], aid: q, dead: true });
     if (q.kind === 'patrul') c.police = true;
+    if (!this.hidden(env, x, z, 8, y)) c.rise = 1;
     T.cars.push(c);
     this.join(c);
     q.car = c;
@@ -197,7 +209,7 @@ export class Rescue extends Smart {
     const { car } = q,
       p = this.place(q),
       left = Math.hypot(p.x - car.x, p.z - car.z);
-    if (q.t < (q.next || AID.hop) || left < 35 || !this.hidden(env, car.x, car.z, 8)) return;
+    if (q.t < (q.next || AID.hop) || left < 35 || !this.hidden(env, car.x, car.z, 8, car.y)) return;
     q.hop = (q.hop || 0) + 1;
     q.next = q.t + 1;
     q.pool = [];
@@ -211,12 +223,13 @@ export class Rescue extends Smart {
     q.bad = [...(q.bad || []).slice(-1), q.from || b.n]; // oxirgi ikkitasi: eskisi bo'shagan bo'lishi mumkin
     q.from = b.n;
     q.next = q.t + b.e + 2.5; // yangi joydan yetib olishiga vaqt beriladi
-    const [x, z, h] = b.n;
+    const [x, z, h, y] = b.n;
+    if (!this.hidden(env, x, z, 8, y)) car.rise = 1;
     Object.assign(car, {
       x,
       z,
       h,
-      y: 0,
+      y,
       v: AID.start,
       path: null,
       pt: 0,
@@ -315,6 +328,7 @@ export class Rescue extends Smart {
         if (!q.car.loose) this[q.kind](q, dt);
       }
     }
+    for (const c of this.T.cars) if (c.rise) c.rise = Math.max(0, c.rise - dt / 0.7);
     this.leaving(dt, env);
     // patrul turgan joyda oqim to'siqni tezroq chetlab o'tadi
     this.T.rule = this.jobs

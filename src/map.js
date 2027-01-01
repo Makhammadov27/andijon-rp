@@ -366,12 +366,12 @@ export class CityMap {
       bd = 1e9;
     this.road.each(x, z, r, (q) => {
       if (q.r.c > maxC) return;
-      if (y !== null && q.h0 !== undefined && Math.abs(q.h0 - y) > 2.5) return;
       if (y !== null && y > 2.5 && q.h0 === undefined) return;
       const dx = q.bx - q.ax,
         dz = q.bz - q.az,
         l = dx * dx + dz * dz || 1,
         t = Math.max(0, Math.min(1, ((x - q.ax) * dx + (z - q.az) * dz) / l));
+      if (y !== null && q.h0 !== undefined && Math.abs(q.h0 + (q.h1 - q.h0) * t - y) > 2.5) return;
       const px = q.ax + dx * t,
         pz = q.az + dz * t,
         d = Math.hypot(x - px, z - pz) - q.r.w / 2;

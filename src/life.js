@@ -359,6 +359,7 @@ Zararni to‘ladi: ${som(n)}`,
         g = getGfx();
       traffic.max = max[SOFT.includes(g) ? g : 'orta'];
       env.x = m.x;
+      env.y = m.y || 0;
       env.z = m.z;
       env.drive = act === 'drive' && getMode() === 'play';
       env.man = act === 'walk' && getMode() === 'play' ? man : null;

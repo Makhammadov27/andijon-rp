@@ -27,10 +27,10 @@ const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   at = (id) => rp.teleports.find((t) => t.id === id).p,
   into = (a, b) => overlap(hull(a.spec, a), hull(b.spec, b))?.d || 0,
   DT = 1 / 30;
-const scene = (id) => {
-  const [x, z] = at(id),
+const scene = (id, p) => {
+  const [x, z, y = 0] = p || at(id),
     T = new Traffic(S, { rng, max: 34 }),
-    env = { x, z, sees: () => false, block: [], folk: [] },
+    env = { x, z, y, sees: () => false, block: [], folk: [] },
     done = [],
     fail = [],
     R = new Rescue(T, nav, { done: (q) => done.push(q), fail: (q, w) => fail.push([q, w]) });
@@ -156,7 +156,7 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
           if (a.quit && !quit.has(a)) quit.set(a, t);
           if (!a.siren) continue;
           if (a.v < -1) back++;
-          // ko'z oldida paydo bo'lmaydi va bir joydan ikkinchisiga sakramaydi
+          // yaqinda, ko'z oldida paydo bo'lmaydi va bir joydan ikkinchisiga sakramaydi
           const o = was.get(a);
           if (
             (!o || Math.hypot(o[0] - a.x, o[1] - a.z) > 4) &&
@@ -164,7 +164,7 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
             t > 0.1 &&
             (!o ? a.aid && a.dead : true)
           )
-            if (!q.R.hidden(env, a.x, a.z, 4)) pop++;
+            if (!q.R.hidden(env, a.x, a.z, 4) && Math.hypot(a.x - env.x, a.z - env.z) < AID.show - 2) pop++;
           was.set(a, [a.x, a.z]);
         }
         for (const [a, s] of quit)
@@ -199,6 +199,63 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
   const stuck = jam.reduce((a, b) => a + b, 0) / jam.length;
   ok('voqeadan keyin tirbandlik qolmaydi', stuck < 2, `o‘rtacha ${stuck.toFixed(1)} ta`);
   console.log('     orqaga yurilgan vaqt', (back * DT).toFixed(1), 's');
+}
+// ---------- ko'prik ustidagi avariya ----------
+{
+  const r = S.runs.filter((q) => q.on && Math.max(...q.Y) > 5).sort((a, b) => b.n - a.n)[0],
+    i = r.Y.findIndex((y) => y > 5) + 60,
+    come = { tez: [], patrul: [], evak: [] };
+  let n = 0,
+    low = 0,
+    pop = 0;
+  for (let k = 0; k < 4; k++) {
+    const q = scene('vokzal', [r.X[i + k * 40], r.Z[i + k * 40], r.Y[i]]),
+      { env } = q,
+      c = q.T.cars
+        .filter((o) => !o.free && !o.spec.big && !o.police && o.y > 2.5 && o.v > 3)
+        .sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0];
+    if (!c) continue;
+    n++;
+    // o'yinchi galma-gal oldinga va orqaga qarab turadi
+    const e = k % 2 ? 1 : -1,
+      h = c.h + (e > 0 ? Math.PI : 0),
+      seen = new Set();
+    Object.assign(env, { x: c.x + Math.sin(c.h) * 14 * e, z: c.z + Math.cos(c.h) * 14 * e, y: c.y });
+    env.sees = (X, Z, w) => {
+      const d = Math.hypot(X - env.x, Z - env.z);
+      return d < 9 || Math.cos(Math.atan2(X - env.x, Z - env.z) - h) > 0.6 - w / Math.max(w, d);
+    };
+    q.T.crash.loosen(c);
+    c.r = 1.2;
+    c.dmg = 10;
+    let t = 0;
+    q.R.on.come = (j) => {
+      come[j.kind].push(t);
+      if (Math.abs(j.car.y - c.y) > 2) low++;
+    };
+    q.run(60, () => {
+      t += DT;
+      for (const a of q.T.cars) {
+        if (!a.aid || seen.has(a)) continue;
+        seen.add(a);
+        // ochiq joyda faqat uzoqdan, so'nib chiqib keladi
+        if (
+          !q.R.hidden(env, a.x, a.z, 4, a.y) &&
+          a.dead &&
+          Math.hypot(a.x - env.x, a.z - env.z) < AID.show - 2
+        )
+          pop++;
+      }
+    });
+  }
+  ok('ko‘prikda ham avariya bo‘ldi', n >= 3, n);
+  ok(
+    'ko‘prikka tez yordam, patrul va evakuator chiqadi',
+    Object.values(come).every((L) => L.length >= n - 1),
+    Object.entries(come).map(([k, L]) => k + ' ' + L.map((a) => a.toFixed(0)).join('/')),
+  );
+  ok('ko‘prik ostida emas, ustida turadi', low === 0, low);
+  ok('ko‘prikda ham yaqinda birdan paydo bo‘lmaydi', pop === 0, pop);
 }
 // ---------- bir vaqtda ikki avariya va yonma-yon ikki mashina ----------
 {

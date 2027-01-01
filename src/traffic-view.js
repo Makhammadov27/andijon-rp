@@ -224,7 +224,7 @@ export class TrafficView {
       if (d > world.far || (!world.view.sees(c.x, c.z, c.spec.big ? 9 : 5) && d > 40)) continue;
       const k = this.K[c.kind],
         L = k.lod[d < NEAR || !k.lod[1] ? 0 : 1],
-        gone = c.fade || 0, // ishi tugagan xizmat mashinasi so'nib yo'qoladi
+        gone = Math.max(c.fade || 0, c.rise || 0), // ishi tugagan xizmat mashinasi so'nib yo'qoladi
         i = L[0].count;
       if (gone > 0.5 && L !== k.lod[0]) continue;
       Q.setFromEuler(E.set(c.pitch, c.h, 0));

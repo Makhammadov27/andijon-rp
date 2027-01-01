@@ -442,6 +442,65 @@ seed = SEED * 7919 + 6;
     (q.R.t - t1).toFixed(0) + ' s',
   );
 }
+// juda tez qochish: navigator yo'li bo'ylab 30 m/s gacha, burilishlarda sekinlaydi
+{
+  const nav = new Nav(map),
+    D = [];
+  for (const [a, b] of [
+    ['vokzal', 'giotto'],
+    ['giotto', 'yangi-bozor'],
+    ['korzinka', 'vokzal'],
+  ]) {
+    const P = nav.route(...at(a), ...at(b)).p,
+      T = new Traffic(S, { rng, max: 30 }),
+      env = { x: P[0], z: P[1], y: 0, sees: () => false, block: [], folk: [] },
+      pol = new Police(T, nav, {}),
+      me = { x: P[0], z: P[1], y: 0, speed: 0, walk: false, hidden: false },
+      bend = (i) =>
+        Math.abs(
+          ((Math.atan2(P[i + 2] - P[i], P[i + 3] - P[i + 1]) -
+            Math.atan2(P[i] - P[i - 2], P[i + 1] - P[i - 1]) +
+            9.42478) %
+            6.28319) -
+            Math.PI,
+        );
+    let i = 2,
+      t = 0;
+    const step = (fines) => {
+      Object.assign(env, { x: me.x, z: me.z });
+      T.step(DT, t, env);
+      pol.step(DT, me, fines, env);
+      t += DT;
+    };
+    for (let k = 0; k < 300; k++) step(0);
+    for (let k = 0; k < 1500 && i < P.length; k++) {
+      let top = 30,
+        l = Math.hypot(P[i] - me.x, P[i + 1] - me.z);
+      for (let j = i; j + 3 < P.length && l < 70; j += 2) {
+        if (bend(j) > 0.35) top = Math.min(top, Math.sqrt(40 + 14 * l));
+        l += Math.hypot(P[j + 2] - P[j], P[j + 3] - P[j + 1]);
+      }
+      me.speed += Math.max(-8 * DT, Math.min(4.5 * DT, top - me.speed));
+      for (let go = me.speed * DT; go > 0 && i < P.length;) {
+        const d = Math.hypot(P[i] - me.x, P[i + 1] - me.z),
+          f = Math.min(1, go / (d || 1));
+        me.x += (P[i] - me.x) * f;
+        me.z += (P[i + 1] - me.z) * f;
+        go -= d;
+        if (f === 1) i += 2;
+      }
+      step(1_200_000);
+      if (pol.chase?.t > 15)
+        D.push(Math.min(...pol.cars.filter((c) => c.free).map((c) => Math.hypot(c.x - me.x, c.z - me.z))));
+    }
+  }
+  D.sort((a, b) => a - b);
+  ok(
+    'juda tez qochganda ham ortda qolib ketmaydi',
+    D.length > 300 && D[D.length >> 1] < 60,
+    `o‘rtacha ${D[D.length >> 1]?.toFixed(0)} m, ${D.length} kadr`,
+  );
+}
 {
   const st = new GameState({ v: 1, cash: 500_000, card: 900_000, fines: 1_200_000 });
   ok('patrul jarimani naqd va kartadan oladi', st.seize() === 1_200_000 && !st.fines && st.money === 200_000);
