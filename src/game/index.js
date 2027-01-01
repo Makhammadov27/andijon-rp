@@ -352,6 +352,7 @@ export function createGame(h) {
         refresh();
         save();
       };
+      say('', 1); // eski xabar ekranni to'smasin
       if (!world.room?.usta?.boshla?.(q, tugadi)) return tugadi();
       document.querySelector('#panel').hidden = true;
       man.fwd = 0;

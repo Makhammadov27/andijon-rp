@@ -1089,6 +1089,7 @@ async function boot() {
       }
       const P = $('#prompt');
       P.hidden = !tip || !!game.qissa.gap;
+      $('#hud').classList.toggle('zal', zalda());
       if (tip && P.dataset.t !== tip) {
         P.dataset.t = tip;
         P.lastElementChild.textContent = tip;

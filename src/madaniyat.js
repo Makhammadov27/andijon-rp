@@ -725,7 +725,7 @@ export const MADANIYAT = {
     zal(k, S, b, kun);
     qoy(k, 'popkorn_apparati', 2.1, -2.3);
     qoy(k, 'kino_ekran', 0, -S.b + 0.12, 0, { y: 1.05 });
-    k.ekran = { w: 5.7, h: 2.7, x: 0, y: 1.2, z: -S.b + 0.245 };
+    k.ekran = { w: 5.82, h: 2.82, x: 0, y: 1.14, z: -S.b + 0.245 };
     k.block(S.w * 2, 0.5, 0, -S.b + 0.25);
   },
   teatr(k, S, b, seed, kun) {
