@@ -1,4 +1,4 @@
-import { shadowOnly } from './soya.js';
+import { ajrat, qachon, qozgalmas, shadowOnly, soyaQutisi, soyaYangila } from './soya.js';
 import * as THREE from 'three';
 import { PARKED, parkedKind } from './cars.js';
 import { TALL } from './trees.js';
@@ -25,6 +25,7 @@ import { Signs, tileSigns } from './signs.js';
 import { Landmarks } from './landmarks.js';
 import { Weather, GREY } from './weather.js';
 import { Room, roomKind } from './interior.js';
+import { birlashtir, uzoqKuzov, yaqinKuzov } from './kuzov.js';
 
 const TILE = 160,
   TMP = new THREE.Color();
@@ -168,7 +169,7 @@ function contactShade(d) {
   let n = 0;
   const T = new Map(),
     tri = (x, z, a) => {
-      const q = Math.floor(x / 300) * 1000 + Math.floor(z / 300);
+      const q = Math.floor(x / 150) * 1000 + Math.floor(z / 150);
       let l = T.get(q);
       l || T.set(q, (l = []));
       for (const v of a) l.push(v);
@@ -227,7 +228,7 @@ function contactShade(d) {
     blending: THREE.MultiplyBlending,
     premultipliedAlpha: true,
     vertexShader:
-      'attribute float k; varying float v; varying float z; void main(){ v = k; vec4 q = modelViewMatrix * vec4(position, 1.); z = -q.z; gl_Position = projectionMatrix * q; }',
+      'attribute float k; varying float v; varying float z; void main(){ v = k; vec4 q = modelViewMatrix * vec4(position, 1.); z = length(q.xyz); gl_Position = projectionMatrix * q; }',
     fragmentShader:
       'varying float v; varying float z; void main(){ float f = mix(1., v + (1. - v) * (1. - (1. - v) * .0), clamp(1.3 - z / 170., 0., 1.)); gl_FragColor = vec4(vec3(f), 1.); }',
   });
@@ -246,6 +247,13 @@ function contactShade(d) {
     m.matrixAutoUpdate = false;
     out.add(m);
   }
+  // shader 221 metrda butunlay so'ndiradi: undan uzoqdagi bo'laklar chizilmaydi
+  out.userData.near = (cam) => {
+    for (const m of out.children) {
+      const { center: c, radius: r } = m.geometry.boundingSphere;
+      m.visible = (c.x - cam.x) ** 2 + (c.z - cam.z) ** 2 + cam.y ** 2 < (r + 225) ** 2;
+    }
+  };
   return out;
 }
 function facadeMaterial(tex) {
@@ -280,33 +288,6 @@ function facadeMaterial(tex) {
         vec3 sk = r.y > 0. ? mix(uHor, uTop, pow(r.y, .55)) : uGnd; sk *= mix(.42, 1., smoothstep(.02, .22, r.y + .05 * sin(r.x * 23. + r.z * 17.))); outgoingLight = mix(outgoingLight, sk * 1.15, fr * tx.a * (1. - lit * .7)); }\n#include <opaque_fragment>`,
       );
   };
-  return m;
-}
-
-// Uzoqdagi mashina: PBR o'rniga oddiy yorug'lik va osmon aksi (videokartaga bir necha barobar yengil)
-function farCarMaterial(k) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uHor: U.hor, uTop: U.top, uGnd: U.gnd });
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;')
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvW = (instanceMatrix * vec4(position, 1.)).xyz; vN = mat3(instanceMatrix) * normal;',
-      );
-    s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying vec3 vW; varying vec3 vN; uniform vec3 uHor, uTop, uGnd;',
-      )
-      .replace(
-        '#include <opaque_fragment>',
-        `vec3 vd = normalize(vW - cameraPosition), N = normalize(vN); if (dot(vd, N) > 0.) N = -N; vec3 r = reflect(vd, N);
-        vec3 sk = r.y > 0. ? mix(uHor, uTop, sqrt(r.y)) : mix(uHor, uGnd, min(1., -r.y * 5.));
-        outgoingLight = mix(outgoingLight, sk, ${k} + .5 * pow(1. + dot(vd, N), 4.));\n#include <opaque_fragment>`,
-      );
-  };
-  m.customProgramCacheKey = () => 'mashina' + k;
   return m;
 }
 
@@ -524,29 +505,35 @@ class Scatter {
         return parts.map(([g, mat, sh]) => {
           const m = new THREE.InstancedMesh(g, mat, max[l]);
           im ? (m.instanceMatrix = im) : (im = m.instanceMatrix);
-          m.frustumCulled = false;
-          m.count = 0;
+          const u = m.userData;
+          u.n = u.sh = m.count = 0;
+          m.matrixAutoUpdate = false;
           m.castShadow = !!sh;
           m.receiveShadow = false;
-          if (sh === 2) shadowOnly(m);
+          if (sh === 2) shadowOnly(m, () => u.sh > 0);
+          else
+            qachon(
+              m,
+              () => u.n > 0,
+              () => u.sh > 0,
+            );
           if (sh) {
             // soyaga orqadagilar ham kerak, ekranga esa yo'q
-            const a = m.onBeforeShadow;
-            m.onBeforeShadow = (...q) => {
-              a.apply(m, q);
-              m.count = m.userData.sh;
+            m.onBeforeShadow = () => {
+              m.count = u.sh;
             };
             m.onAfterShadow = () => {
-              m.count = m.userData.n;
+              m.count = u.n;
             };
           }
-          scene.add(m);
+          scene.add(qozgalmas(m));
           return m;
         });
       }),
     );
   }
   update(view, R, force) {
+    if (this.last[0] === 1e9) soyaYangila();
     const { x, z } = view,
       still = !force && Math.hypot(x - this.last[0], z - this.last[1]) < 9;
     if (still && this.last[3] === view.half > 2.6 && Math.abs(wrapA(view.yaw - this.last[2])) < SLACK * 0.8)
@@ -623,7 +610,10 @@ class Scatter {
               a.addUpdateRange(0, c[2] * a.itemSize);
               a.needsUpdate = true;
             }
-          m.visible = c[2] > 0;
+          if ((m.visible = c[2] > 0) && !m.userData.own) {
+            m.userData.own = true;
+            ajrat(m);
+          }
         });
       }),
     );
@@ -743,6 +733,7 @@ export class World {
     this.d = d;
     this.tiles = [];
     this.view = new View();
+    this.seen = new THREE.Vector3(1e9, 0, 0);
     this.far = 650;
     const nt = noiseTexture();
     this.sky = sky(nt);
@@ -758,6 +749,11 @@ export class World {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.06;
     scene.add(this.sun, this.sun.target);
+    soyaQutisi(this.sun);
+    // yashirin obyektlarning joyi hisoblanmaydi, ko'ringan kadrda baribir yangilanadi
+    scene.updateMatrixWorld = (force) => {
+      for (const o of scene.children) if (o.visible) o.updateMatrixWorld(force);
+    };
     this.hemi = new THREE.HemisphereLight();
     scene.add(this.hemi);
     this.havo = new Weather(scene);
@@ -778,7 +774,7 @@ export class World {
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
       this.ground = new Ground(m);
-      sc.add(m, contactShade(d));
+      sc.add(m, (this.contact = contactShade(d)));
     }
     yield ['Shahar bo\u2018laklarga ajratilmoqda', 0.5]; // chunk: mazmuni oldindan, geometriyasi yaqinlashganda quriladi
     const T = new Map(),
@@ -831,7 +827,7 @@ export class World {
     this.tiles = [...T.values()];
     const br = new Solid();
     buildBridge(d, br);
-    sc.add(br.mesh(this.fmat));
+    sc.add(qozgalmas(br.mesh(this.fmat)));
     yield ['Daraxtlar ekilmoqda', 0.7];
     const vm = (this.vm = new THREE.MeshLambertMaterial({ vertexColors: true })),
       A = this.A,
@@ -862,27 +858,16 @@ export class World {
         sc,
         ekinlar(d, rp),
         6,
-        EKIN.map((n) => [[[g(n), om, true]], [[g(n + '_uzoq'), om]]]),
+        // gul va o'tning soyasi bilinmaydi, faqat buta tushiradi
+        EKIN.map((n, k) => [[[g(n), om, k < 3]], [[g(n + '_uzoq'), om]]]),
         [420, 1500],
         [this.low ? 20 : 34],
         (D, o) => [D[o + 3], D[o + 2], D[o + 4], D[o + 5]],
       );
     }
     // to'xtab turgan mashinalar
-    const pm = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.32,
-        metalness: 0.15,
-        side: THREE.DoubleSide,
-      }),
-      rm = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.18,
-        metalness: 0.2,
-        side: THREE.DoubleSide,
-      }),
-      pf = farCarMaterial('.05'),
-      rf = farCarMaterial('.12'),
+    const pm = yaqinKuzov(),
+      pf = uzoqKuzov(U),
       CC = [
         0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe9e9e4, 0xe4e4df, 0xf0f0ea, 0x9aa1a6, 0x8b9196, 0x0d0e10, 0x23262a,
         0x123c70, 0x6e0c14, 0x5c6b58, 0xb9a98a,
@@ -892,15 +877,22 @@ export class World {
       d.parked,
       4,
       PARKED.map((id) =>
-        A.lods[id].map(([p, q], l) => [
-          [p, l ? pf : pm, true],
-          [q, l ? rf : rm],
-        ]),
+        A.lods[id].map((q, l, L) => {
+          const g = birlashtir(...q);
+          // yaqindagi mashinaning soyasi ham yengil modeldan tushadi
+          return l || !L[1]
+            ? [[g, l ? pf : pm, true]]
+            : [
+                [g, pm],
+                [L[1][0], pf, 2],
+              ];
+        }),
       ),
       [18, 70],
       [16],
       (D, o) => [parkedKind(D[o], D[o + 1]), D[o + 2], this.parked.off.has(o) ? 0 : 1],
     );
+    this.kuzov = [pm, pf]; // oqimdagi mashinalarga ham shu (src/traffic-view.js)
     this.parked.off = new Set(); // avariyada joyidan qo'zg'alganlari
     this.parked.tint = (P, i, D, o) => P[0].setColorAt(i, CC[D[o + 3] % CC.length]);
     const pc = C(0xaaa79f),
@@ -913,25 +905,31 @@ export class World {
       ]);
     this.poles = new Scatter(sc, d.poles, 3, [[[[poleG, vm, true]]]], [260], [], (D, o) => [0, D[o + 2], 1]);
     {
-      const w = [],
+      const cell = new Map(),
         W = d.wires;
       for (let i = 0; i < W.length; i += 4) {
         const [ax, az, bx, bz] = [W[i], W[i + 1], W[i + 2], W[i + 3]],
           l = Math.hypot(bx - ax, bz - az),
           nx = (bz - az) / l,
-          nz = -(bx - ax) / l;
+          nz = -(bx - ax) / l,
+          id = Math.floor(ax / 600) * 1000 + Math.floor(az / 600);
+        cell.has(id) || cell.set(id, []);
+        const w = cell.get(id);
         for (const o of [-0.65, 0.2, 0.65])
           for (let k = 0; k < 5; k++)
             for (const t of [k / 5, (k + 1) / 5])
               w.push(ax + (bx - ax) * t + nx * o, 8.1 - 0.55 * 4 * t * (1 - t), az + (bz - az) * t + nz * o);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(w, 3));
-      this.wires = new THREE.LineSegments(
-        g,
-        new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: 0.7 }),
-      );
-      this.wires.frustumCulled = false;
+      const m = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: 0.7 });
+      this.wires = new THREE.Group();
+      for (const w of cell.values()) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(w, 3));
+        g.computeBoundingSphere();
+        const o = new THREE.LineSegments(g, m);
+        o.matrixAutoUpdate = false;
+        this.wires.add(o);
+      }
       sc.add(this.wires);
     }
     // chiroq.glb kelsa o'sha modellar, bo'lmasa oddiy shakllar
@@ -1178,7 +1176,7 @@ export class World {
     const m = s.mesh(this.fmat);
     m.visible = false;
     if (lod === 2) m.castShadow = false;
-    this.scene.add(m);
+    this.scene.add(qozgalmas(m));
     t.m[lod] = m;
     if (lod < 2 && !t.s) {
       t.s = tileSigns(this.sg, t, styleOf);
@@ -1355,6 +1353,7 @@ export class World {
   }
   setFar(f, low) {
     this.low = low;
+    this.wait = true;
     this.far = this.lm.far = f;
     this.scene.fog.near = f * 0.25;
     this.scene.fog.far = f * 0.97;
@@ -1405,8 +1404,18 @@ export class World {
       this.scene.fog.near = F * (0.25 + a * 0.15) * fog * (1 - haze * 0.95);
       this.scene.fog.far = F * 0.97 * fog;
     }
-    this.stream(cam, 4);
-    this.lm.update(cam.x, cam.z, cam.y);
+    // shahar bo'laklari: kamera joyidan qo'zg'alganda yoki qurilishi tugamaganda
+    if (this.wait || t > this.seeT || cam.distanceToSquared(this.seen) > 4) {
+      this.seen.copy(cam);
+      this.seeT = t + 0.25;
+      this.wait = this.stream(cam, 4) > 0;
+      this.lm.update(cam.x, cam.z, cam.y);
+      this.contact.userData.near(cam);
+      for (const o of this.wires.children) {
+        const { center: c, radius: r } = o.geometry.boundingSphere;
+        o.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < r + this.F;
+      }
+    }
     U.t.value = t;
     this.ground.update(view, this.F);
     this.trees.update(view, Math.min(this.F * 0.85, 900));
@@ -1423,8 +1432,9 @@ export class World {
       for (const m of this.gm) m.visible = m.count > 0;
     }
     const s = 124 / this.sun.shadow.mapSize.x,
-      X = Math.round(x / s / 8) * s * 8,
-      Z = Math.round(z / s / 8) * s * 8;
+      // soya markazi 96 nuqtalab (~8 m) suriladi: saqlangan soya shu oraliqda o'zgarmaydi (src/soya.js)
+      X = Math.round(x / s / 96) * s * 96,
+      Z = Math.round(z / s / 96) * s * 96;
     this.sun.target.position.set(X, 0, Z);
     this.sun.position.set(X, 0, Z).addScaledVector(this.dir, 160);
     this.wheel.userData.tick(t);

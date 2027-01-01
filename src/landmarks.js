@@ -1,6 +1,7 @@
 // Taniqli binolar: masofaga qarab GLB yuklash (streaming), LOD0/1/2 va xotiradan chiqarish
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { qozgalmas } from './soya.js';
 const BASE = import.meta.env.BASE_URL + 'models/b/',
   ID = {
     tosh: 0,
@@ -156,7 +157,7 @@ export class Landmarks {
           m.updateMatrix();
           m.matrixAutoUpdate = false;
           m.visible = false;
-          this.scene.add(m);
+          this.scene.add(qozgalmas(m));
           l.lod[k] = m;
         };
         if (l.m.tex) {

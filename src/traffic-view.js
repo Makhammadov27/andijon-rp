@@ -1,10 +1,13 @@
 // Oqimdagi mashinalarni chizish: har tur va uzoqlik uchun bitta InstancedMesh.
 // Yaqindagi mashinaning g'ildiragi alohida aylanadi, chiroqlari kechasi va tormozda yonadi.
 import * as THREE from 'three';
+import { PARKED } from './cars.js';
 import { KINDS, specOf } from './katta.js';
 import { bigLods, helpLods } from './katta-view.js';
 import { dentable } from './avariya-view.js';
 import { TURN } from './povorot.js';
+import { birlashtir } from './kuzov.js';
+import { ajrat, qachon, shadowOnly } from './soya.js';
 
 const NEAR = 26, // shundan yaqinda batafsil model
   M = new THREE.Matrix4(),
@@ -106,34 +109,30 @@ export class TrafficView {
     this.world = world;
     const inst = (g, m, n, shadow) => {
       const o = new THREE.InstancedMesh(g, m, n);
-      o.frustumCulled = false;
+      qachon(o, () => o.count > 0);
+      o.matrixAutoUpdate = false;
       o.count = 0;
       o.castShadow = !!shadow;
       scene.add(o);
       return o;
     };
-    const P0 = world.parked.m,
+    const [yaqin, uzoq] = world.kuzov,
       ready = (L) => L?.length === 2 && L.every((q) => q[0] && q[1]);
-    const soft = new Map(),
+    const soft = dentable(yaqin),
       // ezilishi mumkin bo'lgan nusxa: geometriyasi umumiy, faqat ezilgan joyi alohida
-      crush = (g, m) => {
+      crush = (g, dint) => {
         const o = new THREE.BufferGeometry();
         o.index = g.index;
         for (const n in g.attributes) o.setAttribute(n, g.attributes[n]);
-        for (const q of g.groups) o.addGroup(q.start, q.count, q.materialIndex);
-        if (!soft.has(m)) soft.set(m, dentable(m));
-        return [o, soft.get(m)];
+        o.setAttribute('dint', dint);
+        return o;
       };
     this.K = KINDS.map((id, k) => {
       const s = specOf(k),
         own = world.A.lods[id] || helpLods(id, world.A.xizmat),
         // avtobus va yuk mashinasi: tayyor modeli bo'lmasa oddiysi
-        L =
-          P0[k] ||
-          (ready(own) ? own : bigLods(s)).map((q, l) =>
-            q.map((geometry, i) => ({ geometry, material: P0[0][l][i].material })),
-          ),
-        [body, wheel] = splitWheels(L[0][1].geometry, s),
+        L = PARKED[k] || ready(own) ? own : bigLods(s),
+        [body, wheel] = splitWheels(L[0][1], s),
         dint = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(
           THREE.DynamicDrawUsage,
         );
@@ -150,7 +149,7 @@ export class TrafficView {
             y = T ? (T[n][2] + T[n][3]) / 2 : s.turn?.[n][1] || at?.[1] || 0.8;
           // shu nuqtadagi kuzov yuzasi: shu'la havoda osilib qolmaydi
           let z = 0;
-          for (const g of [L[0][0].geometry, body]) {
+          for (const g of [L[0][0], body]) {
             const a = g.attributes.position;
             for (let i = 0; i < a.count; i++)
               if (Math.abs(a.getX(i) - x) < 0.1 && Math.abs(a.getY(i) - y) < 0.08)
@@ -161,13 +160,17 @@ export class TrafficView {
         head: s.head && [...s.head, s.front + 0.1].slice(0, 3),
         tail: s.tail && [...s.tail, s.back || s.rear + 0.1].slice(0, 3),
         lod: L.map(([a, b], l) => {
-          if (l) return [inst(a.geometry, a.material, max, true), inst(b.geometry, b.material, max)];
-          const A = crush(a.geometry, a.material),
-            B = crush(body, b.material);
-          for (const [g] of [A, B]) g.setAttribute('dint', dint);
-          return [inst(...A, max, true), inst(...B, max)];
+          if (l) return [inst(birlashtir(a, b), uzoq, max, true)];
+          const near = [inst(crush(birlashtir(a, body), dint), soft, max, !L[1])];
+          // soyasi yengil modeldan: joylari umumiy
+          if (L[1]) {
+            const q = (near.soya = inst(L[1][0], uzoq, max, true));
+            q.instanceMatrix = near[0].instanceMatrix;
+            shadowOnly(q, () => q.count > 0);
+          }
+          return near;
         }),
-        wheel: wheel && inst(wheel, L[0][1].material, max * 4),
+        wheel: wheel && inst(wheel, yaqin, max * 4),
       };
     });
     const glow = (color) =>
@@ -274,12 +277,19 @@ export class TrafficView {
     const flush = (o) => {
       o.visible = o.count > 0;
       if (!o.count) return;
+      if (!o.userData.own) {
+        o.userData.own = true;
+        ajrat(o);
+      }
       o.instanceMatrix.needsUpdate = true;
       if (o.instanceColor) o.instanceColor.needsUpdate = true;
     };
     for (const k of this.K) {
       if (k.lod[0][0].count) k.dint.needsUpdate = true;
-      for (const L of k.lod) L.forEach(flush);
+      for (const L of k.lod) {
+        L.forEach(flush);
+        if (L.soya) L.soya.visible = (L.soya.count = L[0].count) > 0;
+      }
       if (k.wheel) flush(k.wheel);
     }
     flush(this.head);

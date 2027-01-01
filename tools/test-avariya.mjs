@@ -1,7 +1,7 @@
 // Avariya: mashinalar bir-birining ichidan o'tmaydi, massasiga qarab itariladi, oqim keyin tiklanadi (brauzersiz)
 import * as THREE from 'three';
 import { Dents } from '../src/avariya-view.js';
-import { shadowOnly } from '../src/soya.js';
+import { qozgalmas, shadowOnly, soyaQutisi, soyaSaqla, soyaYangila } from '../src/soya.js';
 import { readFileSync } from 'node:fs';
 import { CityMap } from '../src/map.js';
 import { Vehicle } from '../src/physics.js';
@@ -347,13 +347,40 @@ ok(
     );
   body.add(o);
   const D = new Dents(body),
-    shown = () => (o.onBeforeRender(), o.geometry.drawRange.count),
-    shade = () => (o.onBeforeShadow(), o.geometry.drawRange.count);
-  shade();
+    sun = new THREE.DirectionalLight(),
+    shown = () => o.frustumCulled && o.intersectsFrustum(new THREE.Frustum()),
+    shade = () => o.castShadow && o.intersectsFrustum(sun.shadow.getFrustum());
+  soyaQutisi(sun);
   D.add([0, 2.2, 0.3]);
-  ok('urilgan kuzovda soya qobig‘i ko‘rinmaydi', shown() === 0 && shade() === Infinity);
+  ok('urilgan kuzovda soya qobig‘i ko‘rinmaydi', !shown() && shade());
   D.clear();
-  ok('ta’mirdan keyin ham', shown() === 0 && shade() === Infinity);
+  ok('ta’mirdan keyin ham', !shown() && shade());
+}
+// ---------- saqlangan soya ----------
+{
+  const sun = new THREE.DirectionalLight(),
+    uy = qozgalmas(new THREE.Mesh()),
+    mashina = new THREE.Mesh(),
+    R = {
+      shadowMap: { enabled: true, render: (_, s) => R.L.push(...s.children) },
+      clear() {},
+      initRenderTarget() {},
+      copyTextureToTexture: () => R.nusxa++,
+    },
+    kadr = () => {
+      R.L = [];
+      R.nusxa = 0;
+      R.shadowMap.render([sun], { children: [uy, mashina, sun] }, null);
+      return R.L.includes(mashina) && R.nusxa === 1 && R.L.includes(uy);
+    };
+  sun.shadow.map = { depthTexture: { type: THREE.UnsignedIntType } };
+  soyaSaqla(R, sun);
+  ok('birinchi kadrda uy soyasi chiziladi', kadr());
+  ok('keyingisida saqlangani olinadi, mashinaniki esa chiziladi', !kadr() && R.L.includes(mashina));
+  sun.position.x += 8;
+  ok('o‘yinchi surilsa, uy soyasi yangilanadi', kadr() && !kadr());
+  soyaYangila();
+  ok('turgan mashina joyidan ketsa ham', kadr() && !kadr());
 }
 console.log(bad ? `\n${bad} ta xato` : '\nHammasi joyida');
 process.exit(bad ? 1 : 0);

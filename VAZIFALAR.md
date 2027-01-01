@@ -37,7 +37,7 @@ Katta xarita: `src/xarita.js`, ro'yxat va qidiruv: `src/joylar.js`. Ikki joyga (
 
 Navigator diktori: gaplari `src/diktor.js`, ovozi `src/diktor-ovoz.js`, sinov `tools/test-diktor.mjs`. Brauzerda `uz-UZ` ovozi bo'lsa (Microsoft Edge) o'sha gapiradi, bo'lmasa matn kirillga o'girilib ruscha ovozga beriladi, u ham bo'lmasa faqat ohang va karta.
 
-Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan): Past 60, O'rta 52, Yuqori 36–42 FPS (bozor va vokzal oldida 36–38). Yuqori sozlama sinov modellari bilan o'lchangan, haqiqiy odam va buyum modellari bilan kompyuter bo'sh paytda qayta o'lchash kerak.
+Tezlik (Intel UHD, 1366×768, oqim va odamlar bilan, fonda boshqa dasturlar ochiq): Past 60, O'rta 50–60, Yuqori 40–56 FPS. Ortiqcha chizish `src/soya.js` da kamaytiriladi: qo'zg'almas narsalar (uy, daraxt, turgan mashina) soyasi saqlab qo'yiladi. Yangi qo'zg'almas narsa sahnaga `qozgalmas(mesh)` bilan qo'shilsin. Mashina kuzovi bitta buyruqda chiziladi (`src/kuzov.js`).
 
 Ko'cha hayoti (`kocha-hayoti`): bozor, bekat va supermarketlar yonida tarvuz rastasi, non aravachasi va do'konchalar bor, ulardan yegulik olinadi (`src/rasta.js`). Ko'chada olti xil yangi yo'lovchi yuradi: ayol, qiz, yigit, otaxon, onaxon, bola (`src/odamlar.js`). Ularning va ko'cha buyumlarining modellari `blender/odamlar.py` va `blender/kocha.py` dan chiqadi: `public/models/odamlar.glb`, `public/models/kocha.glb`. Fayl bo'lmasa, o'yin oddiy shakllar bilan ishlayveradi. Fayl birinchi marta qo'yilganda `npm run dev` ni qayta ishga tushiring.
 

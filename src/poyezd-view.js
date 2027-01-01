@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { KINDS, Railway } from './poyezd.js';
 import { LAW } from './game/config.js';
+import { qachon } from './soya.js';
 
 const FAR = 130, // shundan uzoqda oddiy model
   UP = 1.38, // ko'tarilgan tayoq burchagi
@@ -104,7 +105,8 @@ export function createRail({ scene, world, map, streets, rp, game, v, man, say, 
       lit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
       inst = (g, m, n, shadow) => {
         const o = new THREE.InstancedMesh(g, m, n);
-        o.frustumCulled = false;
+        qachon(o, () => o.count > 0);
+        o.matrixAutoUpdate = false;
         o.count = 0;
         o.castShadow = !!shadow;
         o.receiveShadow = !!shadow;
@@ -257,6 +259,11 @@ export function createRail({ scene, world, map, streets, rp, game, v, man, say, 
           if (o.instanceColor) o.instanceColor.needsUpdate = true;
         });
       // shlagbaumlar
+      const bars = rail.bars.some(
+        (b) => Math.hypot(b.x - cam.x, b.z - cam.z) < 420 && world.view.sees(b.x, b.z, 8),
+      );
+      for (const o of [D.post, D.arm, ...D.red]) o.visible = bars;
+      if (!bars) return;
       const R = [0, 0],
         on = Math.floor(T / 0.5) % 2;
       rail.bars.forEach((b, i) => {

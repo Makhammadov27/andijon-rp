@@ -232,23 +232,34 @@ export function fountain([x, z, r], K = {}) {
       opacity: 0.34,
       depthWrite: false,
     }),
+    // to'qqizta oqim bitta buyruqda chiziladi
+    water = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.03, 0.12, 1, 6, 1, true).translate(0, 0.5, 0),
+      jm,
+      9,
+    ),
     jets = [];
+  water.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), r + 2);
+  g.add(water);
   for (let i = 0; i < 9; i++) {
     const a = (i / 8) * 6.283,
-      j = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.12, 1, 6, 1, true).translate(0, 0.5, 0), jm);
+      j = new THREE.Object3D();
     i < 8
       ? (j.position.set(Math.cos(a) * r * 0.62, 0.38, Math.sin(a) * r * 0.62),
         (j.rotation.z = Math.cos(a) * 0.22),
         (j.rotation.x = -Math.sin(a) * 0.22))
       : j.position.set(0, 1.4, 0);
     jets.push(j);
-    g.add(j);
   }
   g.position.set(x, 0, z);
-  g.userData.tick = (t) =>
+  g.userData.tick = (t) => {
     jets.forEach((j, i) => {
       j.scale.y = (i < 8 ? 1.5 : 2.8) * (0.85 + 0.15 * Math.sin(t * 5 + i * 1.9));
+      j.updateMatrix();
+      water.setMatrixAt(i, j.matrix);
     });
+    water.instanceMatrix.needsUpdate = true;
+  };
   g.userData.tick(0);
   return g;
 }

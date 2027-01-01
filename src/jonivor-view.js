@@ -1,6 +1,7 @@
 // Kaptar, mushuk va kuchuklarni chizish. Xatti-harakati: src/jonivor.js
 import * as THREE from 'three';
 import { Animals, PETS } from './jonivor.js';
+import { ajrat } from './soya.js';
 
 const COLS = {
     mushuk: [0xf2ede2, 0xd99a55, 0x8d8f93, 0x55504c, 0xc9b08a, 0xe8e4dc],
@@ -200,6 +201,10 @@ export function createAnimals({ scene, world, map, rp, man, v, traffic, people, 
       for (const m of D.all) {
         m.visible = m.count > 0;
         if (!m.visible) continue;
+        if (!m.userData.own) {
+          m.userData.own = true;
+          ajrat(m);
+        }
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }

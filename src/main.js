@@ -3,6 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed/wght.css';
 import './style.css';
 import * as THREE from 'three';
 import { World, TIMES } from './world.js';
+import { soyaSaqla } from './soya.js';
 import { WEATHER } from './weather.js'; // qism-shahar
 import { CityMap } from './map.js';
 import { Vehicle } from './physics.js';
@@ -117,6 +118,7 @@ async function boot() {
     stalls = (A.rasta = placeStalls(map, rp, d)),
     shops = stalls.filter((o) => RASTA[o.k].seller).map(asShop),
     world = new World(scene, d, A, rp, A.manifest);
+  soyaSaqla(renderer, world.sun);
   for (const o of stalls) map.addBox(o.x, o.z, o.h, RASTA[o.k].w, RASTA[o.k].d, RASTA[o.k].y1);
   for (const [t, p] of world.build()) await progress(t, p);
   const garage = {}; // bir marta yuklangan mashinalar
