@@ -67,10 +67,76 @@ function material(tex, U) {
   };
   return m;
 }
+// Suratli teksturasi bor tayyor model (Devonaboy masjidi): materiallari o'zida, tunda devori yoritiladi
+function rasmli(g, U) {
+  const M = new Map(),
+    nur = {
+      t_oyna: 'totalEmissiveRadiance += vec3(1., .72, .4) * uNight * .55;',
+      t_brick: NUR(0.3),
+      t_trim: NUR(0.42),
+      t_dome_tile: NUR(0.4),
+      t_girih_tile: NUR(0.34),
+      t_granite: NUR(0.3),
+      t_door: NUR(0.5),
+      t_oddiy: NUR(0.3),
+      t_oltin: NUR(0.6),
+    };
+  const mat = (o) => {
+    let m = M.get(o.name);
+    if (m) return m;
+    m = new THREE.MeshLambertMaterial({
+      map: o.map,
+      normalMap: o.normalMap,
+      vertexColors: !o.map,
+      alphaTest: o.name === 't_panjara' ? 0.5 : 0,
+      side: o.name === 't_panjara' ? THREE.DoubleSide : THREE.FrontSide,
+      shadowSide: THREE.DoubleSide,
+    });
+    if (o.map) o.map.anisotropy = 8;
+    if (nur[o.name])
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uNight = U.night;
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uNight;')
+          .replace('#include <emissivemap_fragment>', nur[o.name]);
+      };
+    m.customProgramCacheKey = () => 'rasmli' + (nur[o.name] || '');
+    M.set(o.name, m);
+    return m;
+  };
+  const L = [0, 1, 2].map(() => new THREE.Group());
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    let p = o;
+    while (p && !/^LOD\d/.test(p.name)) p = p.parent;
+    const m = new THREE.Mesh(o.geometry, mat(o.material));
+    m.castShadow = m.receiveShadow = true;
+    L[+p.name[3]].add(m);
+  });
+  return L;
+}
+// pastdan tushgan yoritgich: ustun va tokchalar bo'rtib ko'rinadi, balandlikda so'nadi
+const NUR = (k) => `{
+  vec3 wn = inverseTransformDirection(normal, viewMatrix);
+  float y = cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz),
+    q = max(0., dot(wn, vec3(.55, -.3, .78)) * .5 + .5);
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .84, .58) * uNight * q * q * mix(1.25, .42, smoothstep(0., 34., y)) * ${k.toFixed(2)};
+}`;
+const tozala = (m) =>
+  m.traverse((o) => {
+    o.geometry?.dispose();
+    if (o.material?.map) {
+      o.material.map.dispose();
+      o.material.normalMap?.dispose();
+      o.material.dispose();
+    }
+  });
 export class Landmarks {
   constructor(scene, rp, man, tex, U) {
     this.scene = scene;
     this.gl = new GLTFLoader();
+    this.U = U;
     this.mat = material(tex, U);
     this.far = 600;
     this.busy = 0;
@@ -85,6 +151,19 @@ export class Landmarks {
     return (l.pr = this.gl
       .loadAsync(BASE + l.id + '.glb')
       .then((g) => {
+        const qoy = (m, k) => {
+          m.position.set(l.x, 0, l.z);
+          m.updateMatrix();
+          m.matrixAutoUpdate = false;
+          m.visible = false;
+          this.scene.add(m);
+          l.lod[k] = m;
+        };
+        if (l.m.tex) {
+          rasmli(g, this.U).forEach(qoy);
+          l.st = 2;
+          return;
+        }
         for (let k = 0; k < 3; k++) {
           const parts = [];
           let nv = 0,
@@ -130,13 +209,8 @@ export class Landmarks {
           G.setIndex(new THREE.BufferAttribute(I, 1));
           G.computeBoundingSphere();
           const m = new THREE.Mesh(G, this.mat);
-          m.position.set(l.x, 0, l.z);
-          m.updateMatrix();
-          m.matrixAutoUpdate = false;
           m.castShadow = m.receiveShadow = true;
-          m.visible = false;
-          this.scene.add(m);
-          l.lod[k] = m;
+          qoy(m, k);
         }
         l.st = 2;
       })
@@ -171,7 +245,7 @@ export class Landmarks {
       if (d > this.far * 1.7 && !(l.hold > performance.now())) {
         for (const m of l.lod) {
           this.scene.remove(m);
-          m.geometry.dispose();
+          tozala(m);
         }
         l.lod = [null, null, null];
         l.st = 0;

@@ -31,7 +31,7 @@ const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   into = (a, b) => overlap(hull(a.spec, a), hull(b.spec, b))?.d || 0;
 // to'siqsiz uzun ko'cha
 const long = S.runs
-  .filter((r) => r.n > 150 && r.c < 2 && r.Y.every((y) => y < 0.1))
+  .filter((r) => r.n > 150 && r.c < 2 && r.Y.every((y) => y < 0.1) && r.Z.every((z) => z > -1300))
   .sort((a, b) => b.n - a.n)[0];
 // bo'sh ko'chada: o'yinchi va berilgan mashinalar [turi, masofasi]
 function lab(

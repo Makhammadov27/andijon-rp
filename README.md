@@ -4,9 +4,9 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 
 ![Vokzal oldi](docs/ekran.jpg)
 
-- 11 mingdan ortiq bino, haqiqiy ko'cha nomlari va konturlari (OpenStreetMap)
-- 100 ta alohida modellangan bino: vokzal, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
-- 447 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
+- 28 mingdan ortiq bino (vokzaldan eski shahargacha), haqiqiy ko'cha nomlari va konturlari (OpenStreetMap)
+- 120 dan ortiq alohida modellangan bino: vokzal, Devonaboy masjidi, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
+- 639 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
 - Haydovchi paneli, tezlik cheklovi, qidiruvli katta xarita va yo'lni o'zbekcha aytib turadigan navigator
@@ -109,4 +109,4 @@ Modellar o'yin uchun yengillashtirilgan va qismlarga ajratilgan.
 
 ## Ma'lumot manbasi
 
-Xarita ma'lumoti © [OpenStreetMap](https://www.openstreetmap.org/copyright) ishtirokchilari, ODbL litsenziyasi. Do'kon va brend nomlari o'z egalariga tegishli, loyiha ular bilan bog'liq emas. Taxminiy deb belgilangan binolar haqiqiy ko'rinishidan farq qilishi mumkin.
+Xarita ma'lumoti © [OpenStreetMap](https://www.openstreetmap.org/copyright) ishtirokchilari, ODbL litsenziyasi. Devonaboy masjidining 3D modeli: [Biloliddin Makhmudov](https://github.com/bilol-makhmudov/monuments), suratlar Wikimedia Commons, CC BY-SA 4.0. Do'kon va brend nomlari o'z egalariga tegishli, loyiha ular bilan bog'liq emas. Taxminiy deb belgilangan binolar haqiqiy ko'rinishidan farq qilishi mumkin.

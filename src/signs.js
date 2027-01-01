@@ -97,8 +97,13 @@ export class Signs {
   constructor(d, rp) {
     this.d = d;
     this.rp = rp;
-    const A = (this.A = new Atlas(2048, 4096)),
-      B = (this.B = new Atlas(2048, 1024));
+    // atlas bo'yi yozuvlar soniga qarab: 12 tadan peshtoq, 7 tadan ko'cha nomi bir qatorda
+    const qator = (n, k, h) => Math.ceil(n / k) * h,
+      A = (this.A = new Atlas(4096, qator(GEN.length + rp.businesses.length, 12, 50))),
+      B = (this.B = new Atlas(
+        2048,
+        Math.max(1024, 128 + qator(new Set(rp.plates.filter((v, i) => i % 4 === 3)).size, 7, 44) + 170),
+      ));
     const board = (t, bg) =>
       A.cell(t + bg, 341, 50, (g, w, h) => {
         g.fillStyle = bg;
@@ -251,6 +256,9 @@ export class Signs {
         }),
     );
     for (let i = 3; i < rp.plates.length; i += 4) this.plate[rp.plates[i]]();
+    B.x = 0;
+    B.y += B.row;
+    B.row = 0;
     this.ads = ADS.map(([t, s, bg, fg], i) =>
       B.cell('r' + i, 341, 170, (g, w, h) => {
         const q = g.createLinearGradient(0, 0, w, h);

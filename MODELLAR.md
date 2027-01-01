@@ -2,7 +2,9 @@
 
 Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun ishlatilgan, loyihaga ko'chirilmagan.
 
-## Suratlar asosida (23 ta)
+Devonaboy masjidi bundan mustasno: [Biloliddin Makhmudovning tayyor modeli](https://github.com/bilol-makhmudov/monuments) (CC BY-SA 4.0), teksturalari Wikimedia Commons suratlaridan (Ahmadjonova Azizaxon, Abdurahmon Egamberdiyev, Petar Milošević). O'yin uchun yengillashtirilgan: `blender/devonaboy.py`.
+
+## Suratlar asosida (24 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -29,8 +31,9 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Toshkent mehmonxonasi | `mehmonxona-13.glb` | 5048 / 2631 / 830 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.375787,40.754963&l=stv,sta) |
 | EVOS | `fastfud-1.glb` | 5491 / 3955 / 475 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.346545,40.749034&l=stv,sta) |
 | Bananza | `kafe-12.glb` | 19759 / 9600 / 1576 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.364049,40.748117&l=stv,sta) |
+| Devonaboy jome' masjidi | `devonaboy.glb` | 167620 / 167620 / 112276 | [havola](https://github.com/bilol-makhmudov/monuments/tree/main/uzbekistan/andijan/devonaboy-mosque) |
 
-## Qisman suratlar asosida (19 ta)
+## Qisman suratlar asosida (20 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -53,8 +56,9 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-4.glb` | 3295 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-5.glb` | 3297 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Oqtepa Lavash | `fastfud-13.glb` | 3044 / 1644 / 906 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.358725,40.751789&l=stv,sta) |
+| UzbekNefteGaz | `yoqilgi-6.glb` | 3293 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 
-## TAXMINIY (61 ta)
+## TAXMINIY (78 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -119,3 +123,20 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | O'zi yuvar moyka | `avtomoyka-13.glb` | 1226 / 432 / 73 | topilmadi |
 | Mehmonxona | `mehmonxona-16.glb` | 6361 / 1590 / 404 | topilmadi |
 | Mehmonxona | `mehmonxona-17.glb` | 1796 / 709 / 127 | topilmadi |
+| Andijon mehmonxonasi | `mehmonxona-18.glb` | 18344 / 3328 / 885 | topilmadi |
+| Plaza 2 | `mehmonxona-19.glb` | 18066 / 3263 / 992 | topilmadi |
+| Supermarket | `supermarket-12.glb` | 4071 / 1185 / 401 | topilmadi |
+| Saroy to'yxona | `restoran-39.glb` | 4812 / 801 / 362 | topilmadi |
+| Epica | `avtoservis-11.glb` | 3106 / 681 / 84 | topilmadi |
+| Uz Antaliya | `restoran-40.glb` | 1884 / 707 / 395 | topilmadi |
+| Milliy taomlar | `restoran-41.glb` | 5605 / 1476 / 604 | topilmadi |
+| Asadbek | `mehmonxona-20.glb` | 4309 / 1132 / 318 | topilmadi |
+| Qashqar | `restoran-42.glb` | 2896 / 851 / 358 | topilmadi |
+| Davr Oshxonasi | `restoran-43.glb` | 3432 / 1058 / 412 | topilmadi |
+| Avtoservis | `avtoservis-13.glb` | 2716 / 816 / 84 | topilmadi |
+| Avtomoyka | `avtomoyka-15.glb` | 945 / 259 / 60 | topilmadi |
+| Avtoservis | `avtoservis-14.glb` | 4104 / 1009 / 217 | topilmadi |
+| Veranda | `restoran-44.glb` | 4407 / 1250 / 520 | topilmadi |
+| Restoran | `restoran-45.glb` | 9786 / 2477 / 986 | topilmadi |
+| Supermarket | `supermarket-14.glb` | 6211 / 1586 / 676 | topilmadi |
+| Mehmonxona | `mehmonxona-21.glb` | 4889 / 1296 / 216 | topilmadi |

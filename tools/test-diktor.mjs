@@ -136,8 +136,10 @@ while (trips < 150) {
         uturn: 'orqaga',
       }[T.k],
       near = log.filter(([q, x]) => q > T.s - 110 && q <= T.s + 1 && x.toLowerCase().includes(word)),
+      // "keyin darhol ..." keyingi burilishga tegishli: takror hisoblanmaydi
       nowSaid = log.filter(
-        ([q, x, n]) => n && q > T.s - 60 && q <= T.s + 1 && x.toLowerCase().includes(word),
+        ([q, x, n]) =>
+          n && q > T.s - 60 && q <= T.s + 1 && x.split(', keyin')[0].toLowerCase().includes(word),
       );
     if (!near.length) {
       missed++;

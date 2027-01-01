@@ -219,6 +219,19 @@ export function uzName(n) {
   return o.charAt(0).toUpperCase() + o.slice(1);
 }
 // OSM teglaridan biznes turi: [kod, umumiy nom, peshtoq rangi]
+// ko'cha nomi: kirillcha "улица X", "X улица" -> "X ko'chasi"
+export function streetName(n) {
+  if (!/[\u0370-\u04ff]/.test(n)) return n;
+  const k = {
+    'Казанская улица': "Qozon ko'chasi",
+    'Коканд Πереулок 2': "Qo'qon 2-tor ko'chasi",
+    'улица Хакимова': "N.Xakimov ko'chasi",
+    'улица Рахимбобоева': "R.Raximboboyev ko'chasi",
+  }[n];
+  if (k) return k;
+  const q = n.replace(/(^|\s)улица(\s|$)/gi, ' ').trim();
+  return uzName(q) + (q !== n ? " ko'chasi" : '');
+}
 export function bizType(g) {
   const s = g.shop,
     a = g.amenity,

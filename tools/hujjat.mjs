@@ -28,7 +28,7 @@ const sec = (k) =>
   '\n';
 writeFileSync(
   new URL('../MODELLAR.md', import.meta.url),
-  `# Bino modellari\n\nBarcha fayllar \`public/models/b/\` papkasida. Suratlar faqat qarab chizish uchun ishlatilgan, loyihaga ko'chirilmagan.\n\n${sec('real')}\n${sec('qisman')}\n${sec('taxminiy')}`,
+  `# Bino modellari\n\nBarcha fayllar \`public/models/b/\` papkasida. Suratlar faqat qarab chizish uchun ishlatilgan, loyihaga ko'chirilmagan.\n\nDevonaboy masjidi bundan mustasno: [Biloliddin Makhmudovning tayyor modeli](https://github.com/bilol-makhmudov/monuments) (CC BY-SA 4.0), teksturalari Wikimedia Commons suratlaridan (Ahmadjonova Azizaxon, Abdurahmon Egamberdiyev, Petar Milošević). O'yin uchun yengillashtirilgan: \`blender/devonaboy.py\`.\n\n${sec('real')}\n${sec('qisman')}\n${sec('taxminiy')}`,
 );
 console.log(
   Object.keys(R)

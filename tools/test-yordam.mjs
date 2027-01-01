@@ -120,7 +120,7 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
     pop = 0,
     back = 0;
   for (const id of ['vokzal', 'bobur-haykali', 'yangi-bozor', 'giotto', 'bolalar-bogi', 'korzinka'])
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 4; k++) {
       const q = scene(id),
         { env } = q,
         L = q.T.cars.filter(
@@ -281,6 +281,7 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
   );
   ok('yonma-yon urilganlarga bitta guruh keladi', n('tez', a) + n('tez', d) === 1);
   q.run(120, () => ![a, b, d].some((c) => q.T.cars.includes(c) && c.loose));
+  ok('uchala mashina ham yo‘ldan olinadi', ![a, b, d].some((c) => q.T.cars.includes(c) && c.loose));
   // xizmatlar hozirgina ketgan bo'lsa ham keyingi avariyaga hammasi keladi
   q.run(6);
   const e = q.T.cars.find((c) => !c.free && !c.spec.big && !c.police && c.y < 0.5 && far(c, q) < 150);
@@ -289,7 +290,6 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
   const came = new Set();
   q.run(5, () => void q.R.jobs.forEach((j) => j.c === e && came.add(j.kind)));
   ok('ketma-ket avariyaga ham hamma xizmat chaqiriladi', came.size === 3, [...came].join(', '));
-  ok('uchala mashina ham yo‘ldan olinadi', ![a, b, d].some((c) => q.T.cars.includes(c) && c.loose));
 }
 // ---------- oqim sirenaga yo'l beradi, tiqilgan mashina orqaga chiqadi ----------
 {

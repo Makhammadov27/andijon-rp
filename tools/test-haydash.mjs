@@ -124,6 +124,14 @@ const nav = new Nav(map),
   ok('katta harf va bo‘shliq farq qilmaydi', find('  NAVOIY ')[0]?.n.includes('Navoiy'));
   ok('turi bo‘yicha topadi', find('dorixona').length > 3);
   ok('yo‘q narsa topilmaydi', !find('qwerty').length);
+  ok('mashhur joy bir marta chiqadi', find('devonaboy').length === 1, find('devonaboy').length);
+  ok(
+    'nomlar lotincha',
+    L.every((o) => !/[\u0370-\u04ff]/.test(o.n)),
+    L.filter((o) => /[\u0370-\u04ff]/.test(o.n))
+      .map((o) => o.n)
+      .join(', '),
+  );
   ok(
     'bino turi tanlanadi',
     search(L, '', 'bino', 'bank', me).every((o) => o.b.type === 'bank'),

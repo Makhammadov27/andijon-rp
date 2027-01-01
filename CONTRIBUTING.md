@@ -41,7 +41,7 @@ Bir vaqtda bitta faylni ikki kishi o'zgartirmasin, shunda to'qnashuv chiqmaydi.
 | Interfeys va xarita oynasi | `index.html`, `src/style.css`, `src/minimap.js`, `src/settings.js`, `src/input.js`, `src/tutorial.js` |
 | Shahar ovozi va radio | `src/ambient.js`, `src/audio.js` |
 | Shahar ko'rinishi | `src/world.js`, `src/citygeo.js`, `src/landmarks.js`, `src/street.js`, `src/rasta.js`, `src/signs.js`, `src/weather.js`, `src/interior.js` |
-| Xarita ma'lumoti va bizneslar ro'yxati | `tools/build-map.mjs`, `tools/rp.mjs`, `tools/nomlar.mjs` |
+| Xarita ma'lumoti va bizneslar ro'yxati | `tools/build-map.mjs`, `tools/rp.mjs`, `tools/nomlar.mjs`. Xarita ikki qismdan yig'iladi: markaz (`data/osm-raw.json`) va eski shahar (`data/osm-shimol.json`) |
 | 3D modellar | `blender/`, `public/models/` |
 
 `src/main.js` hammasini bog'laydi. Yangi imkoniyatni alohida faylga yozing, `main.js` ga faqat ulash satrini qo'shing.
