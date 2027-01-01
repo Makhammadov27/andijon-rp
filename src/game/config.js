@@ -154,7 +154,6 @@ export const SHOP = {
   },
   mehmonxona: { sleep: 120_000 },
   'turar-joy': { sleep: 80_000 },
-  shifoxona: { heal: 90_000 },
   avtomoyka: { wash: true },
   avtosalon: { cars: true },
   avtoservis: { repair: true },

@@ -11,6 +11,7 @@ import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
+import { tibKind } from '../tibbiyot.js';
 
 const KEY = 'ad-oyin';
 const PHASE = { day: 9 * 60, dusk: 18 * 60, night: 21 * 60 };
@@ -292,6 +293,21 @@ export function createGame(h) {
       g.dress();
       say(`${WEAR[t].n}: ${WEAR[t].c[i][0]}`, 1300);
     },
+    navbat: null, // shifokor navbatiga yozilgan muassasa
+    // palatada yotqizib davolash: ekran qorayadi, keyin karavot yonida turadi
+    async yotqiz(t, fn) {
+      if (busy) return;
+      busy = true;
+      document.querySelector('#panel').hidden = true;
+      await ui
+        .blackout(t, () => {
+          fn();
+          const r = world.room;
+          if (r?.yotoq) man.reset(...r.yotoq, 0, r.y);
+          save();
+        })
+        .finally(() => (busy = false));
+    },
     syncTime() {
       timeBy = true;
       if (phaseOf(state.clock) !== world.time) h.setTime(phaseOf(state.clock));
@@ -476,7 +492,7 @@ export function createGame(h) {
       jobs.cancel();
       guest.group.visible = false;
       g.close();
-      const b = g.closest((q) => q.type === 'shifoxona');
+      const b = g.closest((q) => tibKind(q) === 'klinika');
       ui.blackout('Hushingizni yo‘qotdingiz', async () => {
         h.setAct('walk');
         const n = state.revive(),

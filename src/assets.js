@@ -175,6 +175,7 @@ export async function loadAssets(low, tick) {
     chiroq,
     xizmat,
     xona: {},
+    shifoxona: {},
     transport: {},
     hayot: {},
     rp,
@@ -185,5 +186,6 @@ export async function loadAssets(low, tick) {
   more('transport').then((o) => (A.transport = o)); // avtobus saloni, poyezd
   more('hayot').then((o) => (A.hayot = o)); // attraksionlar va jonivorlar
   more('xona').then((o) => (A.xona = o)); // ichki jihozlar kutilmaydi: biznesga kirguncha yuklanib bo'ladi
+  more('shifoxona').then((o) => (A.shifoxona = o)); // shifoxona, stomatologiya va tug'ruqxona jihozlari
   return A;
 }

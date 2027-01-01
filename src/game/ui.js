@@ -1,4 +1,5 @@
 // O'yin interfeysi: pul va ehtiyojlar, buyurtma kartasi, telefon, amallar ro'yxati
+import { tibKind } from '../tibbiyot.js';
 import { ITEMS, GARAGE, BAG_MAX, LAW, SOS, WEAR, TUNE, GEMS, DAY, som, short } from './config.js';
 import { QUESTS, quest, daily, DAILY_ALL } from './quests.js';
 import { storePage } from './home.js';
@@ -379,7 +380,9 @@ export const PAGES = {
           [n, T] = g.state.electric
             ? ['Zaryadlash', ['zaryadlash']]
             : ['Yoqilg‘i yoki zaryad', ['yoqilgi', 'zaryadlash']];
-        const b = g.closest((q) => T.includes(q.type));
+        const b = g.closest(
+          (q) => T.includes(q.type) && (q.type !== 'shifoxona' || tibKind(q) === 'klinika'),
+        );
         return { n, p: b ? b.name : '', no: b ? '' : 'topilmadi', run: () => g.waypoint(b) };
       }),
     };

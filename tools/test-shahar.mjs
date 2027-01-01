@@ -88,10 +88,7 @@ for (const kind in SIZE) {
   r.close();
   ok(`${kind}: yopilganda sahnadan ketadi`, sc.children.length === 0);
 }
-ok(
-  'shifoxona va maktabda xona yo‘q',
-  !roomKind({ type: 'shifoxona' }) && !roomKind({ type: 'talim' }) && !roomKind(null),
-);
+ok('maktabda xona yo‘q', !roomKind({ type: 'talim' }) && !roomKind(null));
 // ---------- suratga qarab yasalgan binolar ----------
 {
   const J = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url))),

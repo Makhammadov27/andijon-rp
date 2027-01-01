@@ -43,6 +43,8 @@ Ko'cha hayoti (`kocha-hayoti`): bozor, bekat va supermarketlar yonida tarvuz ras
 
 Ichki xonalar va chiroqlar (`xona-kodi`): do'kon, kafe, bank va uy jihozlari `public/models/xona.glb` dan, ko'cha chiroqlari va favvoralar `public/models/chiroq.glb` dan olinadi. Modellar `blender/xona.py` va `blender/chiroq.py` dan chiqadi. Fayl bo'lmasa, oddiy shakllar ko'rinadi. `node tools/test-xona.mjs` har bir modelning nomi, o'lchami va og'irligini tekshiradi.
 
+Shifoxona, tug'ruqxona va stomatologiya: xonasi, narxlari va davolanish tartibi `src/tibbiyot.js` da, turi nomidan aniqlanadi (`tibKind`). Avval qabulxonada navbatga yoziladi, keyin shifokor stoli oldida muolaja tanlanadi. Jihozlari `public/models/shifoxona.glb` dan (`blender/shifoxona.py`), fayl bo'lmasa oddiy shakllar ko'rinadi. Sinovi `node tools/test-tibbiyot.mjs`.
+
 ## Qolgan ishlar
 
 | Ish | Izoh |

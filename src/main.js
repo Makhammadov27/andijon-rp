@@ -562,9 +562,9 @@ async function boot() {
       return e;
     };
     add('h2', b.name);
-    add('p', b.rasta ? 'Ko‘cha savdosi' : TYPE[b.type] || b.type, 'type');
+    add('p', b.joyi || (b.rasta ? 'Ko‘cha savdosi' : TYPE[b.type] || b.type), 'type');
     const dl = document.createElement('dl');
-    for (const [k, x] of b.rasta
+    for (const [k, x] of b.rasta || b.joy
       ? []
       : [
           ['Raqami', b.id],
@@ -981,7 +981,8 @@ async function boot() {
         if (world.room.atDoor(man.x, man.z)) {
           target = { exit: true };
           tip = 'Tashqariga chiqish';
-        } else if (Math.hypot(world.room.x - man.x, world.room.z - man.z) < 2.6) {
+        } else if ((target = world.room.spot(man.x, man.z))) tip = target.joyi;
+        else if (Math.hypot(world.room.x - man.x, world.room.z - man.z) < 2.6) {
           target = world.room.b;
           tip = target.name;
         }

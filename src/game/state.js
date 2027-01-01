@@ -198,6 +198,10 @@ export class GameState {
     if (min <= this.clock) this.day++;
     this.clock = min;
   }
+  // min daqiqa o'tdi
+  vaqt(min) {
+    this.setClock((this.clock + min) % 1440);
+  }
   sleep(price) {
     if (!this.pay(price)) return false;
     this.setClock(8 * 60);

@@ -25,6 +25,7 @@ import { Signs, tileSigns } from './signs.js';
 import { Landmarks } from './landmarks.js';
 import { Weather, GREY } from './weather.js';
 import { Room, roomKind } from './interior.js';
+import { tibKind } from './tibbiyot.js';
 import { birlashtir, uzoqKuzov, yaqinKuzov } from './kuzov.js';
 
 const TILE = 160,
@@ -1316,7 +1317,7 @@ export class World {
       b,
       man: this.people.m[0][0].map((m) => m.geometry),
       lods: this.A.lods,
-      xona: this.A.xona,
+      xona: tibKind(b) ? { ...this.A.xona, ...this.A.shifoxona } : this.A.xona,
       folk: this.A.folk,
       night: this.t.night,
     });
