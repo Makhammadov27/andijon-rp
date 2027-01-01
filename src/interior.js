@@ -7,6 +7,7 @@ import { BIG } from './katta.js';
 import { KINDS, kindOf, sitting, standing, dye } from './odamlar.js';
 import { SELLER } from './rasta.js';
 import { TIB, TIB_SIZE, tibKind } from './tibbiyot.js';
+import { IDORALAR, IDORA_SIZE, idoraKind } from './idora.js';
 import { JOY, SERVIS, SERVIS_SIZE, servisKind } from './servis.js';
 import { Ustaxona } from './servis-view.js';
 import { signTexture } from './textures.js';
@@ -23,7 +24,7 @@ const KIND = {
 const OF = {};
 for (const k in KIND) for (const t of KIND[k].split(' ')) OF[t] = k;
 // Biznesning xonasi bormi
-export const roomKind = (b) => OF[b?.type] || tibKind(b) || servisKind(b);
+export const roomKind = (b) => OF[b?.type] || tibKind(b) || servisKind(b) || idoraKind(b);
 
 // yarim kengligi, orqa devor, eshik devori, balandligi (kassa oldi 0, 0)
 export const SIZE = {
@@ -34,6 +35,7 @@ export const SIZE = {
   uy: { w: 3.8, b: 3.4, f: 3.9, h: 2.9 },
   ...TIB_SIZE,
   ...SERVIS_SIZE,
+  ...IDORA_SIZE,
 };
 const FLOOR = {
   dokon: ['tile', '#d9d6ce', '#c7c3b9'],
@@ -46,6 +48,9 @@ const FLOOR = {
   tish: ['tile', '#dde7e5', '#bfd0cd'],
   servis: ['tile', '#a7aaac', '#8f9395'],
   moyka: ['tile', '#b4bdc2', '#98a3a9'],
+  iib: ['tile', '#cfd2d3', '#b3b8ba'],
+  sud: ['wood', '#8f6138', '#754c29'],
+  idora: ['tile', '#d8d3c8', '#c0b9aa'],
 };
 const WALL = {
   dokon: 0xeeeae0,
@@ -58,6 +63,9 @@ const WALL = {
   tish: 0xe2f0ec,
   servis: 0xdfe3e5,
   moyka: 0xdcebf3,
+  iib: 0xdde5ea,
+  sud: 0xece4d4,
+  idora: 0xebe7dc,
 };
 const PROD = {
   dorixona: [0xf4f7f5, 0x2f9d62, 0xdfeee6, 0x3f8fc0, 0xf4f7f5, 0xe0574a],
@@ -150,7 +158,12 @@ class Kit {
     this.g = [];
     this.lit = [];
     this.solid = [];
+    this.shisha = []; // shaffof oynalar
     this.qismlar = {}; // harakatlanadigan qismlar: nomi -> alohida yig'uvchi
+  }
+  // tik turgan shaffof oyna: eni, balandligi, markazi, pasti
+  oyna(w, h, x, y, z) {
+    this.shisha.push(new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, z));
   }
   sub() {
     return new Kit(this.has);
@@ -541,6 +554,7 @@ const MAKE = {
   tugruq: TIB.tugruq,
   tish: TIB.tish,
   ...SERVIS,
+  ...IDORALAR,
 };
 
 export class Room {
@@ -594,6 +608,18 @@ export class Room {
         p.add(o);
       }
       G.add(p);
+    }
+    if (k.shisha.length) {
+      const m = new THREE.MeshBasicMaterial({
+        color: 0xcfe6ee,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      this.own.push(m);
+      mesh(mergeGeometries(k.shisha), m);
+      k.shisha.forEach((g) => g.dispose());
     }
     if (k.g.length) mesh(mergeGeometries(k.g), lam, true);
     k.g.forEach((g) => g.dispose());
@@ -782,7 +808,7 @@ export class Room {
           this.own.push(m);
           p.add(q);
         });
-      p.position.set(x, 0, zz);
+      p.position.set(x, q0.y || 0, zz);
       p.rotation.y = h;
       G.add(p);
       if (q0.otir) continue; // o'rindiqning o'zi to'sadi

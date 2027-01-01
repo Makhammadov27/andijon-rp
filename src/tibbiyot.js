@@ -181,7 +181,7 @@ function qoy(k, n, x, z, ry = 0, { y = 0, col = null } = {}) {
   if (!y) k.block(w * c + d * s, w * s + d * c, x, z, h);
 }
 // Past to'siq: xonalarni ajratadi, kamera ustidan ko'radi
-function tosiq(k, x, z0, z1) {
+export function tosiq(k, x, z0, z1) {
   const l = z1 - z0,
     z = (z0 + z1) / 2;
   k.box(0.1, 1.15, l, x, 0, z, 0xf1f4f4);

@@ -1,5 +1,6 @@
 // Ishlar: taksi, kuryer va yuk tashish. Faqat mantiq, ekranga chiqarish index.js va ui.js'da.
 import { JOB, GARAGE, GEAR, ITEMS, CARGO_FROM, CARGO_TO, LAW } from './config.js';
+import { IDORA } from '../idora.js';
 import { oshxona, taom } from './oshxona.js';
 import { isStation } from './xizmat.js';
 
@@ -121,7 +122,10 @@ export class Jobs {
       foot: true,
       stage: 'deliver',
       src,
-      food: kind === 'courier' ? taom(src, this.rng) : `${drops.length} ta posilka`,
+      food:
+        kind === 'courier'
+          ? taom(src, this.rng)
+          : `${drops.length} ta ${src.type === 'idora' ? 'hujjat' : 'posilka'}`,
       drops,
       i: 0,
       target: { x: d.x, z: d.z, r: 3, n: d.b.name },
@@ -151,7 +155,7 @@ export class Jobs {
   price(k, len) {
     const s = this.state,
       car = k === 'taxi' || k === 'cargo' ? s.perk(k) : 1, // piyoda ishga mashina ta'sir qilmaydi
-      tel = k === 'taxi' && s.gear.tel ? GEAR.tel.pay : 1;
+      tel = k === 'taxi' ? (s.gear.tel ? GEAR.tel.pay : 1) * (s.tarif ? IDORA.net.pay : 1) : 1;
     return Math.round(((JOB[k].base + JOB[k].perM * len) * s.bonus * car * tel) / 1000) * 1000;
   }
   sources(kind) {
@@ -246,7 +250,7 @@ export class Jobs {
     if (c.station) this.state.count('station');
     if (gul && !--this.state.bag.gul) delete this.state.bag.gul;
     this.cur = null;
-    this.next = this.state.gear.tel ? 1.5 : 4;
+    this.next = this.state.gear.tel || this.state.tarif ? 1.5 : 4;
     return { t: 'done', c, gul, pay, tip: Math.max(0, tip), cut, stars, up };
   }
 }

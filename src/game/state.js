@@ -59,6 +59,8 @@ export class GameState {
     this.gear = only(s.gear, GEAR);
     this.gems = only(s.gems, GEMS);
     this.doc = s.doc ? 1 : 0;
+    this.net = num(s.net, 0); // internet tarifi tugaydigan vaqt
+    this.soliq = num(s.soliq, 0); // keshbek olingandagi "jami topilgan"
     this.neat = num(s.neat, 0); // shu vaqtgacha ozoda ko'rinadi
     this.seen = obj(s.seen);
     this.n = { ...obj(s.n), by: { ...obj(s.n?.by) } }; // sanoqlar: topshiriqlar uchun
@@ -128,6 +130,12 @@ export class GameState {
   }
   fineCost(off = 0) {
     return Math.round((this.fines * (1 - off)) / 1000) * 1000;
+  }
+  // bir qismini to'lash
+  payPart(n) {
+    if (!this.pay(n)) return false;
+    this.fines = Math.max(0, this.fines - n);
+    return true;
   }
   payFines(off = 0) {
     if (!this.pay(this.fineCost(off))) return false;
@@ -350,6 +358,7 @@ export class GameState {
       ...(q.free && { free: 1 }), // menyudan bepul tanlangan: sotilmaydi
       ...(q.tune > 0 && !q.free && { tune: clamp(Math.floor(num(q.tune, 0)), 0, TUNE.length) }),
       ...(q.care > 0 && !q.free && { care: num(q.care, 0) }),
+      ...(q.korik > 0 && { korik: num(q.korik, 0) }),
     };
   }
   get tank() {
@@ -392,6 +401,33 @@ export class GameState {
     if (!c || !this.pay(c)) return false;
     q.tune = (q.tune || 0) + 1;
     return true;
+  }
+  // texnik ko'rik: shu mashinaga, muddatli
+  get korik() {
+    return (this.cars[this.car].korik || 0) > this.play;
+  }
+  tekshir({ p, days }) {
+    if (this.korik || !this.pay(p)) return false;
+    this.cars[this.car].korik = this.play + days * DAY;
+    return true;
+  }
+  // tezkor internet tarifi
+  get tarif() {
+    return this.net > this.play;
+  }
+  ulan({ p, days }) {
+    if (this.tarif || !this.pay(p)) return false;
+    this.net = this.play + days * DAY;
+    return true;
+  }
+  // soliq keshbeki: oxirgi olgandan beri topilgan puldan. ol: kartaga o'tkazish
+  keshbek({ k, max }, ol) {
+    const n = Math.min(max, Math.floor(((this.earned - this.soliq) * k) / 1000) * 1000);
+    if (ol && n > 0) {
+      this.soliq = this.earned;
+      this.gift(n);
+    }
+    return Math.max(0, n);
   }
   careCost() {
     return this.cars[this.car].free ? 0 : Math.round((GARAGE[this.car].price * CARE.p) / 1e4) * 1e4;

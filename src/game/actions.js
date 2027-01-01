@@ -5,6 +5,7 @@ import { services } from './xizmat.js';
 import { homeActions } from './home.js';
 import { davolash, holat } from '../tibbiyot.js';
 import { tashxis, ustaxona } from '../servis.js';
+import { hisob, murojaat } from '../idora.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -87,6 +88,7 @@ export function actions(b, g) {
       say('Xayrli tong', 2000);
     });
   davolash(b, g, add);
+  murojaat(b, g, add);
   if (shop.wear) add('Kiyimlar', 'ko‘ylak, shim, do‘ppi, kurtka', '', () => g.wardrobe(b, false));
   if (shop.study)
     add('Dars olish', som(shop.study), s.energy < 30 ? 'Juda charchagansiz' : poor(shop.study), () => {
@@ -149,9 +151,9 @@ export function actions(b, g) {
 
 // Egalik haqidagi qatorlar
 export function facts(b, s) {
-  if (b.joy) return holat(b, s);
+  if (b.joy) return [...holat(b, s), ...hisob(b, s)];
   const q = s.biz[b.id],
-    avto = tashxis(b, s);
+    avto = [...tashxis(b, s), ...hisob(b, s)];
   if (!q)
     return [
       ...avto,

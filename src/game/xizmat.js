@@ -1,5 +1,5 @@
-// Ilgari xizmati yo'q bizneslar: pochta, elektronika, go'zallik, gullar, zargarlik, madaniyat, kassa, idora, vokzal.
-import { GEAR, GEMS, VISIT, NEAT, DOC, ITEMS, BAG_MAX, LAW, som } from './config.js';
+// Ilgari xizmati yo'q bizneslar: pochta, elektronika, go'zallik, gullar, zargarlik, madaniyat, kassa, vokzal. Idoralar: src/idora.js
+import { GEAR, GEMS, VISIT, NEAT, ITEMS, BAG_MAX, LAW, som } from './config.js';
 
 const STATION = ['vokzal', 'avtovokzal'];
 export const isStation = (b) => STATION.includes(b.type);
@@ -102,13 +102,6 @@ export function services(b, g, add) {
       () => s.payDues() && say('Kredit to‘lovi qabul qilindi', 1600),
     );
   }
-  if (b.type === 'idora')
-    add(
-      `${DOC.n}\nbizneslar tushumi +${Math.round(DOC.gain * 100)}%`,
-      som(DOC.p),
-      s.doc ? 'sizda bor' : poor(DOC.p),
-      () => s.buyDoc() && say('Guvohnoma tayyor', 1600),
-    );
   if (b.type === 'xizmat')
     add(
       'Mashinani mayda ta’mirlash',

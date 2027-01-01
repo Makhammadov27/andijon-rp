@@ -13,6 +13,7 @@ const extra = [
   'bog',
   'shifoxona',
   'servis',
+  'idora',
 ].filter((n) => existsSync(new URL(`public/models/${n}.glb`, import.meta.url)));
 
 // Nisbiy yo'llar: dist papkasi saytning istalgan joyida, GitHub Pages'da ham ishlaydi

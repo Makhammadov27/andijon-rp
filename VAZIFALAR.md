@@ -49,6 +49,8 @@ Qissa: olti qahramon, 12 bob va takroriy ishlar. Suhbatlar, qadamlar va haqlar `
 
 Avtoservis va avtomoyka: ish tartibi va xonalari `src/servis.js` da, ko'targich, portal, usta, suv va uchqun harakati `src/servis-view.js` da. Nosozlik ikki xil hisoblanadi: kuzov (avariyadan) va motor bilan yurish qismi (yurgan yo'ldan), `state.nosoz`. Jihozlari `public/models/servis.glb` dan olinadi, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-servis.mjs`.
 
+Davlat idoralari: `src/idora.js`. Turi nomidan aniqlanadi (`idoraKind`): IIB va DAN, sud, fuqarolik idorasi; fuqarolik idorasining xizmati sohasiga qarab (`soha`). Narx, muddat va imkonlar `IDORA` da. Jihozlari `public/models/idora.glb` dan, qolgani `shifoxona.glb` dan, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-idora.mjs`.
+
 ## Qolgan ishlar
 
 | Ish | Izoh |

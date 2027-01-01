@@ -182,7 +182,11 @@ const act = (g, b, re) => actions(b, g).find((a) => re.test(a.n)),
   const g0 = s.gross(b),
     debt = s.biz[b.id].debt;
   ok('kassada kredit to‘lovi', press(g, one('kassa'), /Kredit/) && s.biz[b.id].debt < debt);
-  press(g, one('idora'), /guvohnoma/);
+  press(
+    g,
+    B.find((q) => /hokimligi/.test(q.name)),
+    /guvohnoma/,
+  );
   ok('guvohnoma tushumni oshiradi', s.gross(b) > g0 * 1.04);
   s.drop(b);
 }
@@ -328,7 +332,9 @@ const act = (g, b, re) => actions(b, g).find((a) => re.test(a.n)),
   const g = game(d);
   ok(
     'har telefon sahifasi 9 tugmadan oshmaydi',
-    ['main', 'work', 'quest', 'nav', 'me', 'sos', 'garage', 'bag'].every((p) => PAGES[p](g).items.length <= 9),
+    ['main', 'work', 'quest', 'nav', 'me', 'sos', 'garage', 'bag'].every(
+      (p) => PAGES[p](g).items.length <= 9,
+    ),
   );
 }
 

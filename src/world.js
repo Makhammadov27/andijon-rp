@@ -27,6 +27,7 @@ import { Weather, GREY } from './weather.js';
 import { Room, roomKind } from './interior.js';
 import { tibKind } from './tibbiyot.js';
 import { servisKind } from './servis.js';
+import { idoraKind } from './idora.js';
 import { birlashtir, uzoqKuzov, yaqinKuzov } from './kuzov.js';
 
 const TILE = 160,
@@ -1319,11 +1320,12 @@ export class World {
       b,
       man: this.people.m[0][0].map((m) => m.geometry),
       lods: this.A.lods,
-      xona: tibKind(b)
-        ? { ...this.A.xona, ...this.A.shifoxona }
-        : servisKind(b)
-          ? { ...this.A.xona, ...this.A.servis }
-          : this.A.xona,
+      xona: {
+        ...this.A.xona,
+        ...((tibKind(b) || idoraKind(b)) && this.A.shifoxona),
+        ...(idoraKind(b) && this.A.idora),
+        ...(servisKind(b) && this.A.servis),
+      },
       parts: { erkak: this.A.man, ...this.A.folk },
       ...o,
       folk: this.A.folk,

@@ -10,6 +10,7 @@ import { GameUi, PAGES, el, list } from './ui.js';
 import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
 import { ISH } from '../servis.js';
+import { IDORA } from '../idora.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
 import { tibKind } from '../tibbiyot.js';
@@ -304,9 +305,10 @@ export function createGame(h) {
       g.dress();
       say(`${WEAR[t].n}: ${WEAR[t].c[i][0]}`, 1300);
     },
+    sud: null, // shikoyat arizasi qabul qilingan sud
     navbat: null, // shifokor navbatiga yozilgan muassasa
     // palatada yotqizib davolash: ekran qorayadi, keyin karavot yonida turadi
-    async yotqiz(t, fn) {
+    async yotqiz(t, fn, joy = true) {
       if (busy) return;
       busy = true;
       document.querySelector('#panel').hidden = true;
@@ -314,7 +316,7 @@ export function createGame(h) {
         .blackout(t, () => {
           fn();
           const r = world.room;
-          if (r?.yotoq) man.reset(...r.yotoq, 0, r.y);
+          if (joy && r?.yotoq) man.reset(...r.yotoq, 0, r.y);
           save();
         })
         .finally(() => (busy = false));
@@ -550,6 +552,7 @@ export function createGame(h) {
     },
   };
   const fine = (t, n) => {
+    if (state.korik && !rent) n = Math.round((n * (1 - IDORA.korik.off)) / 1000) * 1000; // ko'rikdan o'tgan
     state.fines += n;
     tone(880, 440);
     say(`${t}\njarima ${som(n)}`, 3200);
