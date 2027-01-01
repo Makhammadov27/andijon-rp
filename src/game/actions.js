@@ -6,6 +6,7 @@ import { homeActions } from './home.js';
 import { davolash, holat } from '../tibbiyot.js';
 import { tashxis, ustaxona } from '../servis.js';
 import { hisob, murojaat } from '../idora.js';
+import { korgazma, tashrif } from '../madaniyat.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -19,6 +20,7 @@ export function actions(b, g) {
     car = () => (g.carNear(b) ? '' : 'Mashinani yaqinroq qo‘ying');
 
   if (ustaxona(b, g, add)) return A;
+  if (tashrif(b, g, add)) return A;
   if (mine) {
     add('Kassani olish', som(Math.floor(mine.till)), mine.till < 1000 ? 'Kassa bo‘sh' : '', () =>
       say('+' + som(s.collect(b.id)), 1600),
@@ -151,9 +153,9 @@ export function actions(b, g) {
 
 // Egalik haqidagi qatorlar
 export function facts(b, s) {
-  if (b.joy) return [...holat(b, s), ...hisob(b, s)];
+  if (b.joy) return [...holat(b, s), ...hisob(b, s), ...korgazma(b, s)];
   const q = s.biz[b.id],
-    avto = [...tashxis(b, s), ...hisob(b, s)];
+    avto = [...tashxis(b, s), ...hisob(b, s), ...korgazma(b, s)];
   if (!q)
     return [
       ...avto,

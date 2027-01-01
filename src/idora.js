@@ -431,8 +431,14 @@ const SHAKL = {
   },
 };
 // Jihozni qo'yadi va yo'lni to'sadi. y > 0: devorga osilgan yoki supada, yo'lni to'smaydi
-function qoy(k, n, x, z, ry = 0, { y = 0, col = null, tos = true } = {}) {
-  const [w, h, d] = IDORA_JIHOZ[n] || JIHOZ[n],
+// Boshqa bo'limlar (src/madaniyat.js) o'z jihozini qo'shadi, qo'yish tartibi hammasiga bir xil
+const BOSHQA = {};
+export function jihozQosh(olcham, shakl) {
+  Object.assign(BOSHQA, olcham);
+  Object.assign(SHAKL, shakl);
+}
+export function qoy(k, n, x, z, ry = 0, { y = 0, col = null, tos = true } = {}) {
+  const [w, h, d] = IDORA_JIHOZ[n] || JIHOZ[n] || BOSHQA[n],
     c = Math.cos(ry),
     s = Math.sin(ry),
     at = (a, b) => [x + c * a + s * b, z - s * a + c * b];

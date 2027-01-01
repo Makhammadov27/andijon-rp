@@ -219,8 +219,6 @@ export const GEMS = {
 };
 export const GEM = { swing: 0.16, fee: 0.05, pawn: 0.85 }; // narx tebranishi, zargar ulushi, lombard
 export const VISIT = {
-  muzey: { n: 'Muzeyni ko‘rish', p: 30_000, xp: 60, t: 'Qiziqarli ekan' },
-  madaniyat: { n: 'Tomosha ko‘rish', p: 50_000, xp: 80, t: 'Zo‘r tomosha bo‘ldi' },
   yodgorlik: { n: 'Tarixi bilan tanishish', p: 0, xp: 35, t: 'Andijon tarixi boy' },
 };
 export const NEAT = {

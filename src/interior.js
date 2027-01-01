@@ -8,6 +8,9 @@ import { KINDS, kindOf, sitting, standing, dye } from './odamlar.js';
 import { SELLER } from './rasta.js';
 import { TIB, TIB_SIZE, tibKind } from './tibbiyot.js';
 import { IDORALAR, IDORA_SIZE, idoraKind } from './idora.js';
+import { MADANIYAT, MAD_SIZE, madaniyatKind } from './madaniyat.js';
+import { Tomosha } from './madaniyat-view.js';
+import { afisha, rasm } from './manzara.js';
 import { JOY, SERVIS, SERVIS_SIZE, servisKind } from './servis.js';
 import { Ustaxona } from './servis-view.js';
 import { signTexture } from './textures.js';
@@ -24,7 +27,7 @@ const KIND = {
 const OF = {};
 for (const k in KIND) for (const t of KIND[k].split(' ')) OF[t] = k;
 // Biznesning xonasi bormi
-export const roomKind = (b) => OF[b?.type] || tibKind(b) || servisKind(b) || idoraKind(b);
+export const roomKind = (b) => OF[b?.type] || tibKind(b) || servisKind(b) || idoraKind(b) || madaniyatKind(b);
 
 // yarim kengligi, orqa devor, eshik devori, balandligi (kassa oldi 0, 0)
 export const SIZE = {
@@ -36,6 +39,7 @@ export const SIZE = {
   ...TIB_SIZE,
   ...SERVIS_SIZE,
   ...IDORA_SIZE,
+  ...MAD_SIZE,
 };
 const FLOOR = {
   dokon: ['tile', '#d9d6ce', '#c7c3b9'],
@@ -51,6 +55,11 @@ const FLOOR = {
   iib: ['tile', '#cfd2d3', '#b3b8ba'],
   sud: ['wood', '#8f6138', '#754c29'],
   idora: ['tile', '#d8d3c8', '#c0b9aa'],
+  kino: ['tile', '#6a6670', '#57535e'],
+  teatr: ['wood', '#8a5a34', '#6f4526'],
+  muzey: ['wood', '#b08a5c', '#967248'],
+  kutubxona: ['wood', '#a67a4a', '#8a6238'],
+  vokzal: ['tile', '#d3d0c8', '#b7b3a8'],
 };
 const WALL = {
   dokon: 0xeeeae0,
@@ -66,6 +75,11 @@ const WALL = {
   iib: 0xdde5ea,
   sud: 0xece4d4,
   idora: 0xebe7dc,
+  kino: 0x7d5f70,
+  teatr: 0xdcc3a0,
+  muzey: 0xece7da,
+  kutubxona: 0xeadfc8,
+  vokzal: 0xe6e6df,
 };
 const PROD = {
   dorixona: [0xf4f7f5, 0x2f9d62, 0xdfeee6, 0x3f8fc0, 0xf4f7f5, 0xe0574a],
@@ -159,6 +173,7 @@ class Kit {
     this.lit = [];
     this.solid = [];
     this.shisha = []; // shaffof oynalar
+    this.rasmlar = []; // devordagi rasm va afishalar
     this.qismlar = {}; // harakatlanadigan qismlar: nomi -> alohida yig'uvchi
   }
   // tik turgan shaffof oyna: eni, balandligi, markazi, pasti
@@ -555,6 +570,7 @@ const MAKE = {
   tish: TIB.tish,
   ...SERVIS,
   ...IDORALAR,
+  ...MADANIYAT,
 };
 
 export class Room {
@@ -569,14 +585,14 @@ export class Room {
     this.b = b;
     this.y = Y0;
     [this.x, this.z] = b.interaction.p;
-    MAKE[kind](k, S, b, seed);
+    MAKE[kind](k, S, b, seed, o.holat?.()?.today || 0);
     this.solid = k.solid;
     // kassadan boshqa joylar: shifokor stoli. Har biri o'z amallari bilan alohida "biznes" bo'lib ko'rinadi
     this.spots = (k.spots || []).map((q) => ({
       x: this.x + q.x,
       z: this.z + q.z,
       r: q.r,
-      b: { ...b, id: b.id + '/' + q.joy, bosh: b.id, joy: q.joy, joyi: q.n },
+      b: { ...b, id: b.id + '/' + q.joy, bosh: b.id, joy: q.joy, joyi: q.n, izoh: q.izoh },
     }));
     this.yotoq = k.yotoq && [this.x + k.yotoq[0], this.z + k.yotoq[1]];
     const G = (this.group = new THREE.Group());
@@ -773,6 +789,21 @@ export class Room {
         -S.b + (kind === 'dokon' ? 0.3 : 0.12),
       );
       if (kind === 'bank') s.position.set(0, S.h - 0.4, -1.3);
+      if (k.nom) {
+        s.position.set(...k.nom);
+        s.scale.setScalar(k.nom[3] / w);
+      }
+    }
+    // devordagi rasmlar
+    for (const q of k.rasmlar) {
+      const t = new THREE.CanvasTexture(q.rasm ? rasm(q.rasm) : afisha(...q.afisha)),
+        m = new THREE.MeshLambertMaterial({ map: t }),
+        s = mesh(new THREE.PlaneGeometry(q.w, q.h), m);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      this.own.push(t, m);
+      s.position.set(q.x, q.y + q.h / 2, q.z);
+      s.rotation.y = q.ry;
     }
     // xona yozuvlari: shiftdan osilgan
     for (const [n, x, zz] of k.signs || []) {
@@ -852,6 +883,20 @@ export class Room {
       }
       this.usta = new Ustaxona({ room: this, kind, qism, car: o.car, parts: o.parts, holat: o.holat });
     }
+    // kino, teatr va vokzal: ekran, sahna, qatnov tablosi
+    if (k.ekran)
+      this.usta = new Tomosha({
+        room: this,
+        k,
+        qism,
+        parts: o.parts,
+        holat: o.holat,
+        say: o.say,
+        nur: (v) => {
+          lit.color.setScalar(v);
+          o.nur?.(v);
+        },
+      });
     scene.add(G);
 
     // yurish: xarita o'rniga shu xona (Walker.map)

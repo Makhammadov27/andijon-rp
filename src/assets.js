@@ -188,6 +188,7 @@ export async function loadAssets(low, tick) {
   more('xona').then((o) => (A.xona = o)); // ichki jihozlar kutilmaydi: biznesga kirguncha yuklanib bo'ladi
   more('servis').then((o) => (A.servis = o)); // ko'targich, asbob javoni, moyka cho'tkasi
   more('idora').then((o) => (A.idora = o)); // IIB, sud va boshqa idoralar jihozlari
+  more('madaniyat').then((o) => (A.madaniyat = o)); // kreslo, parda, vitrina, kitob javoni, tablo
   more('shifoxona').then((o) => (A.shifoxona = o)); // shifoxona, stomatologiya va tug'ruqxona jihozlari
   return A;
 }

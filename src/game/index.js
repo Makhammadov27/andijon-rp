@@ -11,6 +11,7 @@ import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
 import { ISH } from '../servis.js';
 import { IDORA } from '../idora.js';
+import { isStation } from './xizmat.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
 import { tibKind } from '../tibbiyot.js';
@@ -207,6 +208,7 @@ export function createGame(h) {
     dl.prepend(
       ...facts(biz, state).map(([k, x]) => {
         const r = el('div');
+        if (x.length > 44) r.className = 'matn';
         r.append(el('dt', '', k), el('dd', '', x));
         return r;
       }),
@@ -339,6 +341,36 @@ export function createGame(h) {
       man.h = Math.atan2(u.x + world.room.x - man.x, u.z + world.room.z - man.z);
       h.look?.(man.h + 0.32); // o'yinchining orqasi mashinani to'smasin
       say(k === 'yuvish' ? 'Moyka ishlayapti' : 'Usta ishga tushdi', 2000);
+    },
+    // kino va teatr: o'yinchi kresloga o'tiradi, tugagach fn
+    chipta: null,
+    tomosha(q, fn) {
+      const tugadi = () => {
+        fn();
+        g.syncTime();
+        api.emit('game', { t: 'ustabitdi' });
+        refresh();
+        save();
+      };
+      if (!world.room?.usta?.boshla?.(q, tugadi)) return tugadi();
+      document.querySelector('#panel').hidden = true;
+      man.fwd = 0;
+      h.look?.(Math.PI, 0);
+    },
+    // marshrutka: boshqa vokzalga
+    vokzallar: (b) => api.businesses.filter((q) => isStation(q) && q.access.ok && q.id !== b.id),
+    async bor(t, q) {
+      if (busy) return;
+      busy = true;
+      document.querySelector('#panel').hidden = true;
+      await ui
+        .blackout(t, async () => {
+          await h.teleport(...q.interaction.p, q.entrance.h, { car: false });
+          state.vaqt(25);
+          g.syncTime();
+          save();
+        })
+        .finally(() => (busy = false));
     },
     syncTime() {
       timeBy = true;

@@ -479,6 +479,15 @@ body::after {
   border-top: 1px solid #dde3ea;
   font-size: 15px;
 }
+#panel dl .matn {
+  display: block;
+}
+#panel dl .matn dd {
+  margin: 3px 0 0;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.4;
+}
 #panel dd {
   font-weight: 650;
   text-align: right;

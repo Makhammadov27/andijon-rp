@@ -332,6 +332,21 @@ export class Ambient {
     s.start(t, Math.random() * 1.5);
     s.stop(t + len);
   }
+  // yumshoq, sekin so'nadigan nota
+  nota(f, len, vol) {
+    const c = this.snd.c,
+      t = c.currentTime,
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + len);
+    o.connect(g).connect(this.snd.bus.fx.gate);
+    o.start(t);
+    o.stop(t + len);
+  }
   chirp(vol) {
     const c = this.snd.c,
       p = c.createStereoPanner(),
@@ -391,6 +406,25 @@ export class Ambient {
       const b = usta.zarb === 'bolga';
       this.puff(b ? 1250 : 2100, b ? 0.11 : 0.05, b ? 0.16 : 0.1, 'bandpass', snd.bus.fx.gate, b ? 5 : 3);
       this.zarb = b ? 0.7 : 0.14 + (Math.random() < 0.12 ? 0.9 : 0);
+    }
+    // kino va teatr: sekin kuy va qarsak
+    if (usta.musiqa && (this.kuy = (this.kuy || 0) - dt) <= 0) {
+      const n = (this.kuyN = (this.kuyN || 0) + 1),
+        L = [0, 2, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0];
+      this.nota(262 * 2 ** (L[n % 12] / 12), 1.6, 0.05);
+      if (n % 4 === 0) this.nota(131 * 2 ** (L[(n * 5) % 12] / 12), 2.6, 0.045);
+      this.kuy = n % 4 === 3 ? 0.95 : 0.48;
+    }
+    if (usta.qarsak && (this.qars = (this.qars || 0) - dt) <= 0) {
+      this.puff(
+        1300 + Math.random() * 900,
+        0.05,
+        0.05 + Math.random() * 0.05,
+        'bandpass',
+        snd.bus.fx.gate,
+        2,
+      );
+      this.qars = 0.02 + Math.random() * 0.06;
     }
     // atrof: sekundiga 5 marta yetadi
     if ((this.T -= dt) > 0) return;
