@@ -93,7 +93,7 @@ const levelsOf = (g) => {
 const uz = (g) => (g['name:uz'] || g.name || '').replace(/[ʻʼ’`‘]/g, "'").trim();
 
 // old: bundan oldin qurilgan bo'lak. Uning narsalari hisobga olinadi, lekin qayta chiqarilmaydi.
-function build({ els, BBOX, seed, taniqli, old = null }) {
+function build({ els, BBOX, seed, taniqli, old = null, svetofor = [] }) {
   const [minX, maxZ] = ll(BBOX.s, BBOX.w),
     [maxX, minZ] = ll(BBOX.n, BBOX.e);
   const PAD = 60;
@@ -497,12 +497,14 @@ function build({ els, BBOX, seed, taniqli, old = null }) {
   areas.sort((a, b) => ORDER[a.k] - ORDER[b.k] || b.A - a.A);
 
   // ---------- temir yo'l ----------
-  const rails = els
-    .filter((e) => e.type === 'way' && e.tags?.railway === 'rail' && !(old && old.rel.has(e.id)))
-    .map((e) => e.geometry.map(px))
-    .filter((p) => p.some((q) => inMap(q)));
+  const izlar = els
+      .filter((e) => e.type === 'way' && e.tags?.railway === 'rail')
+      .map((e) => ({ p: e.geometry.map(px), eski: old && old.rel.has(e.id) }))
+      .filter((q) => q.p.some((c) => inMap(c))),
+    rails = izlar.filter((q) => !q.eski).map((q) => q.p);
   const railGrid = new Grid(25);
-  rails.forEach((p) => {
+  // qo'shni bo'lakdan kirib kelgan rels ham hisobda: ustiga narsa qo'yilmaydi
+  izlar.forEach(({ p }) => {
     for (let i = 1; i < p.length; i++) railGrid.add([p[i - 1], p[i]], ...p[i - 1], ...p[i]);
   });
   const railDist = (x, z, r) => {
@@ -535,11 +537,132 @@ function build({ els, BBOX, seed, taniqli, old = null }) {
         ]);
     }
 
+  // Eski shaharda o'tish joylari xaritada belgilanmagan: katta chorraha, maktab, shifoxona, bozor va masjid oldiga
+  // hamda keng ko'chalarda har 350 metrga o'zimiz qo'yamiz
+  if (old) {
+    const len = (r) => r.pts.reduce((s, p, i) => s + (i ? dist(p, r.pts[i - 1]) : 0), 0),
+      // yo'lning boshidan s metrdagi nuqta: [x, z, ux, uz]
+      point = (r, s) => {
+        for (let i = 1; i < r.pts.length; i++) {
+          const a = r.pts[i - 1],
+            b = r.pts[i],
+            l = dist(a, b);
+          if (s <= l || i === r.pts.length - 1)
+            return [
+              a[0] + ((b[0] - a[0]) * s) / l,
+              a[1] + ((b[1] - a[1]) * s) / l,
+              (b[0] - a[0]) / l,
+              (b[1] - a[1]) / l,
+            ];
+          s -= l;
+        }
+      },
+      // yo'ldagi eng yaqin nuqta: [masofa, boshidan necha metr]
+      foot = (r, x, z) => {
+        let best = [1e9, 0],
+          L = 0;
+        for (let i = 1; i < r.pts.length; i++) {
+          const a = r.pts[i - 1],
+            b = r.pts[i],
+            l = dist(a, b) || 1e-6,
+            t = Math.max(0, Math.min(l, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / l)),
+            d = Math.hypot(a[0] + ((b[0] - a[0]) * t) / l - x, a[1] + ((b[1] - a[1]) * t) / l - z);
+          if (d < best[0]) best = [d, L + t];
+          L += l;
+        }
+        return best;
+      },
+      far = (x, z, R) => crossings.every((q) => Math.hypot(q[0] - x, q[1] - z) > R),
+      // joyi yaroqlimi: uchlari trotuarda, boshqa ko'cha, bino, temir yo'l va ko'prikdan narida
+      one = (r, s) => {
+        if (s < r.a + 3 || s > len(r) - r.b - 3) return null;
+        const [x, z, ux, uz] = point(r, s);
+        if (z >= maxZ - 20 || !inMap([x, z], -25) || onBridge(x, z, 6) || railDist(x, z, 20) < 14)
+          return null;
+        for (const o of [1, -1]) {
+          const X = x - uz * o * (r.w / 2 + 0.9),
+            Z = z + ux * o * (r.w / 2 + 0.9);
+          if (inBuilding(X, Z) || bDist(X, Z, 3)[0] < 0.8 || rDist(X, Z, 4, 4, r) < 0.4) return null;
+        }
+        return [r2(x), r2(z), Math.round(Math.atan2(ux, uz) * 1000) / 1000, r.w];
+      },
+      // ajratgichli ko'chada narigi yarmi bilan birga
+      put = (r, s, gap) => {
+        const q = one(r, s);
+        if (!q || !far(q[0], q[1], gap)) return false;
+        const L = [q];
+        if (r.o && r.c <= 1) {
+          const h = q[2];
+          for (const t of roads) {
+            if (t === r || !t.o || t.c > 1) continue;
+            const [d, k] = foot(t, q[0], q[1]);
+            if (d > 32 || d < 4) continue;
+            const [x, z, ux, uz] = point(t, k);
+            if (Math.sin(h) * ux + Math.cos(h) * uz > -0.9) continue;
+            if (Math.abs((x - q[0]) * Math.sin(h) + (z - q[1]) * Math.cos(h)) > 2) continue;
+            const e = one(t, k);
+            if (!e) return false;
+            L.push(e);
+            break;
+          }
+          if (L.length < 2) return false;
+        }
+        crossings.push(...L);
+        return true;
+      };
+    const big = roads.filter((r) => r.c <= 2 && !r.drv),
+      near = (x, z) => svetofor.some((j) => Math.hypot(j[0] - x, j[1] - z) < 45);
+    for (const e of els)
+      if (e.tags?.highway === 'traffic_signals') {
+        const p = px(e);
+        if (p[1] < maxZ && inMap(p) && !near(...p)) svetofor.push(p);
+      }
+    for (const j of svetofor)
+      for (const r of big)
+        for (const end of [0, 1]) {
+          const E = end ? r.pts.at(-1) : r.pts[0];
+          if (dist(E, j) > 30 || len(r) < 34) continue;
+          for (const o of [3.6, 6, 9]) {
+            const s = (end ? r.b : r.a) + o;
+            if (put(r, end ? len(r) - s : s, 11)) break;
+          }
+        }
+    const spot = (x, z, R, gap) => {
+      const L = big.map((r) => [...foot(r, x, z), r]).filter((q) => q[0] < R);
+      for (const [, s, r] of L.sort((a, b) => a[0] - b[0]).slice(0, 2))
+        for (const o of [0, 8, -8, 16, -16, 26, -26]) if (put(r, s + o, gap)) return;
+    };
+    for (const e of els) {
+      const g = e.tags || {};
+      if (
+        !/^(school|college|kindergarten|university|hospital|clinic|marketplace|place_of_worship|theatre)$/.test(
+          g.amenity || '',
+        ) &&
+        g.tourism !== 'museum'
+      )
+        continue;
+      const P =
+        e.type === 'node'
+          ? [px(e)]
+          : (e.geometry || e.members?.find((m) => m.geometry)?.geometry || []).map(px);
+      if (P.length)
+        spot(P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) => a + p[1], 0) / P.length, 110, 90);
+    }
+    for (const r of big) if (r.c <= 1) for (let s = 60; s < len(r) - 40; s += 25) put(r, s, 320);
+  }
+
   // ---------- daraxt, chiroq, devor ----------
   const trees = [],
     lamps = [],
     fences = [];
   const tGrid = new Grid(10);
+  // o'tish joyining ikki uchi daraxt va ustunlardan xoli
+  const zebra = (x, z) =>
+    crossings.some(
+      (q) =>
+        Math.hypot(q[0] - x, q[1] - z) < q[3] / 2 + 3.5 &&
+        Math.abs((x - q[0]) * Math.sin(q[2]) + (z - q[1]) * Math.cos(q[2])) < 3,
+    );
   const freeTree = (x, z, gap) => {
     for (const t of tGrid.near(x, z, gap)) if (Math.hypot(t[0] - x, t[1] - z) < gap) return false;
     return true;
@@ -552,6 +675,7 @@ function build({ els, BBOX, seed, taniqli, old = null }) {
       inBuilding(x, z) ||
       railDist(x, z, 6) < 4 ||
       onBridge(x, z, 3) ||
+      (old && zebra(x, z)) ||
       !freeTree(x, z, gap)
     )
       return;
@@ -597,7 +721,12 @@ function build({ els, BBOX, seed, taniqli, old = null }) {
           o = (h + 0.7) * sd,
           X = x + nx * o,
           Z = z + nz * o;
-        if (!(old && Z >= maxZ) && rDist(X, Z, 4) > 0.4 && !inBuilding(X, Z) && !onBridge(X, Z, 1))
+        if (
+          !(old && (Z >= maxZ || zebra(X, Z))) &&
+          rDist(X, Z, 4) > 0.4 &&
+          !inBuilding(X, Z) &&
+          !onBridge(X, Z, 1)
+        )
           lamps.push([r2(X), r2(Z), Math.round(Math.atan2(-nx * sd, -nz * sd) * 1000) / 1000]);
       });
     }
@@ -826,6 +955,7 @@ function build({ els, BBOX, seed, taniqli, old = null }) {
     areas,
     names,
     crossings,
+    svetofor,
     trees,
     lamps,
     fences,
@@ -917,6 +1047,13 @@ const shimol = build({
   seed: 60170200,
   taniqli: ESKI,
   old: markaz,
+  // xaritada svetofori belgilanmagan, lekin keng ko'chalar kesishib tiqilib qoladigan chorrahalar, metrda
+  svetofor: [
+    [-1235, -3273, 1], // qayrilish joyi: ikki tomonga navbat bilan yonadi
+    [-241, -2398],
+    [-546, -2130],
+    [1204, -1633],
+  ],
 });
 // markazning shimoliy chegarasidan oshib o'tgan narsalari olinadi: u yerni endi ikkinchi bo'lak to'ldiradi
 const chek = markaz.bounds[1],

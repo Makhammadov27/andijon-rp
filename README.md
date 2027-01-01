@@ -5,7 +5,7 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 ![Vokzal oldi](docs/ekran.jpg)
 
 - 28 mingdan ortiq bino (vokzaldan eski shahargacha), haqiqiy ko'cha nomlari va konturlari (OpenStreetMap)
-- 120 dan ortiq alohida modellangan bino: vokzal, Devonaboy masjidi, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
+- 135 dan ortiq alohida modellangan bino: vokzal, Devonaboy masjidi, viloyat hokimligi, drama teatri, Jome majmuasi, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
 - 639 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman

@@ -39,7 +39,8 @@ export class Nav {
       if (r.c <= 4)
         for (const k of [0, r.p.length - 2]) {
           const i = this.id(r.p[k], r.p[k + 1]);
-          if (this.E[i].length === 1) ends.push([i, r]);
+          // ikki kirish yo'lining umumiy uchi ham uch hisoblanadi
+          if (new Set(this.E[i].map((e) => e[0])).size === 1) ends.push([i, r]);
         }
     for (const [i, r] of ends) {
       const x = this.X[i],
@@ -47,7 +48,8 @@ export class Nav {
       let bd = Infinity,
         best = null;
       this.map.road.each(x, z, 14, (q) => {
-        if (q.r === r || (q.h0 !== undefined && Math.max(q.h0, q.h1) > 0.6)) return;
+        if (q.r === r || (q.ax === x && q.az === z) || (q.bx === x && q.bz === z)) return;
+        if (q.h0 !== undefined && Math.max(q.h0, q.h1) > 0.6) return;
         const dx = q.bx - q.ax,
           dz = q.bz - q.az,
           t = Math.max(0, Math.min(1, ((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1))),

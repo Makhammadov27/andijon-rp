@@ -15,6 +15,7 @@ export const AID = {
   start: 15, // chiqqandagi tezligi
   see: 170, // o'yinchidan uzoqdagi avariyaga chaqirilmaydi
   call: 0.3, // shuncha soniyada xabar beriladi
+  good: 7, // shuncha soniyada yetib keladigan joy yaxshi hisoblanadi
   seek: 0.8, // shuncha soniya eng qulay joy qidiriladi
   hop: 4.5, // shundan keyin ham ko'rinmay kelayotgan bo'lsa yaqinroqdan chiqadi
   late: 60, // shuncha soniyada kelmasa bekor bo'ladi
@@ -137,25 +138,27 @@ export class Rescue extends Smart {
     L.at = this.tick;
     for (let i = 0; i < 3; i++) {
       const far = q.hop ? Math.max(AID.near + 15, AID.far - q.hop * 40) : AID.far,
-        // yashirin joy topilmasa (ko'prikda hammasi ko'rinadi), uzoqroqdan so'nib chiqib keladi
-        open = q.t > AID.call + AID.seek + 0.3 && !L.length,
+        // yashirin joy topilmasa (ko'prikda hammasi ko'rinadi) yoki hammasi sekin bo'lsa, uzoqroqdan so'nib chiqib keladi
+        open = q.t > AID.call + AID.seek * 0.6 && i === 2 && !(L[0]?.e < AID.good);
+      let n = null;
+      for (let k = 0; k < 12 && !n; k++)
         n = this.nook(
           p.x,
           p.z,
-          q.hop ? 25 : AID.near,
+          open ? AID.show - 10 : q.hop ? 25 : AID.near,
           open ? AID.show + 70 : far,
           env,
           open ? AID.show : 40,
           open,
-        ),
-        way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: n[3], by: p.y || 0 });
+        );
+      const way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: n[3], by: p.y || 0 });
       if (!way || way.len > AID.loop + clamp(q.t - 2.5, 0, 6) * 20 || way.len < 18) continue;
       // shu yerdan chiqib kelolmagan bo'lsa, boshqa tomondan keladi
       if (q.bad?.some((b) => Math.hypot(b[0] - n[0], b[1] - n[1]) < 28)) continue;
       // boshida orqaga burilishi kerak bo'lgani tashlanadi
       const [tx, tz] = this.ahead({ x: n[0], z: n[1], path: way.p }, 12);
       if (Math.abs(wrap(Math.atan2(tx - n[0], tz - n[1]) - n[2])) > 1) continue;
-      L.push({ e: way.len / 18 + this.crowd(way.p, null) * 0.8, n });
+      L.push({ e: this.eta(way.p, AID.max[q.kind], AID.start) + this.crowd(way.p, null) * 0.8, n });
       L.sort((a, b) => a.e - b.e);
       if (L.length > 12) L.pop();
     }
@@ -183,7 +186,11 @@ export class Rescue extends Smart {
       for (const c of T.cars) {
         if (!c.police || c.free || Math.hypot(c.x - p.x, c.z - p.z) > 110) continue;
         const way = this.nav.route(c.x, c.z, p.x, p.z, { h: c.h, y: c.y, by: p.y || 0 });
-        if (!way || way.len / 18 + this.crowd(way.p, c) * 0.8 + 1 > (q.pool[0]?.e ?? 9)) continue;
+        if (
+          !way ||
+          this.eta(way.p, AID.max.patrul, c.v) + this.crowd(way.p, c) * 0.8 + 0.5 > (q.pool[0]?.e ?? 9)
+        )
+          continue;
         this.join(c);
         Object.assign(c, { aid: q });
         q.car = c;
@@ -219,7 +226,8 @@ export class Rescue extends Smart {
     }
     const b = this.pick(q, env);
     // qancha uzoq ushlansa, shuncha uzoqroq joy ham ma'qul
-    if (!b || b.e > left / 14 + Math.max(0, q.t - 9) * 0.5) return;
+    const rest = Math.max(left / 14, car.path ? this.eta(car.path, AID.max[q.kind], car.v) - 1 : 0);
+    if (!b || b.e > rest + Math.max(0, q.t - 9) * 0.5) return;
     q.bad = [...(q.bad || []).slice(-1), q.from || b.n]; // oxirgi ikkitasi: eskisi bo'shagan bo'lishi mumkin
     q.from = b.n;
     q.next = q.t + b.e + 2.5; // yangi joydan yetib olishiga vaqt beriladi
@@ -351,7 +359,7 @@ export class Rescue extends Smart {
     if (!s) this.reach(car, dt, p.x, p.z, p.y, stop, AID.max[q.kind]);
     q.slow = car.v < 0.8 && d < 28 ? q.slow + dt : Math.max(0, q.slow - dt);
     // yo'l band bo'lsa qolganini piyoda boradi
-    if (!((left < 1.6 && car.v < 1.5) || (!s && d < stop + 2 && car.v < 0.8) || q.slow > 1)) return false;
+    if (!((left < 2.2 && car.v < 2.5) || (!s && d < stop + 2 && car.v < 0.8) || q.slow > 1)) return false;
     q.st = 'work';
     Object.assign(car, { path: null, rev: null });
     this.on.come?.(q);

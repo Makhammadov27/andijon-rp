@@ -112,16 +112,26 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
   ok('xizmat mashinalari kam uriladi', hit <= N.crash * 2, hit);
 }
 // ---------- tez kelishi, yo'l bo'shatishi, yo'qolishi ----------
-{
+const ESKI = {
+  devonaboy: null,
+  'viloyat hokimligi': [-598, -2600],
+  'dehqon bozori': [-920, -3200],
+  'jome majmuasi': [-940, -3450],
+  'bilol masjidi': [1100, -2020],
+};
+for (const [old, L0] of [
+  ['', ['vokzal', 'bobur-haykali', 'yangi-bozor', 'giotto', 'bolalar-bogi', 'korzinka']],
+  ['eski shahar: ', Object.keys(ESKI)],
+]) {
   const come = { tez: [], patrul: [] },
     gone = [],
     jam = [];
   let crash = 0,
     pop = 0,
     back = 0;
-  for (const id of ['vokzal', 'bobur-haykali', 'yangi-bozor', 'giotto', 'bolalar-bogi', 'korzinka'])
+  for (const id of L0)
     for (let k = 0; k < 4; k++) {
-      const q = scene(id),
+      const q = scene(id, ESKI[id]),
         { env } = q,
         L = q.T.cars.filter(
           (c) =>
@@ -186,18 +196,18 @@ ok('oqimda xizmat mashinasi yurmaydi', specOf(TEZ).id === 'tez' && specOf(EVAK).
     ['patrul', 'patrul'],
   ])
     ok(
-      n + ' 10 soniyada yetib keladi',
+      old + n + ' 10 soniyada yetib keladi',
       come[k].length >= crash * 0.7 && mid(come[k]) < 10 && fast(come[k]) >= come[k].length * 0.7,
       `${fast(come[k])} / ${come[k].length}, o‘rtacha ${mid(come[k])?.toFixed(1)} s`,
     );
-  ok('ko‘z oldida birdan paydo bo‘lmaydi', pop === 0, pop);
+  ok(old + 'ko‘z oldida birdan paydo bo‘lmaydi', pop === 0, pop);
   ok(
-    'ishi tugagach yo‘qoladi',
+    old + 'ishi tugagach yo‘qoladi',
     gone.length >= crash && Math.max(...gone) < AWAY.max + AWAY.fade + 0.3,
     `${gone.length} ta, eng ko‘pi ${Math.max(...gone).toFixed(1)} s`,
   );
   const stuck = jam.reduce((a, b) => a + b, 0) / jam.length;
-  ok('voqeadan keyin tirbandlik qolmaydi', stuck < 2, `o‘rtacha ${stuck.toFixed(1)} ta`);
+  ok(old + 'voqeadan keyin tirbandlik qolmaydi', stuck < 2, `o‘rtacha ${stuck.toFixed(1)} ta`);
   console.log('     orqaga yurilgan vaqt', (back * DT).toFixed(1), 's');
 }
 // ---------- ko'prik ustidagi avariya ----------

@@ -390,7 +390,11 @@ export class Traffic {
           if (p.r.hold && q.a > p.s + p.r.hold && q.a < p.s + p.r.n + 12) q.a = Math.ceil(p.s + p.r.hold) + 1;
     for (const q of c.zones)
       if (!q.ok)
-        for (const p of c.stops) if (p.s > q.a - 1 && p.s < q.a + 16 && p.s < q.b) q.a = Math.ceil(p.s + 1);
+        for (const p of c.stops) {
+          // chiqishdagi zebra hududni tugatadi: bo'lmasa qolgan 1-2 metr uchun yana ruxsat kutib, yo'lni to'sadi
+          if (p.zebra && p.s > q.a + 1 && p.s < q.b && q.b - p.s < 6) q.b = Math.floor(p.s);
+          else if (p.s > q.a - 1 && p.s < q.a + 16 && p.s < q.b) q.a = Math.ceil(p.s + 1);
+        }
   }
   // haqiqiy yo'l qaysi svetofor chizig'ini kesadi (qoida law.js dagi bilan bir xil)
   lamps(c) {
@@ -618,6 +622,15 @@ export class Traffic {
     }
     return false;
   }
+  // o turib qolgan va navbatda c ning orqasidami
+  after(o, c) {
+    for (let w = o, i = 0; i < 8; i++) {
+      if (w.v > 0.3 || !(w.gap < 3) || !w.who?.zones) return false;
+      w = w.who;
+      if (w === c) return true;
+    }
+    return false;
+  }
   ask(c, q) {
     // orasiga mashina sig'maydigan ketma-ket chorrahalar birga band qilinadi, bo'lmasa bir-birini kutib qolinadi
     const all = [q];
@@ -642,6 +655,8 @@ export class Traffic {
           return false;
         continue;
       }
+      // u aynan shu mashinaning orqasida turib qolgan: kutilsa ikkalasi ham qimirlamaydi
+      if (this.after(h.c, c)) continue;
       if (this.cross(c, q, h.c, h.q)) return false;
     }
     // chiqishda joy bo'lmasa kirilmaydi: keyingi to'xtash joyigacha hamma sig'ishi kerak

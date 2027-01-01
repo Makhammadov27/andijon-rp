@@ -212,11 +212,34 @@ seed = SEED * 7919 + 4;
 }
 // ---------- piyodalar ----------
 seed = SEED * 7919 + 5;
+// eski shahar chorrahalari tiqilib qolmaydi: 80 metr ichida 5 soniyadan ko'p turib qolganlar
+for (const [n, x, z] of [
+  ['masjid yoni', -1235, -3273],
+  ['N.Xakimov – Milliy Tiklanish', 1204, -1633],
+  ['–241, –2398', -241, -2398],
+]) {
+  for (const q of S.Z) q.busy = 0;
+  const T = new Traffic(S, { rng, max: 34 }),
+    env = { x, z, sees: () => false, block: [] };
+  let sum = 0;
+  for (let f = 0; f < 150 * 30; f++) {
+    T.step(DT, f * DT, env);
+    if (f % 30 === 0) sum += T.cars.filter((c) => c.stuck > 5 && Math.hypot(c.x - x, c.z - z) < 80).length;
+  }
+  ok(`eski shahar, ${n}: chorraha tiqilmaydi`, sum / 150 < 3.5, 'o‘rtacha ' + (sum / 150).toFixed(1) + ' ta');
+}
+ok(
+  'eski shaharda o‘tish joylari bor',
+  S.Z.filter((q) => q.z < -1360).length > 60,
+  S.Z.filter((q) => q.z < -1360).length,
+);
+
 {
   const W = new Walks(map, S.Z);
   for (const [id, mins] of [
     ['bolalar-bogi', 6],
     ['vokzal', 5],
+    ['devonaboy', 5],
   ]) {
     for (const q of S.Z) q.busy = 0;
     const [x, z] = at(id),

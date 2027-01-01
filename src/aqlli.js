@@ -273,6 +273,35 @@ export class Smart extends Driver {
       if (this.map.inside(env.x + ((x - env.x) * i) / d, env.z + ((z - env.z) * i) / d)) return true;
     return false;
   }
+  // yo'lni bosib o'tish vaqti, s: egri tor ko'cha qisqa bo'lsa ham sekin. v0: boshlanish tezligi
+  eta(P, max, v0 = 0) {
+    const Q = [],
+      D = 8;
+    let left = 0;
+    for (let i = 2; i < P.length; i += 2) {
+      const dx = P[i] - P[i - 2],
+        dz = P[i + 1] - P[i - 1],
+        L = Math.hypot(dx, dz);
+      for (; left < L; left += D) Q.push([P[i - 2] + (dx * left) / L, P[i - 1] + (dz * left) / L]);
+      left -= L;
+    }
+    const V = Q.map((q, i) => {
+      if (!i || i > Q.length - 2) return max;
+      const [a, b] = [Q[i - 1], Q[i + 1]],
+        k = Math.abs(wrap(Math.atan2(b[0] - q[0], b[1] - q[1]) - Math.atan2(q[0] - a[0], q[1] - a[1]))) / D;
+      return Math.min(max, Math.sqrt(Math.max(25, 6 / (k + 1e-3)))); // erkin.js dagi bend bilan bir xil
+    });
+    if (V.length) V[V.length - 1] = 3;
+    for (let i = V.length - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * 6 * D));
+    let t = 0,
+      v = Math.max(2, v0);
+    for (const q of V) {
+      const u = Math.min(q, Math.sqrt(v * v + 2 * 6 * D));
+      t += D / Math.max(2, (u + v) / 2);
+      v = u;
+    }
+    return t;
+  }
   // yo'ldagi mashinalar soni: tirband yo'ldan yurmaslik uchun
   crowd(P, me) {
     let n = 0;
