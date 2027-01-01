@@ -47,6 +47,8 @@ Shifoxona, tug'ruqxona va stomatologiya: xonasi, narxlari va davolanish tartibi 
 
 Qissa: olti qahramon, 12 bob va takroriy ishlar. Suhbatlar, qadamlar va haqlar `src/game/qissa-matn.js` da, mantiqi `src/game/qissa.js` da (ekransiz ishlaydi), ko'rinishi `src/qissa-view.js` da. Tez yordamni o'yinchi haydaydigan furgon `src/maxsus.js` da. Yangi bob qo'shish uchun `BOB` ga yozuv qo'shiladi, `node tools/test-qissa.mjs` uni boshidan oxirigacha o'ynab, vaqt yetishini tekshiradi.
 
+Avtoservis va avtomoyka: ish tartibi va xonalari `src/servis.js` da, ko'targich, portal, usta, suv va uchqun harakati `src/servis-view.js` da. Nosozlik ikki xil hisoblanadi: kuzov (avariyadan) va motor bilan yurish qismi (yurgan yo'ldan), `state.nosoz`. Jihozlari `public/models/servis.glb` dan olinadi, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-servis.mjs`.
+
 ## Qolgan ishlar
 
 | Ish | Izoh |

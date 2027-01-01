@@ -23,6 +23,7 @@ import { Walker, Drone, TYPE, REF } from './rp.js';
 import { RASTA, placeStalls, asShop } from './rasta.js';
 import { cityApi } from './city-api.js';
 import { createGame, savedCar } from './game/index.js';
+import { servisKind } from './servis.js';
 import { createLife } from './life.js'; // qism-harakat
 import { QissaView } from './qissa-view.js';
 import { Furgon } from './maxsus.js';
@@ -292,8 +293,12 @@ async function boot() {
     pull = 1;
   };
   // qism-shahar: ichki xona
+  const ustalar = rp.businesses.filter((b) => servisKind(b) && b.access.ok);
   const enter = (b) => {
-    const r = world.enter(b, man.group);
+    const r = world.enter(b, man.group, {
+      car: servisKind(b) && !game.rent && game.g.carNear(b) ? car : null,
+      holat: () => game.state,
+    });
     if (!r) return false;
     man.map = r;
     man.reset(...r.start, Math.PI, r.y);
@@ -303,13 +308,18 @@ async function boot() {
     say(b.name, 1500);
     return true;
   };
-  const leave = () => {
+  let rulda = false; // servisga mashinada kirgan: eshikdan chiqsa yana rulda bo'ladi
+  const leave = (eshik) => {
     const b = world.room?.b;
     if (!b) return;
+    const q = eshik && rulda;
+    rulda = false;
     world.leave();
+    dash.lights();
     man.map = map;
     stand(...b.interaction.p, b.entrance.h);
     man.y = man.vis = map.ground(man.x, man.z, 1.9); // eshik oldi supa bo'lsa, ustida tursin
+    if (q) setAct('drive');
   };
   const teleport = async (x, z, h = 0, o = {}) => {
     leave();
@@ -336,6 +346,14 @@ async function boot() {
     }
     world.prime(...focus());
     api2.emit('teleport', { x, z });
+  };
+  // servisda mashina xona ichidagi joyida turadi
+  const carStep = () => {
+    const u = world.room?.usta;
+    if (!u?.car) return car.update(v);
+    u.car = car;
+    car.update(u.poza);
+    car.beam.visible = false;
   };
   const focus = () => {
     const m = me();
@@ -616,6 +634,15 @@ async function boot() {
     }
     if (act === 'drive') {
       if (Math.abs(v.fwd) > 2.5) return say('Avval to‘xtang', 1200);
+      if (target?.ichkari) {
+        const b = target.ichkari;
+        v.vx = v.vz = v.r = 0;
+        v.in = { gas: 0, brake: 0, steer: 0, hand: 1 };
+        target = null;
+        setAct('walk');
+        rulda = enter(b);
+        return;
+      }
       const s = Math.sin(v.h),
         c = Math.cos(v.h);
       v.vx = v.vz = v.r = 0;
@@ -634,7 +661,7 @@ async function boot() {
       pull = 1;
       return;
     }
-    if (target.exit) return leave();
+    if (target.exit) return leave(true);
     if (!world.room && enter(target)) return;
     panel(target);
   };
@@ -963,14 +990,14 @@ async function boot() {
     if (mode === 'map') return;
     if (mode === 'shot') {
       man.pose(T, true);
-      car.update(v);
+      carStep();
       car.inside(false);
       world.update(camera.position.x, camera.position.z, camera, T);
       life.draw(camera.position); // qism-harakat
       story.draw(dt, T, camera.position, act);
       return renderer.render(scene, camera);
     }
-    car.update(v);
+    carStep();
     car.inside(mode === 'play' && act === 'drive' && camI === 2);
     car.group.updateMatrixWorld();
     man.pose(T, act === 'drive' || act === 'bus' ? false : !(act === 'walk' && first && mode !== 'menu'));
@@ -1006,6 +1033,21 @@ async function boot() {
         else if (Math.hypot(world.room.x - man.x, world.room.z - man.z) < 2.6) {
           target = world.room.b;
           tip = target.name;
+        }
+      } else if (act === 'drive') {
+        // servis yoki moyka oldida to'xtasa, mashinadan tushmay kiradi
+        const b =
+          Math.abs(v.fwd) < 2.5 &&
+          !game.rent &&
+          !game.carBusy() &&
+          ustalar.find(
+            (b) =>
+              Math.hypot(b.access.x - v.x, b.access.z - v.z) < 6 ||
+              Math.hypot(b.interaction.p[0] - v.x, b.interaction.p[1] - v.z) < 6,
+          );
+        if (b) {
+          target = { ichkari: b };
+          tip = `${b.name}: ichkariga kirish`;
         }
       } else if (act === 'walk' && (tip = game.qissa.tip(man))) target = { qissa: true };
       else if (act === 'walk' && !game.qissa.qol) {
@@ -1107,6 +1149,7 @@ async function boot() {
     isMuted: () => true, // qism-interfeys: o'yin tovushlarini endi ambient.js chaladi (balandligi sozlanadi)
     getAct: () => act,
     getMode: () => mode,
+    look: (h) => (cy = h),
   });
   const story = new QissaView({
     scene,

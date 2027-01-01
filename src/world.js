@@ -26,6 +26,7 @@ import { Landmarks } from './landmarks.js';
 import { Weather, GREY } from './weather.js';
 import { Room, roomKind } from './interior.js';
 import { tibKind } from './tibbiyot.js';
+import { servisKind } from './servis.js';
 import { birlashtir, uzoqKuzov, yaqinKuzov } from './kuzov.js';
 
 const TILE = 160,
@@ -1310,14 +1311,21 @@ export class World {
   }
   // ---------- ichki xona ----------
   // biznes ichiga kirish; xonasi yo'q bo'lsa null. body: o'yinchi, u xonada ham ko'rinadi
-  enter(b, body) {
+  // o: servis uchun { car: yaqinda turgan mashina, holat }
+  enter(b, body, o = {}) {
     if (!roomKind(b)) return null;
     this.leave();
     this.room = new Room(this.scene, {
       b,
       man: this.people.m[0][0].map((m) => m.geometry),
       lods: this.A.lods,
-      xona: tibKind(b) ? { ...this.A.xona, ...this.A.shifoxona } : this.A.xona,
+      xona: tibKind(b)
+        ? { ...this.A.xona, ...this.A.shifoxona }
+        : servisKind(b)
+          ? { ...this.A.xona, ...this.A.servis }
+          : this.A.xona,
+      parts: { erkak: this.A.man, ...this.A.folk },
+      ...o,
       folk: this.A.folk,
       night: this.t.night,
     });
@@ -1382,7 +1390,13 @@ export class World {
       this.scene.fog.far = 400;
       // shaharni umuman chizmaymiz
       for (const o of this.scene.children)
-        if (o.visible && !o.isLight && o !== this.body && o !== this.room.group) {
+        if (
+          o.visible &&
+          !o.isLight &&
+          o !== this.body &&
+          o !== this.room.group &&
+          o !== this.room.usta?.car?.group
+        ) {
           o.visible = false;
           this.hid.add(o);
         }

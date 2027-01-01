@@ -9,6 +9,7 @@ import { Law } from './law.js';
 import { GameUi, PAGES, el, list } from './ui.js';
 import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
+import { ISH } from '../servis.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
 import { tibKind } from '../tibbiyot.js';
@@ -317,6 +318,25 @@ export function createGame(h) {
           save();
         })
         .finally(() => (busy = false));
+    },
+    // servis va moyka: usta ishlayotganda boshqa amal yo'q
+    ustaBand: () => !!world.room?.usta?.band,
+    // k: ish turi, text: tugagandagi xabar. Mashina xonada bo'lsa ish ko'z oldida bajariladi
+    usta(k, text) {
+      const u = world.room?.usta,
+        tugadi = () => {
+          state.vaqt(ISH[k].min);
+          g.syncTime();
+          say(text, 2000);
+          api.emit('game', { t: 'ustabitdi' });
+          refresh();
+          save();
+        };
+      if (!u?.boshla(k, tugadi)) return tugadi();
+      document.querySelector('#panel').hidden = true;
+      man.h = Math.atan2(u.x + world.room.x - man.x, u.z + world.room.z - man.z);
+      h.look?.(man.h + 0.32); // o'yinchining orqasi mashinani to'smasin
+      say(k === 'yuvish' ? 'Moyka ishlayapti' : 'Usta ishga tushdi', 2000);
     },
     syncTime() {
       timeBy = true;
@@ -732,9 +752,14 @@ export function createGame(h) {
     fade: (t, f) => ui.blackout(t, f),
     canRun: () => state.energy > 3 && !qissa.qol,
     hit(p) {
-      const { cond } = state;
+      const { cond } = state,
+        { kuzov } = state.nosoz;
       state.hit(p);
-      if (rent) state.cond = cond; // xizmat mashinasi
+      if (rent) {
+        // xizmat mashinasi
+        state.cond = cond;
+        state.cars[state.car].kuz = kuzov;
+      }
       hikoya(qissa.zarba(p));
       jobs.hit(p);
     },

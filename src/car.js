@@ -14,6 +14,34 @@ export const COLORS = [
 ];
 const SH = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 
+// Chang va loy: pastda ko'proq. uYuv: shu chiziqdan orqada (z kichik) mashina allaqachon yuvilgan
+function kirlan(m, u) {
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKir;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKir = position;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKir; uniform float uKir, uYuv;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float kq = sin(vKir.x * 7.3 + sin(vKir.z * 5.1)) * sin(vKir.z * 6.7 + vKir.y * 9.) * .5 + .5;
+        float kir = uKir * mix(.95, .3, smoothstep(.3, 1.25, vKir.y)) * mix(.65, 1., kq) * smoothstep(-.12, .12, vKir.z - uYuv);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .2, .125), kir * .8);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, kir);',
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1. - kir;\n#endif',
+      );
+  };
+  m.customProgramCacheKey = () => 'kir';
+}
+
 export class Car {
   // model: loadCar natijasi, spec: cars.js dagi yozuv, shade: soya uchun yengil geometriyalar
   constructor(model, spec, shade, color = COLORS[0][1]) {
@@ -90,6 +118,9 @@ export class Car {
     m.mat = S({ color: 0xffffff, roughness: 0.72 });
     m.gloss = S({ color: 0xffffff, roughness: 0.2 });
     m.plate.map.flipY = false;
+    this.uk = { uKir: { value: 0 }, uYuv: { value: -99 } };
+    for (const n of ['paint', 'black', 'trim', 'rubber', 'alloy', 'chrome', 'plate', 'mat'])
+      kirlan(m[n], this.uk);
     this.paint = m.paint;
     // rasmli chiroqlar: rasm yorug'lik manbai ham bo'ladi
     const textured = (n, map) => {
@@ -159,6 +190,7 @@ export class Car {
       );
       sh.position.set(0, 0.035, (spec.front - spec.rear) / 2);
       sh.renderOrder = 2;
+      this.soya = sh;
       g.add(sh);
     }
     if (spec.lamps) this.addLamps(model.carbody);
@@ -239,11 +271,17 @@ export class Car {
       dz = z - v.z;
     this.dents.add([dx * k - dz * s, dx * s + dz * k, d]);
   }
-  // cond: holati. Ta'mirlansa kuzov tekislanadi; eski mashina ezik holda chiqadi
-  wear(cond) {
+  // p: kirligi, foiz; z: shu joygacha (orqadan) yuvilgan
+  kir(p, z = -99) {
+    this.kirK = p / 100;
+    this.uk.uKir.value = this.kirK;
+    this.uk.uYuv.value = z;
+  }
+  // cond: holati, kuz: shundan kuzov shikasti. Kuzov tuzatilsa ezigi yo'qoladi; eski mashina ezik holda chiqadi
+  wear(cond, kuz = 100 - cond) {
     const L = this.dents.list;
-    if (L.length && (cond >= 99.9 || cond > (this.cond ?? cond) + 15)) this.dents.clear();
-    else if (!L.length && cond < 70 && this.cond === undefined) {
+    if (L.length && (kuz < 0.1 || kuz < (this.kuz ?? kuz) - 15)) this.dents.clear();
+    else if (!L.length && kuz > 20 && this.cond === undefined) {
       const { front: f, rear: r, W } = this.spec,
         P = [
           [W * 0.38, f - 0.05],
@@ -251,9 +289,10 @@ export class Car {
           [-W * 0.4, f - 0.1],
           [W / 2, -0.4],
         ];
-      for (let i = 0; i < (70 - cond) / 18; i++) this.dents.add([...P[i], 0.16 + i * 0.04]);
+      for (let i = 0; i < (kuz - 12) / 18; i++) this.dents.add([...P[i], 0.16 + i * 0.04]);
     }
     this.cond = cond;
+    this.kuz = kuz;
   }
   signal(left, right) {
     this.turn[0].set(left, this.night);

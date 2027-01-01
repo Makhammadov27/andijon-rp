@@ -7,6 +7,8 @@ import { BIG } from './katta.js';
 import { KINDS, kindOf, sitting, standing, dye } from './odamlar.js';
 import { SELLER } from './rasta.js';
 import { TIB, TIB_SIZE, tibKind } from './tibbiyot.js';
+import { JOY, SERVIS, SERVIS_SIZE, servisKind } from './servis.js';
+import { Ustaxona } from './servis-view.js';
 import { signTexture } from './textures.js';
 
 const Y0 = -60;
@@ -21,7 +23,7 @@ const KIND = {
 const OF = {};
 for (const k in KIND) for (const t of KIND[k].split(' ')) OF[t] = k;
 // Biznesning xonasi bormi
-export const roomKind = (b) => OF[b?.type] || tibKind(b);
+export const roomKind = (b) => OF[b?.type] || tibKind(b) || servisKind(b);
 
 // yarim kengligi, orqa devor, eshik devori, balandligi (kassa oldi 0, 0)
 export const SIZE = {
@@ -31,6 +33,7 @@ export const SIZE = {
   bank: { w: 5.4, b: 3.4, f: 5.6, h: 3.6 },
   uy: { w: 3.8, b: 3.4, f: 3.9, h: 2.9 },
   ...TIB_SIZE,
+  ...SERVIS_SIZE,
 };
 const FLOOR = {
   dokon: ['tile', '#d9d6ce', '#c7c3b9'],
@@ -41,6 +44,8 @@ const FLOOR = {
   klinika: ['tile', '#dfe6e6', '#c3cfd1'],
   tugruq: ['tile', '#ebe4e2', '#d6c9c8'],
   tish: ['tile', '#dde7e5', '#bfd0cd'],
+  servis: ['tile', '#a7aaac', '#8f9395'],
+  moyka: ['tile', '#b4bdc2', '#98a3a9'],
 };
 const WALL = {
   dokon: 0xeeeae0,
@@ -51,6 +56,8 @@ const WALL = {
   klinika: 0xe4eff0,
   tugruq: 0xf3e6e6,
   tish: 0xe2f0ec,
+  servis: 0xdfe3e5,
+  moyka: 0xdcebf3,
 };
 const PROD = {
   dorixona: [0xf4f7f5, 0x2f9d62, 0xdfeee6, 0x3f8fc0, 0xf4f7f5, 0xe0574a],
@@ -143,6 +150,10 @@ class Kit {
     this.g = [];
     this.lit = [];
     this.solid = [];
+    this.qismlar = {}; // harakatlanadigan qismlar: nomi -> alohida yig'uvchi
+  }
+  sub() {
+    return new Kit(this.has);
   }
   geo(g, col, lit) {
     g = g.index ? g.toNonIndexed() : g;
@@ -529,6 +540,7 @@ const MAKE = {
   klinika: (k, S) => TIB.klinika(k, S),
   tugruq: TIB.tugruq,
   tish: TIB.tish,
+  ...SERVIS,
 };
 
 export class Room {
@@ -568,6 +580,21 @@ export class Room {
       lit = new THREE.MeshBasicMaterial({ vertexColors: true });
     const pole = new THREE.MeshLambertMaterial({ color: 0x8f989d });
     this.own.push(lam, lit, pole);
+    // harakatlanadigan qismlar o'z guruhida
+    const qism = {};
+    for (const n in k.qismlar) {
+      const q = k.qismlar[n],
+        p = (qism[n] = new THREE.Group());
+      if (q.g.length) p.add(mesh(mergeGeometries(q.g), lam, true));
+      q.g.forEach((g) => g.dispose());
+      for (const { n: m, at } of q.sets.values()) {
+        const o = new THREE.Mesh(k.has[m], lam);
+        o.applyMatrix4(at[0]);
+        o.castShadow = o.receiveShadow = true;
+        p.add(o);
+      }
+      G.add(p);
+    }
     if (k.g.length) mesh(mergeGeometries(k.g), lam, true);
     k.g.forEach((g) => g.dispose());
     // tayyor jihozlar: bir xillari bitta buyruqda chiziladi. Asl modeli keyingi xonaga ham kerak, bo'shatilmaydi
@@ -687,7 +714,7 @@ export class Room {
     };
     const home = kind === 'uy';
     if (home) glass(1.5, 1.3, -2.2, 0.95);
-    else for (const s of [-1, 1]) glass(S.w - 1.4, S.h - 1.05, s * (S.w / 2 + 0.55), 0.45);
+    else for (const s of k.darvoza ? [-1] : [-1, 1]) glass(S.w - 1.4, S.h - 1.05, s * (S.w / 2 + 0.55), 0.45);
     if (!home) glass(1.5, 2.1, 0, 0.05);
     const F = new Kit(),
       fc = home ? 0x6b4327 : 0x3b4046,
@@ -710,12 +737,13 @@ export class Room {
     if (!home) {
       const t = signTexture(b.name, b.color || '#0b4c9c'),
         m = new THREE.MeshBasicMaterial({ map: t, transparent: true }),
-        w = kind === 'avtosalon' ? 5.4 : 3.4;
+        katta = S.h > 4.2,
+        w = katta ? 5.4 : 3.4;
       this.own.push(t, m);
       const s = mesh(new THREE.PlaneGeometry(w, w * 0.1875), m);
       s.position.set(
         0,
-        kind === 'avtosalon' ? 3.05 : S.h - 0.42 + (kind === 'kafe' ? 0.12 : 0),
+        katta ? 3.05 : S.h - 0.42 + (kind === 'kafe' ? 0.12 : 0),
         -S.b + (kind === 'dokon' ? 0.3 : 0.12),
       );
       if (kind === 'bank') s.position.set(0, S.h - 0.4, -1.3);
@@ -789,6 +817,15 @@ export class Room {
         }
       });
     }
+    // servis va moyka: o'yinchining o'z mashinasi ichkarida turadi
+    if (servisKind(b)) {
+      if (o.car) {
+        const { W, L } = o.car.spec,
+          [x, z] = JOY[kind];
+        this.solid.push([x - W / 2, z - L / 2, x + W / 2, z + L / 2, 1.5]);
+      }
+      this.usta = new Ustaxona({ room: this, kind, qism, car: o.car, parts: o.parts, holat: o.holat });
+    }
     scene.add(G);
 
     // yurish: xarita o'rniga shu xona (Walker.map)
@@ -837,6 +874,7 @@ export class Room {
     return Math.hypot(x - this.door[0], z - this.door[1]) < 1.25;
   }
   update(t, camera) {
+    this.usta?.step(t);
     const p = camera.position,
       S = this.S,
       c = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -850,6 +888,7 @@ export class Room {
     });
   }
   close() {
+    this.usta?.close();
     this.scene.remove(this.group);
     for (const q of this.own) q.dispose();
   }

@@ -1,12 +1,9 @@
 // Qissaning ko'rinishi: qahramonlar, yuklar, yo'qolgan buyum, suhbat oynasi. Mantiqi: src/game/qissa.js
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { KINDS, dye } from './odamlar.js';
-import { Walker } from './rp.js';
+import { odamYasa } from './odam.js';
 
 const SEE = 110,
   NOM = 16, // ismi shuncha yaqindan ko'rinadi
-  BOR = ['tana', 'bosh', 'doppi', 'yelka', 'bilak', 'son', 'boldir'],
   wrap = (a) => ((((a + Math.PI) % 6.28319) + 6.28319) % 6.28319) - Math.PI;
 
 function yozuv(w, h, draw) {
@@ -123,19 +120,8 @@ export class QissaView {
   }
   // tur va kiyim rangi bo'yicha odam
   yasa(tur, rang) {
-    if (!this.parts[tur]) tur = 'erkak';
-    const kit = this.parts[tur],
-      k = new THREE.Color(rang).toArray(),
-      P = {};
-    for (const n of BOR) {
-      let g = kit[n] || (n === 'doppi' ? new THREE.BufferGeometry() : this.parts.erkak[n]);
-      if (n === 'tana' && kit.etak) g = mergeGeometries([g, kit.etak]);
-      P[n] = n === 'tana' || n === 'yelka' ? dye(g.clone(), k) : g;
-    }
-    const w = new Walker(this.map, P);
-    w.group.scale.setScalar(KINDS[tur].size);
+    const w = odamYasa(this.map, this.parts, tur, rang);
     w.group.visible = false;
-    w.lean = KINDS[tur].lean || 0;
     this.scene.add(w.group);
     return w;
   }

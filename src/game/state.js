@@ -344,6 +344,8 @@ export class GameState {
       fuel: clamp(num(q.fuel, tank), 0, tank),
       cond: clamp(num(q.cond, 100)),
       dirt: clamp(num(q.dirt, 0)),
+      // shundan qanchasi kuzov shikasti. Eski saqlovda yozilmagan: yo'qotishning ko'pi avariyadan bo'ladi
+      kuz: clamp(num(q.kuz, (100 - clamp(num(q.cond, 100))) * 0.6)),
       ...(kwh && { bat: clamp(num(q.bat, kwh), 0, kwh) }),
       ...(q.free && { free: 1 }), // menyudan bepul tanlangan: sotilmaydi
       ...(q.tune > 0 && !q.free && { tune: clamp(Math.floor(num(q.tune, 0)), 0, TUNE.length) }),
@@ -435,7 +437,10 @@ export class GameState {
   }
   // p: zarba tezligi, m/s
   hit(p) {
-    this.cond = clamp(this.cond - Math.max(0, p - 1.5) * 0.9 * (this.care ? CARE.hit : 1));
+    const n = Math.max(0, p - 1.5) * 0.9 * (this.care ? CARE.hit : 1),
+      { kuzov } = this.nosoz;
+    this.cond = clamp(this.cond - n);
+    this.cars[this.car].kuz = clamp(kuzov + n);
     this.hp = clamp(this.hp - Math.max(0, p - 8) * 2.4);
   }
   get power() {
@@ -472,12 +477,25 @@ export class GameState {
     this.count('fuel');
     return true;
   }
+  // nosozlik ikki xil: kuzov (avariyadan) va motor bilan yurish qismi (yo'l bosganidan), yig'indisi 100 - cond
+  get nosoz() {
+    const j = 100 - this.cond,
+      kuzov = Math.min(j, this.cars[this.car].kuz || 0);
+    return { kuzov, motor: j - kuzov };
+  }
+  fixCost(k) {
+    return Math.ceil(this.nosoz[k]) * CAR.repair * (this.care ? CARE.repair : 1);
+  }
   get repairCost() {
     return Math.ceil(100 - this.cond) * CAR.repair * (this.care ? CARE.repair : 1);
   }
-  repair() {
-    if (!this.repairCost || !this.pay(this.repairCost)) return false;
-    this.cond = 100;
+  // k: 'kuzov' yoki 'motor', berilmasa hammasi
+  repair(k) {
+    const q = this.nosoz,
+      c = k ? this.fixCost(k) : this.repairCost;
+    if (!c || !this.pay(c)) return false;
+    this.cond = k ? clamp(this.cond + q[k]) : 100;
+    this.cars[this.car].kuz = k === 'motor' ? q.kuzov : 0;
     return true;
   }
   wash() {

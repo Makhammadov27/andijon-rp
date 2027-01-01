@@ -234,6 +234,7 @@ export class Ambient {
       topdi: () => t(784, 988, 1175),
       oldi: () => t(700),
       yiqildi: () => t(260, 200),
+      ustabitdi: () => t(523, 784),
       bobtamom: () => t(523, 659, 784, 1046),
     };
     h.api.on('game', (e) => EV[e.t]?.());
@@ -384,6 +385,13 @@ export class Ambient {
       this.fly = h.man.air;
     }
 
+    // servis: bolg'a va gayka kaliti zarbasi, past ovozda
+    const usta = h.world.room?.usta?.ovoz || {};
+    if (usta.zarb && (this.zarb = (this.zarb || 0) - dt) <= 0) {
+      const b = usta.zarb === 'bolga';
+      this.puff(b ? 1250 : 2100, b ? 0.11 : 0.05, b ? 0.16 : 0.1, 'bandpass', snd.bus.fx.gate, b ? 5 : 3);
+      this.zarb = b ? 0.7 : 0.14 + (Math.random() < 0.12 ? 0.9 : 0);
+    }
     // atrof: sekundiga 5 marta yetadi
     if ((this.T -= dt) > 0) return;
     this.T = 0.2;
@@ -396,7 +404,10 @@ export class Ambient {
       D = (L) => L.reduce((b, p) => Math.min(b, Math.hypot(p[0] - m.x, p[1] - m.z)), 1e9);
     set(this.hum, (0.1 + 0.2 * R) * (day ? 1 : 0.45) * low);
     set(this.air, 0.018 + high * 0.13);
-    set(this.water, 0.16 * near(Math.min(...h.rp.fountains.map((f) => D([f]) - f[2])), 45) * low);
+    set(
+      this.water,
+      usta.suv ? 0.13 : 0.16 * near(Math.min(...h.rp.fountains.map((f) => D([f]) - f[2])), 45) * low,
+    );
     const C = near(D(this.crowd), 130) * (day ? 1 : 0.15) * low;
     for (const g of this.talk) set(g, C * (0.1 + Math.random() ** 2 * 0.62), 0.07);
     for (const g of this.night) set(g, day ? 0 : 0.016 * low, 1.5);
@@ -410,7 +421,7 @@ export class Ambient {
       }
       P += near(Math.hypot(c.x - m.x, c.z - m.z, c.y - m.y), 38) * Math.min(1, Math.abs(c.v) / 12);
     }
-    set(this.motor, bus, 0.4);
+    set(this.motor, Math.max(bus, usta.motor ? 0.14 : 0), 0.4);
     set(this.pass, Math.min(0.16, P * 0.11) * low, 0.25);
     set(this.rain, 0.09 * (h.world.rain || 0) * low);
     if (this.bird <= 0 && day && !(h.world.rain > 0.3)) {
