@@ -440,6 +440,22 @@ body::after {
   font-size: 19px;
   font-weight: 650;
 }
+/* kino va teatr: faqat tomosha, gapi va tugma ko'rinadi */
+#hud.zal > :not(#msg, #prompt, #phone, #fps) {
+  visibility: hidden;
+}
+#hud.zal #prompt {
+  bottom: 2.5%;
+  font-size: 15px;
+  opacity: 0.75;
+}
+#hud.zal #msg {
+  top: auto;
+  bottom: 11%;
+  padding: 10px 22px;
+  border-radius: var(--r);
+  background: rgba(8, 9, 14, 0.78);
+}
 #prompt kbd {
   font:
     850 22px/1 'Sofia Sans Extra Condensed Variable',
@@ -478,6 +494,15 @@ body::after {
   padding: 7px 0;
   border-top: 1px solid #dde3ea;
   font-size: 15px;
+}
+#panel dl .matn {
+  display: block;
+}
+#panel dl .matn dd {
+  margin: 3px 0 0;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.4;
 }
 #panel dd {
   font-weight: 650;

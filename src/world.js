@@ -28,6 +28,7 @@ import { Room, roomKind } from './interior.js';
 import { tibKind } from './tibbiyot.js';
 import { servisKind } from './servis.js';
 import { idoraKind } from './idora.js';
+import { madaniyatKind } from './madaniyat.js';
 import { birlashtir, uzoqKuzov, yaqinKuzov } from './kuzov.js';
 
 const TILE = 160,
@@ -1322,17 +1323,24 @@ export class World {
       lods: this.A.lods,
       xona: {
         ...this.A.xona,
-        ...((tibKind(b) || idoraKind(b)) && this.A.shifoxona),
-        ...(idoraKind(b) && this.A.idora),
+        ...((tibKind(b) || idoraKind(b) || madaniyatKind(b)) && this.A.shifoxona),
+        ...((idoraKind(b) || madaniyatKind(b)) && this.A.idora),
+        ...(madaniyatKind(b) && this.A.madaniyat),
         ...(servisKind(b) && this.A.servis),
       },
       parts: { erkak: this.A.man, ...this.A.folk },
       ...o,
+      // zal qorayadi: kino va teatr
+      nur: (k) => {
+        this.xira = k;
+        this.roomLight();
+      },
       folk: this.A.folk,
       night: this.t.night,
     });
     this.body = body;
     this.hid = new Set();
+    this.xira = 1;
     this.shadowBox(11);
     this.roomLight();
     return this.room;
@@ -1353,14 +1361,15 @@ export class World {
   }
   // xonada: shiftdan tushgan bir tekis iliq yorug'lik
   roomLight() {
+    if (!this.room) return;
     const { x, y, z } = this.room;
     this.sun.color.set(0xfff0d8);
-    this.sun.intensity = 1.5;
+    this.sun.intensity = 1.5 * this.xira;
     this.sun.target.position.set(x, y, z);
     this.sun.position.set(x + 9, y + 30, z + 11);
     this.hemi.color.set(0xfff6ea);
     this.hemi.groundColor.set(0xd2c6b4);
-    this.hemi.intensity = 2.3;
+    this.hemi.intensity = 2.3 * this.xira;
   }
   setFar(f, low) {
     this.low = low;

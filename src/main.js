@@ -298,6 +298,7 @@ async function boot() {
     const r = world.enter(b, man.group, {
       car: servisKind(b) && !game.rent && game.g.carNear(b) ? car : null,
       holat: () => game.state,
+      say: (t, ms) => say(t, ms),
     });
     if (!r) return false;
     man.map = r;
@@ -308,6 +309,8 @@ async function boot() {
     say(b.name, 1500);
     return true;
   };
+  // kino yoki teatr zalida o'tiribdi
+  const zalda = () => act === 'walk' && !!world.room?.usta?.tomoshada;
   let rulda = false; // servisga mashinada kirgan: eshikdan chiqsa yana rulda bo'ladi
   const leave = (eshik) => {
     const b = world.room?.b;
@@ -375,6 +378,7 @@ async function boot() {
       return;
     }
     if (act === 'bus') return life.ride.camera(dt, camera, off, cp, S.fov);
+    if (zalda()) return world.room.usta.kamera(camera, cy, cp, look);
     if (act === 'walk') {
       const ex = man.x,
         ez = man.z,
@@ -623,6 +627,7 @@ async function boot() {
   };
   const interact = () => {
     if (!$('#panel').hidden) return ($('#panel').hidden = true);
+    if (zalda()) return world.room.usta.otkaz();
     if (target?.qissa) return game.qissaUse();
     if (act === 'bus' || target?.bus) return life.ride.use();
     if (act === 'drone') {
@@ -681,6 +686,7 @@ async function boot() {
     keys.add(k);
     if (e.repeat) return;
     if (k === 'KeyE') interact();
+    if (zalda() && /^Key[GXV]$/.test(k)) return;
     if (k === 'KeyT') {
       e.preventDefault();
       return show('tele');
@@ -981,7 +987,7 @@ async function boot() {
       dash.step(dt, act);
       diktor.step(dt, act);
     }
-    if (play && act === 'walk') man.step(dt, I, cy);
+    if (play && act === 'walk' && !zalda()) man.step(dt, I, cy);
     if (play && act === 'drone') dr.step(dt, I, cy, cp);
     if (mode !== 'map') life.step(dt, T, me()); // qism-harakat
     if (play) game.step(dt, T);
@@ -1000,7 +1006,10 @@ async function boot() {
     carStep();
     car.inside(mode === 'play' && act === 'drive' && camI === 2);
     car.group.updateMatrixWorld();
-    man.pose(T, act === 'drive' || act === 'bus' ? false : !(act === 'walk' && first && mode !== 'menu'));
+    man.pose(
+      T,
+      act === 'drive' || act === 'bus' || zalda() ? false : !(act === 'walk' && first && mode !== 'menu'),
+    );
     cameraStep(dt, T);
     const m = mode === 'menu' && act === 'drone' ? man : me();
     world.update(m.x, m.z, camera, T);
@@ -1025,7 +1034,10 @@ async function boot() {
       if (n !== shown && (n || !q || q.d > 3)) $('#street').textContent = shown = n;
       target = null;
       let tip = '';
-      if (world.room) {
+      if (zalda()) {
+        target = { tomosha: true };
+        tip = 'Oxiriga o‘tkazish';
+      } else if (world.room) {
         if (world.room.atDoor(man.x, man.z)) {
           target = { exit: true };
           tip = 'Tashqariga chiqish';
@@ -1077,6 +1089,7 @@ async function boot() {
       }
       const P = $('#prompt');
       P.hidden = !tip || !!game.qissa.gap;
+      $('#hud').classList.toggle('zal', zalda());
       if (tip && P.dataset.t !== tip) {
         P.dataset.t = tip;
         P.lastElementChild.textContent = tip;
@@ -1149,7 +1162,10 @@ async function boot() {
     isMuted: () => true, // qism-interfeys: o'yin tovushlarini endi ambient.js chaladi (balandligi sozlanadi)
     getAct: () => act,
     getMode: () => mode,
-    look: (h) => (cy = h),
+    look: (h, p) => {
+      cy = h;
+      if (p !== undefined) cp = p;
+    },
   });
   const story = new QissaView({
     scene,

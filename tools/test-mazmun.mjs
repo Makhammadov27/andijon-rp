@@ -38,6 +38,8 @@ const game = (s) => {
     owner() {},
     dress() {},
     syncTime() {},
+    yotqiz: (t, fn) => fn(),
+    tomosha: (q, fn) => fn(),
     salon() {},
     open: (p) => (g.page = p),
     store: () => (g.page = 'store'),

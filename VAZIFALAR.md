@@ -51,6 +51,8 @@ Avtoservis va avtomoyka: ish tartibi va xonalari `src/servis.js` da, ko'targich,
 
 Davlat idoralari: `src/idora.js`. Turi nomidan aniqlanadi (`idoraKind`): IIB va DAN, sud, fuqarolik idorasi; fuqarolik idorasining xizmati sohasiga qarab (`soha`). Narx, muddat va imkonlar `IDORA` da. Jihozlari `public/models/idora.glb` dan, qolgani `shifoxona.glb` dan, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-idora.mjs`.
 
+Kino, teatr, muzey, kutubxona va vokzallar: `src/madaniyat.js`. Turi nomidan aniqlanadi (`madaniyatKind`). Filmlar `FILM`, spektakllar `SAHNA`, eksponatlar `eksponatlar`, safar va qatnovlar `SAFAR`, `JADVAL` da. Yangi film yoki spektakl shu ro'yxatga qo'shilsa bas. Ekran, parda va aktyorlar harakati `src/madaniyat-view.js` da, hamma rasm `src/manzara.js` da chiziladi. Jihozlari `public/models/madaniyat.glb` dan, qolgani `shifoxona.glb` va `idora.glb` dan, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-madaniyat.mjs`.
+
 ## Qolgan ishlar
 
 | Ish | Izoh |
