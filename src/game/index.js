@@ -9,6 +9,8 @@ import { Law } from './law.js';
 import { GameUi, PAGES, el, list } from './ui.js';
 import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
+import { ISH } from '../servis.js';
+import { IDORA } from '../idora.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
 import { tibKind } from '../tibbiyot.js';
@@ -303,9 +305,10 @@ export function createGame(h) {
       g.dress();
       say(`${WEAR[t].n}: ${WEAR[t].c[i][0]}`, 1300);
     },
+    sud: null, // shikoyat arizasi qabul qilingan sud
     navbat: null, // shifokor navbatiga yozilgan muassasa
     // palatada yotqizib davolash: ekran qorayadi, keyin karavot yonida turadi
-    async yotqiz(t, fn) {
+    async yotqiz(t, fn, joy = true) {
       if (busy) return;
       busy = true;
       document.querySelector('#panel').hidden = true;
@@ -313,10 +316,29 @@ export function createGame(h) {
         .blackout(t, () => {
           fn();
           const r = world.room;
-          if (r?.yotoq) man.reset(...r.yotoq, 0, r.y);
+          if (joy && r?.yotoq) man.reset(...r.yotoq, 0, r.y);
           save();
         })
         .finally(() => (busy = false));
+    },
+    // servis va moyka: usta ishlayotganda boshqa amal yo'q
+    ustaBand: () => !!world.room?.usta?.band,
+    // k: ish turi, text: tugagandagi xabar. Mashina xonada bo'lsa ish ko'z oldida bajariladi
+    usta(k, text) {
+      const u = world.room?.usta,
+        tugadi = () => {
+          state.vaqt(ISH[k].min);
+          g.syncTime();
+          say(text, 2000);
+          api.emit('game', { t: 'ustabitdi' });
+          refresh();
+          save();
+        };
+      if (!u?.boshla(k, tugadi)) return tugadi();
+      document.querySelector('#panel').hidden = true;
+      man.h = Math.atan2(u.x + world.room.x - man.x, u.z + world.room.z - man.z);
+      h.look?.(man.h + 0.32); // o'yinchining orqasi mashinani to'smasin
+      say(k === 'yuvish' ? 'Moyka ishlayapti' : 'Usta ishga tushdi', 2000);
     },
     syncTime() {
       timeBy = true;
@@ -530,6 +552,7 @@ export function createGame(h) {
     },
   };
   const fine = (t, n) => {
+    if (state.korik && !rent) n = Math.round((n * (1 - IDORA.korik.off)) / 1000) * 1000; // ko'rikdan o'tgan
     state.fines += n;
     tone(880, 440);
     say(`${t}\njarima ${som(n)}`, 3200);
@@ -732,9 +755,14 @@ export function createGame(h) {
     fade: (t, f) => ui.blackout(t, f),
     canRun: () => state.energy > 3 && !qissa.qol,
     hit(p) {
-      const { cond } = state;
+      const { cond } = state,
+        { kuzov } = state.nosoz;
       state.hit(p);
-      if (rent) state.cond = cond; // xizmat mashinasi
+      if (rent) {
+        // xizmat mashinasi
+        state.cond = cond;
+        state.cars[state.car].kuz = kuzov;
+      }
       hikoya(qissa.zarba(p));
       jobs.hit(p);
     },

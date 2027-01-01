@@ -11,6 +11,7 @@ export const MAPKIND = [
   ['salon', 'Avtosalon', ['avtosalon']],
   ['tibbiyot', 'Shifoxona va dorixona', ['shifoxona', 'dorixona']],
   ['bank', 'Bank', ['bank']],
+  ['idora', 'Idora, IIB va sud', ['idora']],
   ['yotoq', 'Mehmonxona', ['mehmonxona', 'turar-joy']],
   ['sotuv', 'Sotuvda', (b) => b.ownership.forSale && !b.ownership.owner],
   ['meniki', 'Meniki', (b) => !!b.ownership.owner],

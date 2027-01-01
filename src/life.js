@@ -126,7 +126,8 @@ Zararni to‘ladi: ${som(n)}`,
   const smoke = (dt) => {
     const c = getCar(),
       { cond } = game.state;
-    c.wear(cond);
+    c.wear(cond, game.state.nosoz.kuzov);
+    c.kir?.(game.state.dirt);
     if (cond < 25 && !game.rent && Math.hypot(v.x - env.x, v.z - env.z) < 90)
       fx.hood(dt, 'v', v, 1 - cond / 25);
     for (const q of traffic.cars)

@@ -1,9 +1,11 @@
 // Biznes oynasidagi amallar. Har biri: { n: nomi, p: narx yozuvi, no: nega bo'lmasligi, run }
-import { SHOP, ITEMS, CAR, BIZ, BAG_MAX, CARGO_FROM, TUNE, CARE, som, short } from './config.js';
+import { SHOP, ITEMS, BIZ, BAG_MAX, CARGO_FROM, CARE, som, short } from './config.js';
 import { oshxona } from './oshxona.js';
 import { services } from './xizmat.js';
 import { homeActions } from './home.js';
 import { davolash, holat } from '../tibbiyot.js';
+import { tashxis, ustaxona } from '../servis.js';
+import { hisob, murojaat } from '../idora.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -16,6 +18,7 @@ export function actions(b, g) {
     add = (n, p, no, run) => A.push({ n, p, no: no || '', run }),
     car = () => (g.carNear(b) ? '' : 'Mashinani yaqinroq qo‘ying');
 
+  if (ustaxona(b, g, add)) return A;
   if (mine) {
     add('Kassani olish', som(Math.floor(mine.till)), mine.till < 1000 ? 'Kassa bo‘sh' : '', () =>
       say('+' + som(s.collect(b.id)), 1600),
@@ -78,27 +81,6 @@ export function actions(b, g) {
     }
   }
   if (shop.cars) add('Mashinalar', 'olish va sotish', '', () => g.salon(b));
-  if (shop.wash)
-    add(
-      'Mashinani yuvish',
-      som(CAR.wash),
-      s.dirt < 1 ? 'Mashina toza' : car() || poor(CAR.wash),
-      () => s.wash() && say('Mashina yaraqlab turibdi', 1400),
-    );
-  if (shop.repair) {
-    const c = s.repairCost;
-    add(
-      'Mashinani ta’mirlash',
-      som(c),
-      c ? car() || poor(c) : 'Mashina soz',
-      () => s.repair() && say('Mashina ta’mirlandi', 1400),
-    );
-  }
-  if (shop.repair && !s.cars[s.car].free) {
-    const t = TUNE[s.cars[s.car].tune || 0],
-      c = s.tuneCost();
-    if (t) add(`${t.n}\n${t.d}`, som(c), car() || poor(c), () => s.tune() && say(`${t.n} o‘rnatildi`, 1600));
-  }
   if (shop.sleep && s.home.id !== b.id)
     add('Ertalabgacha uxlash', som(shop.sleep), poor(shop.sleep), () => {
       if (!s.sleep(shop.sleep)) return;
@@ -106,6 +88,7 @@ export function actions(b, g) {
       say('Xayrli tong', 2000);
     });
   davolash(b, g, add);
+  murojaat(b, g, add);
   if (shop.wear) add('Kiyimlar', 'ko‘ylak, shim, do‘ppi, kurtka', '', () => g.wardrobe(b, false));
   if (shop.study)
     add('Dars olish', som(shop.study), s.energy < 30 ? 'Juda charchagansiz' : poor(shop.study), () => {
@@ -168,11 +151,16 @@ export function actions(b, g) {
 
 // Egalik haqidagi qatorlar
 export function facts(b, s) {
-  if (b.joy) return holat(b, s);
-  const q = s.biz[b.id];
+  if (b.joy) return [...holat(b, s), ...hisob(b, s)];
+  const q = s.biz[b.id],
+    avto = [...tashxis(b, s), ...hisob(b, s)];
   if (!q)
-    return b.ownership.forSale && !b.ownership.owner ? [['Kunlik tushum', short(s.gross(b)) + ' so‘m']] : [];
+    return [
+      ...avto,
+      ...(b.ownership.forSale && !b.ownership.owner ? [['Kunlik tushum', short(s.gross(b)) + ' so‘m']] : []),
+    ];
   return [
+    ...avto,
     ['Daraja', `${q.level} / ${BIZ.maxLevel}`],
     ['Kunlik tushum', short(s.gross(b)) + ' so‘m'],
     ['Kassa', som(Math.floor(q.till))],

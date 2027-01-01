@@ -59,6 +59,8 @@ export class GameState {
     this.gear = only(s.gear, GEAR);
     this.gems = only(s.gems, GEMS);
     this.doc = s.doc ? 1 : 0;
+    this.net = num(s.net, 0); // internet tarifi tugaydigan vaqt
+    this.soliq = num(s.soliq, 0); // keshbek olingandagi "jami topilgan"
     this.neat = num(s.neat, 0); // shu vaqtgacha ozoda ko'rinadi
     this.seen = obj(s.seen);
     this.n = { ...obj(s.n), by: { ...obj(s.n?.by) } }; // sanoqlar: topshiriqlar uchun
@@ -128,6 +130,12 @@ export class GameState {
   }
   fineCost(off = 0) {
     return Math.round((this.fines * (1 - off)) / 1000) * 1000;
+  }
+  // bir qismini to'lash
+  payPart(n) {
+    if (!this.pay(n)) return false;
+    this.fines = Math.max(0, this.fines - n);
+    return true;
   }
   payFines(off = 0) {
     if (!this.pay(this.fineCost(off))) return false;
@@ -344,10 +352,13 @@ export class GameState {
       fuel: clamp(num(q.fuel, tank), 0, tank),
       cond: clamp(num(q.cond, 100)),
       dirt: clamp(num(q.dirt, 0)),
+      // shundan qanchasi kuzov shikasti. Eski saqlovda yozilmagan: yo'qotishning ko'pi avariyadan bo'ladi
+      kuz: clamp(num(q.kuz, (100 - clamp(num(q.cond, 100))) * 0.6)),
       ...(kwh && { bat: clamp(num(q.bat, kwh), 0, kwh) }),
       ...(q.free && { free: 1 }), // menyudan bepul tanlangan: sotilmaydi
       ...(q.tune > 0 && !q.free && { tune: clamp(Math.floor(num(q.tune, 0)), 0, TUNE.length) }),
       ...(q.care > 0 && !q.free && { care: num(q.care, 0) }),
+      ...(q.korik > 0 && { korik: num(q.korik, 0) }),
     };
   }
   get tank() {
@@ -390,6 +401,33 @@ export class GameState {
     if (!c || !this.pay(c)) return false;
     q.tune = (q.tune || 0) + 1;
     return true;
+  }
+  // texnik ko'rik: shu mashinaga, muddatli
+  get korik() {
+    return (this.cars[this.car].korik || 0) > this.play;
+  }
+  tekshir({ p, days }) {
+    if (this.korik || !this.pay(p)) return false;
+    this.cars[this.car].korik = this.play + days * DAY;
+    return true;
+  }
+  // tezkor internet tarifi
+  get tarif() {
+    return this.net > this.play;
+  }
+  ulan({ p, days }) {
+    if (this.tarif || !this.pay(p)) return false;
+    this.net = this.play + days * DAY;
+    return true;
+  }
+  // soliq keshbeki: oxirgi olgandan beri topilgan puldan. ol: kartaga o'tkazish
+  keshbek({ k, max }, ol) {
+    const n = Math.min(max, Math.floor(((this.earned - this.soliq) * k) / 1000) * 1000);
+    if (ol && n > 0) {
+      this.soliq = this.earned;
+      this.gift(n);
+    }
+    return Math.max(0, n);
   }
   careCost() {
     return this.cars[this.car].free ? 0 : Math.round((GARAGE[this.car].price * CARE.p) / 1e4) * 1e4;
@@ -435,7 +473,10 @@ export class GameState {
   }
   // p: zarba tezligi, m/s
   hit(p) {
-    this.cond = clamp(this.cond - Math.max(0, p - 1.5) * 0.9 * (this.care ? CARE.hit : 1));
+    const n = Math.max(0, p - 1.5) * 0.9 * (this.care ? CARE.hit : 1),
+      { kuzov } = this.nosoz;
+    this.cond = clamp(this.cond - n);
+    this.cars[this.car].kuz = clamp(kuzov + n);
     this.hp = clamp(this.hp - Math.max(0, p - 8) * 2.4);
   }
   get power() {
@@ -472,12 +513,25 @@ export class GameState {
     this.count('fuel');
     return true;
   }
+  // nosozlik ikki xil: kuzov (avariyadan) va motor bilan yurish qismi (yo'l bosganidan), yig'indisi 100 - cond
+  get nosoz() {
+    const j = 100 - this.cond,
+      kuzov = Math.min(j, this.cars[this.car].kuz || 0);
+    return { kuzov, motor: j - kuzov };
+  }
+  fixCost(k) {
+    return Math.ceil(this.nosoz[k]) * CAR.repair * (this.care ? CARE.repair : 1);
+  }
   get repairCost() {
     return Math.ceil(100 - this.cond) * CAR.repair * (this.care ? CARE.repair : 1);
   }
-  repair() {
-    if (!this.repairCost || !this.pay(this.repairCost)) return false;
-    this.cond = 100;
+  // k: 'kuzov' yoki 'motor', berilmasa hammasi
+  repair(k) {
+    const q = this.nosoz,
+      c = k ? this.fixCost(k) : this.repairCost;
+    if (!c || !this.pay(c)) return false;
+    this.cond = k ? clamp(this.cond + q[k]) : 100;
+    this.cars[this.car].kuz = k === 'motor' ? q.kuzov : 0;
     return true;
   }
   wash() {
