@@ -326,7 +326,7 @@ const act = (g, b, re) => actions(b, g).find((a) => re.test(a.n)),
   const g = game(d);
   ok(
     'har telefon sahifasi 9 tugmadan oshmaydi',
-    ['main', 'work', 'quest', 'nav', 'me', 'garage', 'bag'].every((p) => PAGES[p](g).items.length <= 9),
+    ['main', 'work', 'quest', 'nav', 'me', 'sos', 'garage', 'bag'].every((p) => PAGES[p](g).items.length <= 9),
   );
 }
 

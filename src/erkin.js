@@ -10,6 +10,11 @@ export class Driver {
     this.T = traffic;
     this.map = traffic.map;
   }
+  // oqimdan chiqib, erkin yuradi
+  join(c) {
+    for (const q of c.zones) this.T.free(c, q);
+    Object.assign(c, { free: true, siren: true, path: null, pt: 0, back: 0, still: 0, jam: 0, vf: c.v });
+  }
   drop(c) {
     c.free = false;
     c.dead = true;
@@ -18,7 +23,7 @@ export class Driver {
   // quvish yoki avariyadan keyin oqimga qaytadi
   calm(dt, env) {
     for (const c of [...this.T.cars]) {
-      if (!c.free || c.siren || c.loose) continue;
+      if (!c.free || c.siren || c.loose || c.hook) continue;
       c.leave = (c.leave || 0) + dt;
       if (c.leave < 3) {
         c.v = Math.max(0, c.v - 4 * dt);
@@ -53,7 +58,7 @@ export class Driver {
     const s = Math.sin(c.h),
       k = Math.cos(c.h);
     return this.T.cars.some((o) => {
-      if (o === c || Math.abs(o.y - c.y) > 2) return false;
+      if (o === c || o.hook === c || Math.abs(o.y - c.y) > 2) return false;
       // bir soniyadan keyingi joyi ham hisobga olinadi
       for (const t of [0, 1]) {
         const dx = o.x + Math.sin(o.h) * o.v * t - c.x,
@@ -103,6 +108,54 @@ export class Driver {
     });
     return best;
   }
+  // oldindagi burilishga sig'adigan tezlik
+  bend(c, max) {
+    let v = max,
+      [x, z] = this.ahead(c, 0),
+      h = null;
+    for (let l = 8; l <= 64; l += 8) {
+      const [X, Z] = this.ahead(c, l);
+      if (Math.hypot(X - x, Z - z) < 2) break;
+      const q = Math.atan2(X - x, Z - z);
+      if (h !== null) {
+        const k = Math.abs(wrap(q - h)) / 8;
+        v = Math.min(v, Math.sqrt(Math.max(25, 6 / (k + 1e-3)) + 2 * 6 * Math.max(0, l - 16)));
+      }
+      [x, z, h] = [X, Z, q];
+    }
+    return v;
+  }
+  // yo'l bo'ylab L metr oldindagi nuqta
+  ahead(c, L) {
+    const P = c.path;
+    let bd = 1e9,
+      at = 2,
+      ft = 0;
+    for (let i = 2; i < Math.min(P.length, 60); i += 2) {
+      const dx = P[i] - P[i - 2],
+        dz = P[i + 1] - P[i - 1],
+        t = clamp(((c.x - P[i - 2]) * dx + (c.z - P[i - 1]) * dz) / (dx * dx + dz * dz || 1), 0, 1),
+        d = Math.hypot(c.x - P[i - 2] - dx * t, c.z - P[i - 1] - dz * t);
+      if (d < bd - 0.01) {
+        bd = d;
+        at = i;
+        ft = t;
+      }
+    }
+    for (let i = at; i < P.length; i += 2) {
+      const dx = P[i] - P[i - 2],
+        dz = P[i + 1] - P[i - 1],
+        l = Math.hypot(dx, dz),
+        left = l * (1 - ft);
+      if (left >= L || i === P.length - 2) {
+        const t = Math.min(1, ft + L / (l || 1));
+        return [P[i - 2] + dx * t, P[i - 1] + dz * t];
+      }
+      L -= left;
+      ft = 0;
+    }
+    return [P.at(-2), P.at(-1)];
+  }
   // oldidagi temiryo'l kesishmasi yopiqmi
   shut(c) {
     return this.T.S.X?.some((q) => {
@@ -126,7 +179,7 @@ export class Driver {
       want = top;
     let side = 0;
     for (const o of this.T.cars) {
-      if (o === c || Math.abs(o.y - c.y) > 2) continue;
+      if (o === c || o.hook === c || Math.abs(o.y - c.y) > 2) continue;
       const dx = o.x - c.x,
         dz = o.z - c.z,
         f = dx * s + dz * k,

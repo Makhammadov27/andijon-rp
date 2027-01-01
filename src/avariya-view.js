@@ -92,11 +92,13 @@ export function dentable(mat) {
         '#include <common>',
         `#include <common>
 attribute vec3 dint;
+varying float vYoq;
 float dHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453) - .5; }`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+vYoq = max(0., -dint.z); // manfiysi: mashina so'nib yo'qolyapti
 if (dint.z > .02) {
   float dR = .5 + dint.z * 1.7;
   float dQ = max(0., 1. - length(vec3(position.xz - dint.xy, (position.y - .62) * .75)) / dR);
@@ -104,6 +106,13 @@ if (dint.z > .02) {
   vec2 dD = normalize(dint.xy) * dW;
   transformed += vec3(dN - dD.x, dN * .7, -dN - dD.y);
 }`,
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vYoq;')
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+if (vYoq > 0. && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) < vYoq) discard;`,
       );
   };
   m.customProgramCacheKey = () => key + 'ezilgan';

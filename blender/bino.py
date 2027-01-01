@@ -4,6 +4,7 @@ import bpy, os, sys, json, math, random
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'blender'))
 import kit; from kit import *
 from surat import hokimlik, masjid, hyundai, ozbekiston, choyxona, gumbaz, latin, royal, toshkent, kuranti, evos, bananza, oqtepa
+from eski import viloyat, drama, kutubxona, muzey, jome, madrasa, minora, qubba, jamoat, universitet, tim
 from mathutils import Vector
 OUT = os.path.join(ROOT, 'public', 'models', 'b'); os.makedirs(OUT, exist_ok=True)
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
@@ -373,7 +374,7 @@ def flush(name):
             mt = bpy.data.materials.new('m_'+m); mt.use_nodes = True; bs = mt.node_tree.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value, bs.inputs['Metallic'].default_value = MAT[m]; mt.use_backface_culling = True; vc = mt.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'; mt.node_tree.links.new(vc.outputs[0], bs.inputs['Base Color'])
         me.materials.append(mt); o = bpy.data.objects.new(f'{name}_{m}', me); bpy.context.scene.collection.objects.link(o); obs.append(o)
     e = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(e); [setattr(o, 'parent', e) for o in obs]; n = sum(len(o.data.polygons) for o in obs); ACC.clear(); return e, n
-data = json.load(open(os.path.join(ROOT, 'data', 'bino-kirish.json'), encoding='utf8')); MF = os.path.join(OUT, 'manifest.json'); man = json.load(open(MF, encoding='utf8')) if os.path.exists(MF) and args else {}
+data = json.load(open(os.path.join(ROOT, 'data', 'bino-kirish.json'), encoding='utf8')); MF = os.path.join(OUT, 'manifest.json'); man = json.load(open(MF, encoding='utf8')) if os.path.exists(MF) else {}; man = man if args else {k: v for k, v in man.items() if v.get('tex')} # tex: boshqa skriptda yasalgan (devonaboy.py)
 for b in data:
     if args and not any(b['id'] == a or b['gen'] == a for a in args): continue
     bpy.ops.wm.read_factory_settings(use_empty=True); TXT.clear(); tr = []; extra = None

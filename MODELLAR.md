@@ -2,7 +2,9 @@
 
 Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun ishlatilgan, loyihaga ko'chirilmagan.
 
-## Suratlar asosida (23 ta)
+Devonaboy masjidi bundan mustasno: [Biloliddin Makhmudovning tayyor modeli](https://github.com/bilol-makhmudov/monuments) (CC BY-SA 4.0), teksturalari Wikimedia Commons suratlaridan (Ahmadjonova Azizaxon, Abdurahmon Egamberdiyev, Petar Milošević). O'yin uchun yengillashtirilgan: `blender/devonaboy.py`.
+
+## Suratlar asosida (28 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -29,8 +31,13 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Toshkent mehmonxonasi | `mehmonxona-13.glb` | 5048 / 2631 / 830 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.375787,40.754963&l=stv,sta) |
 | EVOS | `fastfud-1.glb` | 5491 / 3955 / 475 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.346545,40.749034&l=stv,sta) |
 | Bananza | `kafe-12.glb` | 19759 / 9600 / 1576 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.364049,40.748117&l=stv,sta) |
+| Devonaboy jome' masjidi | `devonaboy.glb` | 167620 / 167620 / 112276 | [havola](https://github.com/bilol-makhmudov/monuments/tree/main/uzbekistan/andijan/devonaboy-mosque) |
+| Viloyat musiqali drama teatri | `drama-teatri.glb` | 11165 / 2709 / 716 | [havola](https://commons.wikimedia.org/wiki/File:Andijon_musiqali_drama_teatri.jpg) |
+| Jome majmuasi qubbasi | `jome-qubbasi-1.glb` | 1826 / 1062 / 394 | [havola](https://commons.wikimedia.org/wiki/File:South-eastern_Dome_of_Andijan_Jame_Mosque_Complex,_Uzbekistan_%282025%29.jpg) |
+| Jome majmuasi janubiy qubbasi | `jome-qubbasi-2.glb` | 1806 / 1010 / 554 | [havola](https://commons.wikimedia.org/wiki/File:South-eastern_Dome_of_Andijan_Jame_Mosque_Complex,_Uzbekistan_%282025%29.jpg) |
+| Jome minorasi | `jome-minorasi.glb` | 962 / 575 / 319 | [havola](https://commons.wikimedia.org/wiki/File:Minaret_in_Registan_park,_Andijan_Jame_Mosque_Complex_%28Uzbekistan%29.jpg) |
 
-## Qisman suratlar asosida (19 ta)
+## Qisman suratlar asosida (30 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -53,8 +60,19 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-4.glb` | 3295 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Yoqilg'i quyish shoxobchasi | `yoqilgi-5.glb` | 3297 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 | Oqtepa Lavash | `fastfud-13.glb` | 3044 / 1644 / 906 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.358725,40.751789&l=stv,sta) |
+| Andijon viloyati hokimligi | `viloyat-hokimligi.glb` | 37996 / 4947 / 2292 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.349946,40.783302&l=stv,sta) |
+| Bobur nomidagi viloyat kutubxonasi | `bobur-kutubxonasi.glb` | 8687 / 1725 / 415 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.347426,40.783422&l=stv,sta) |
+| O'lkashunoslik muzeyi | `olka-muzeyi.glb` | 3187 / 1159 / 200 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.347057,40.788883&l=stv,sta) |
+| Jome masjidi | `jome-masjidi.glb` | 5211 / 3122 / 2165 | [havola](https://commons.wikimedia.org/wiki/File:Registon_maydoni_%28Andijon_viloyati,_Andijon_shahar%29.jpg) |
+| Jome madrasasi, adabiyot va san'at muzeyi | `jome-madrasasi.glb` | 5468 / 3373 / 1130 | [havola](https://commons.wikimedia.org/wiki/File:Maxmmud_Aliboy_majmuasi_Andijon_hozirgi_Registon_maydoni.jpg) |
+| Chinor jome' masjidi | `chinor-masjidi.glb` | 15840 / 10752 / 835 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.3477,40.789562&l=stv,sta) |
+| Hazrati Bilol jome' masjidi | `bilol-masjidi.glb` | 6152 / 3180 / 1235 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.370319,40.775854&l=stv,sta) |
+| Taxtako'prik jome' masjidi | `taxtakoprik-masjidi.glb` | 8026 / 4559 / 1295 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.364241,40.790626&l=stv,sta) |
+| Andijon davlat universiteti | `adu.glb` | 21210 / 4098 / 1346 | [havola](https://yandex.uz/maps/org/72393111791/) |
+| Eski shahar dehqon bozori | `dehqon-bozori.glb` | 3659 / 1211 / 797 | [havola](https://yandex.uz/maps/10329/andijan/sputnik/?ll=72.3452,40.7861) |
+| UzbekNefteGaz | `yoqilgi-6.glb` | 3293 / 2593 / 394 | [havola](https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/) |
 
-## TAXMINIY (61 ta)
+## TAXMINIY (81 ta)
 
 | Nomi | Fayl | LOD0 / 1 / 2 uchburchak | Manba |
 |---|---|---|---|
@@ -119,3 +137,23 @@ Barcha fayllar `public/models/b/` papkasida. Suratlar faqat qarab chizish uchun 
 | O'zi yuvar moyka | `avtomoyka-13.glb` | 1226 / 432 / 73 | topilmadi |
 | Mehmonxona | `mehmonxona-16.glb` | 6361 / 1590 / 404 | topilmadi |
 | Mehmonxona | `mehmonxona-17.glb` | 1796 / 709 / 127 | topilmadi |
+| Jome majmuasi, shimoliy qanot | `jome-qanoti.glb` | 4070 / 2709 / 640 | [havola](https://commons.wikimedia.org/wiki/File:Madrasa_of_Andijan_Jame_Mosque_Complex_%28Uzbekistan%29.jpg) |
+| Oq go'r jome' masjidi | `oqgor-masjidi.glb` | 5419 / 2823 / 1018 | [havola](https://yandex.uz/maps/10329/andijan/?ll=72.363452,40.77556&l=stv,sta) |
+| Uyg'ur jome' masjidi | `uygur-masjidi.glb` | 7589 / 4263 / 1363 | topilmadi |
+| Andijon mehmonxonasi | `mehmonxona-18.glb` | 18344 / 3328 / 885 | topilmadi |
+| Plaza 2 | `mehmonxona-19.glb` | 18066 / 3263 / 992 | topilmadi |
+| Supermarket | `supermarket-12.glb` | 4071 / 1185 / 401 | topilmadi |
+| Saroy to'yxona | `restoran-39.glb` | 4812 / 801 / 362 | topilmadi |
+| Epica | `avtoservis-11.glb` | 3106 / 681 / 84 | topilmadi |
+| Uz Antaliya | `restoran-40.glb` | 1884 / 707 / 395 | topilmadi |
+| Milliy taomlar | `restoran-41.glb` | 5605 / 1476 / 604 | topilmadi |
+| Asadbek | `mehmonxona-20.glb` | 4309 / 1132 / 318 | topilmadi |
+| Qashqar | `restoran-42.glb` | 2896 / 851 / 358 | topilmadi |
+| Davr Oshxonasi | `restoran-43.glb` | 3432 / 1058 / 412 | topilmadi |
+| Avtoservis | `avtoservis-13.glb` | 2716 / 816 / 84 | topilmadi |
+| Avtomoyka | `avtomoyka-15.glb` | 945 / 259 / 60 | topilmadi |
+| Avtoservis | `avtoservis-14.glb` | 4104 / 1009 / 217 | topilmadi |
+| Veranda | `restoran-44.glb` | 4407 / 1250 / 520 | topilmadi |
+| Restoran | `restoran-45.glb` | 9786 / 2477 / 986 | topilmadi |
+| Supermarket | `supermarket-14.glb` | 6211 / 1586 / 676 | topilmadi |
+| Mehmonxona | `mehmonxona-21.glb` | 4889 / 1296 / 216 | topilmadi |

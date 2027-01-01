@@ -1,6 +1,6 @@
 // Andijon RP qatlami: taniqli binolar, bizneslar, ko'cha jihozlari va gameplay nuqtalari.
 // build-map.mjs ichidan chaqiriladi. Hammasi qat'iy urug' (seed) bilan: shahar har safar bir xil.
-import { writeFileSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { uzName, bizType } from './nomlar.mjs';
 const Y = 'https://yandex.uz/maps/10329/andijan/',
   IMG = (q) => 'https://www.bing.com/images/search?q=' + encodeURIComponent(q);
@@ -440,9 +440,378 @@ const BREND = {
   },
 };
 // OSM'dagi takror yozuv o'rniga shu binodagi haqiqiy qo'shni
-const NOM = { n4418803891: 'Penta Zone Mini' };
+const NOM = {
+  n4418803891: 'Penta Zone Mini',
+  w124552226: "Viloyat ko'z kasalliklari shifoxonasi",
+  w124552233: "Qishloq va suv xo'jaligi",
+  w124697536: "O'lkashunoslik muzeyi",
+  w124697561: 'Xalq banki viloyat filiali',
+  w124697577: 'Jome masjidi muzeyi',
+  w180742630: 'Andijon mehmonxonasi',
+  w180742632: 'Bobur nomidagi drama va komediya teatri',
+  w180742633: 'Bobur nomidagi viloyat kutubxonasi',
+  w459159456: '2-oilaviy poliklinika',
+  w459321200: 'Andijon moliya va iqtisodiyot kolleji',
+  w462005065: 'Bosh pochtamt',
+  w625095477: "Andijon viloyati adabiyot va san'at muzeyi",
+  r20813209: 'Bobur uy-muzeyi',
+  n4151695843: 'Tibbiyot kolleji',
+  n4151738792: 'Shahar prokuraturasi',
+  n4151741890: 'Shahar bolalar shifoxonasi',
+  n4151744690: 'Shahar soliq idorasi',
+  n4151744691: 'Viloyat iqtisodiy sudi',
+  n4221374102: "Viloyat o'lkashunoslik muzeyi",
+  n4418763991: "2-tug'ruqxona",
+  n4418763996: 'Andijon nashriyoti',
+  n4419156590: 'Andijanskaya pravda tahririyati',
+  n4494035943: "O'zstandart viloyat boshqarmasi",
+  n4557603519: "Xayrullo do'koni",
+  n4658633991: 'Anhor shirinliklari',
+  n4702773789: 'Smart maishiy texnika',
+  n4765975526: "Bo'ston savdo do'koni",
+  n4790988501: 'Suvoqova',
+  n4790988502: 'Kasaba uyushmalari federatsiyasi',
+  n4791980424: "O'zbektelekom Andijon filiali",
+  n4826449721: 'GARSON erkaklar saloni',
+  n4826449722: 'LA ROSE saloni',
+  n4961371721: "32-bog'cha",
+  n4986910621: "Lag'monxona",
+  n4995967321: "Bog'i bo'ston",
+  n5103026222: "Do'kon",
+  n5133630523: "Do'kon",
+  n5188519027: "Telefon ta'mirlash",
+  n5199337699: "Pochta bo'limi",
+  n5459678323: 'Atir-upa',
+  n5464786021: 'Registon choyxonasi',
+  n5485684727: 'Milliy taomlar',
+  n5485684729: 'Kiyim bozori',
+  n5573900121: 'Majburiy ijro byurosi',
+  n5698819622: 'Oshxona',
+  n6420445737: 'Artel maishiy texnika',
+  n6462401986: 'Bambook qahvaxonasi',
+  n6472529787: "35-bog'cha",
+  n9587057223: 'Hamshiralar malakasini oshirish markazi',
+};
 // eshigi uylar orasidagi yopiq hovliga tushib qolganlar: old tomonining yo'nalishi
-const ESHIK = { n4419062890: [-0.8, 0.6] };
+const ESHIK = { n4419062890: [-0.8, 0.6], n4557606804: [-0.86, 0.5], n5485684729: [0, 1] };
+// to'rt tomoni uylar bilan o'ralgan: ko'chadan kirib bo'lmaydi
+const YOPIQ = new Set(['n5978030085']);
+
+// Eski shahar bo'lagi (40.77 dan shimol). kontur: OSM konturi o'rniga tayyor modelning o'z poydevori.
+const DEVONABOY = { lat: 40.787745, lon: 72.3406514, eni: 62, boyi: 60, qirqim: 4 };
+export const ESKI = [
+  {
+    id: 'devonaboy',
+    H: 17.5,
+    lv: 1,
+    osm: 452168942,
+    gen: 'tayyor', // binosi alohida yasaladi: blender/devonaboy.py
+    kontur: (ll) => {
+      const { lat, lon, eni, boyi, qirqim: q } = DEVONABOY,
+        [x, z] = ll(lat, lon),
+        w = eni / 2;
+      return [
+        [x - w + q, z],
+        [x - w, z - q],
+        [x - w, z - boyi + q],
+        [x - w + q, z - boyi],
+        [x + w - q, z - boyi],
+        [x + w, z - boyi + q],
+        [x + w, z - q],
+        [x + w - q, z],
+      ];
+    },
+    face: [40.787, 72.3406514],
+    maydon: [-35, 36, -64, 46], // tosh yotqizilgan hovlisi: chap, o'ng, orqa, old
+    turar: 33, // mashinalar eshikdan shuncha narida, ko'cha bo'yida turadi
+    name: "Devonaboy jome' masjidi",
+    t: 'ibodatxona',
+    ref: 'real',
+    src: 'https://github.com/bilol-makhmudov/monuments/tree/main/uzbekistan/andijan/devonaboy-mosque',
+    note: "3D model: Biloliddin Makhmudov, suratlar Wikimedia Commons (CC BY-SA 4.0), o'yin uchun yengillashtirilgan",
+  },
+  // yuz: old tomoni qaragan taraf [sharq, janub]
+  {
+    id: 'viloyat-hokimligi',
+    H: 16.4,
+    lv: 4,
+    osm: 124697504,
+    gen: 'viloyat',
+    name: 'Andijon viloyati hokimligi',
+    t: 'idora',
+    ref: 'qisman',
+    yuz: [0, -1],
+    src: Y + '?ll=72.349946,40.783302&l=stv,sta',
+    note: 'Maydon tomoni panoramadan, orqa tomonlari taxminiy',
+  },
+  {
+    id: 'drama-teatri',
+    H: 11.2,
+    lv: 3,
+    osm: 180742632,
+    gen: 'drama',
+    name: 'Viloyat musiqali drama teatri',
+    t: 'madaniyat',
+    ref: 'real',
+    yuz: [1, 0],
+    src: 'https://commons.wikimedia.org/wiki/File:Andijon_musiqali_drama_teatri.jpg',
+    note: 'Old tomoni suratdan, orqa tomonlari taxminiy',
+  },
+  {
+    id: 'bobur-kutubxonasi',
+    H: 13.6,
+    lv: 3,
+    osm: 180742633,
+    gen: 'kutubxona',
+    name: 'Bobur nomidagi viloyat kutubxonasi',
+    t: 'madaniyat',
+    ref: 'qisman',
+    yuz: [0, 1],
+    src: Y + '?ll=72.347426,40.783422&l=stv,sta',
+    note: "Ko'cha tomoni panoramadan",
+  },
+  {
+    id: 'olka-muzeyi',
+    H: 12.6,
+    lv: 2,
+    osm: 124697536,
+    gen: 'muzey',
+    name: "O'lkashunoslik muzeyi",
+    t: 'madaniyat',
+    ref: 'qisman',
+    yuz: [0, 1],
+    src: Y + '?ll=72.347057,40.788883&l=stv,sta',
+    note: "G'ishti va naqshi panoramadan, kirish joyi taxminiy",
+  },
+  {
+    id: 'jome-masjidi',
+    H: 7.2,
+    lv: 1,
+    osm: 124697577,
+    gen: 'jome',
+    name: 'Jome masjidi',
+    t: 'yodgorlik',
+    ref: 'qisman',
+    yuz: [1, 0],
+    src: 'https://commons.wikimedia.org/wiki/File:Registon_maydoni_(Andijon_viloyati,_Andijon_shahar).jpg',
+    note: "Ayvoni va peshtog'i suratdan, tomi sun'iy yo'ldoshdan",
+  },
+  {
+    id: 'jome-madrasasi',
+    H: 8.6,
+    lv: 2,
+    osm: 625095477,
+    gen: 'madrasa',
+    name: "Jome madrasasi, adabiyot va san'at muzeyi",
+    t: 'madaniyat',
+    ref: 'qisman',
+    yuz: [1, 0],
+    src: 'https://commons.wikimedia.org/wiki/File:Maxmmud_Aliboy_majmuasi_Andijon_hozirgi_Registon_maydoni.jpg',
+    note: "Peshtog'i suratdan, qolgani taxminiy",
+  },
+  {
+    id: 'jome-qanoti',
+    H: 8.6,
+    lv: 2,
+    osm: 570185100,
+    gen: 'madrasa',
+    name: 'Jome majmuasi, shimoliy qanot',
+    t: 'yodgorlik',
+    ref: 'taxminiy',
+    yuz: [0, 1],
+    src: 'https://commons.wikimedia.org/wiki/File:Madrasa_of_Andijan_Jame_Mosque_Complex_(Uzbekistan).jpg',
+    note: 'Darvozasi suratdan',
+    col: 'qanot',
+  },
+  {
+    id: 'jome-qubbasi-1',
+    H: 4.6,
+    lv: 1,
+    osm: 1525831334,
+    gen: 'qubba',
+    name: 'Jome majmuasi qubbasi',
+    t: 'yodgorlik',
+    ref: 'real',
+    yuz: [0, 1],
+    src: 'https://commons.wikimedia.org/wiki/File:South-eastern_Dome_of_Andijan_Jame_Mosque_Complex,_Uzbekistan_(2025).jpg',
+    note: '',
+  },
+  {
+    id: 'jome-qubbasi-2',
+    H: 4.6,
+    lv: 1,
+    osm: 1525831330,
+    gen: 'qubba',
+    name: 'Jome majmuasi janubiy qubbasi',
+    t: 'yodgorlik',
+    ref: 'real',
+    yuz: [0, 1],
+    src: 'https://commons.wikimedia.org/wiki/File:South-eastern_Dome_of_Andijan_Jame_Mosque_Complex,_Uzbekistan_(2025).jpg',
+    note: '',
+  },
+  {
+    id: 'jome-minorasi',
+    at: [40.7882278, 72.3451597],
+    gen: 'minora',
+    name: 'Jome minorasi',
+    t: 'yodgorlik',
+    ref: 'real',
+    src: 'https://commons.wikimedia.org/wiki/File:Minaret_in_Registan_park,_Andijan_Jame_Mosque_Complex_(Uzbekistan).jpg',
+    note: 'Balandligi 32 metr',
+    clear: 5,
+  },
+  {
+    id: 'chinor-masjidi',
+    H: 11.6,
+    lv: 2,
+    osm: 488981325,
+    gen: 'jamoat',
+    name: "Chinor jome' masjidi",
+    t: 'ibodatxona',
+    ref: 'qisman',
+    yuz: [0, 1],
+    src: Y + '?ll=72.3477,40.789562&l=stv,sta',
+    note: "Ko'cha tomoni panoramadan, minorasi taxminiy",
+    sign: "Chinor jome' masjidi",
+    col: {
+      tur: 'marmar',
+      devor: 0xdcdedd,
+      tag: 0x8d9296,
+      gumbaz: 0x1fa39a,
+      koshin: 0xc79a5a,
+      r: 6.2,
+      mr: 1.6,
+      minora: [[-1.8, 25]],
+    },
+  },
+  {
+    id: 'bilol-masjidi',
+    H: 10.4,
+    lv: 2,
+    osm: 713899830,
+    gen: 'jamoat',
+    name: "Hazrati Bilol jome' masjidi",
+    t: 'ibodatxona',
+    ref: 'qisman',
+    yuz: [0.88, -0.47],
+    src: Y + '?ll=72.370319,40.775854&l=stv,sta',
+    note: "Ko'cha tomoni panoramadan",
+    sign: "Hazrati Bilol jome' masjidi",
+    col: {
+      tur: 'ravoq',
+      devor: 0xe0cca4,
+      tag: 0xa08f74,
+      gumbaz: 0x1f8f92,
+      koshin: 0xc9a86a,
+      r: 6.4,
+      mr: 1.7,
+      minora: [
+        [1.6, 24],
+        [-1.6, 24],
+      ],
+    },
+  },
+  {
+    id: 'taxtakoprik-masjidi',
+    H: 9,
+    lv: 2,
+    osm: 486273320,
+    gen: 'jamoat',
+    name: "Taxtako'prik jome' masjidi",
+    t: 'ibodatxona',
+    ref: 'qisman',
+    yuz: [-1, 0],
+    src: Y + '?ll=72.364241,40.790626&l=stv,sta',
+    note: "Minorasi, peshtog'i va dumaloq burchagi panoramadan",
+    sign: "Taxtako'prik jome' masjidi",
+    col: {
+      tur: 'gisht',
+      devor: 0xcfae6c,
+      tag: 0x8b8073,
+      gumbaz: 0x2c8f9c,
+      koshin: 0x1f6f9a,
+      r: 5.6,
+      mr: 2.1,
+      pesh: 4.6,
+      minora: [[7, 23]],
+      burchak: -3,
+    },
+  },
+  {
+    id: 'oqgor-masjidi',
+    H: 6.4,
+    lv: 1,
+    osm: 532178759,
+    gen: 'jamoat',
+    name: "Oq go'r jome' masjidi",
+    t: 'ibodatxona',
+    ref: 'taxminiy',
+    yuz: [0.77, 0.64],
+    src: Y + '?ll=72.363452,40.77556&l=stv,sta',
+    note: "2026-yilda ta'mirda, tayyor ko'rinishi taxminiy",
+    sign: "Oq go'r jome' masjidi",
+    col: {
+      tur: 'oq',
+      devor: 0xe9ebe8,
+      tag: 0x7d8489,
+      gumbaz: 0x3a8f6c,
+      koshin: 0x2f7f63,
+      r: 5,
+      mr: 1.3,
+      minora: [[1.6, 17]],
+    },
+  },
+  {
+    id: 'uygur-masjidi',
+    H: 7.4,
+    lv: 1,
+    osm: 482424152,
+    gen: 'jamoat',
+    name: "Uyg'ur jome' masjidi",
+    t: 'ibodatxona',
+    ref: 'taxminiy',
+    yuz: [-1, 0],
+    src: '',
+    note: "Ko'chadan ko'rinmaydi, shakli taxminiy",
+    sign: "Uyg'ur jome' masjidi",
+    col: {
+      tur: 'gisht',
+      devor: 0xd6bd8c,
+      tag: 0x8f8577,
+      gumbaz: 0x2f8f7c,
+      koshin: 0x1f5f9a,
+      r: 5,
+      mr: 1.5,
+      minora: [[1.8, 19]],
+    },
+  },
+  {
+    id: 'adu',
+    H: 18.4,
+    lv: 5,
+    osm: 1322036351,
+    gen: 'universitet',
+    name: 'Andijon davlat universiteti',
+    t: 'talim',
+    ref: 'qisman',
+    yuz: [0, 1],
+    src: 'https://yandex.uz/maps/org/72393111791/',
+    note: "Old tomoni suratdan, o'lchamlari taxminiy",
+  },
+  {
+    id: 'dehqon-bozori',
+    H: 6.4,
+    lv: 1,
+    osm: 472469681,
+    gen: 'tim',
+    name: 'Eski shahar dehqon bozori',
+    t: 'bozor',
+    ref: 'qisman',
+    yuz: [1, 0],
+    src: 'https://yandex.uz/maps/10329/andijan/sputnik/?ll=72.3452,40.7861',
+    note: "Tomi sun'iy yo'ldoshdan, devorlari taxminiy",
+  },
+];
 
 export function buildRP(C) {
   const {
@@ -453,6 +822,7 @@ export function buildRP(C) {
     areas,
     names,
     crossings,
+    svetofor = [],
     trees,
     lamps,
     fences,
@@ -479,8 +849,11 @@ export function buildRP(C) {
     flat,
     inArea,
     addBuilding,
+    taniqli,
+    old,
+    maxZ,
   } = C;
-  let seed = 170100;
+  let seed = old ? 170200 : 170100;
   const rnd = () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -594,6 +967,7 @@ export function buildRP(C) {
   };
 
   // ---------- 1. taniqli obyektlar ----------
+  let sanoq = 0; // keyin qo'shilgan binolar eski modellarning urug'ini surmasin
   const lm = [],
     blender = [],
     biz = [],
@@ -618,7 +992,7 @@ export function buildRP(C) {
       sign: L.sign || L.name,
       col: L.col,
       big: L.big,
-      seed: lm.length + 1,
+      seed: L.yuz || L.id === 'jome-minorasi' ? 900 + lm.length : (old?.soni.lm || 0) + ++sanoq,
     };
     if (b) {
       b.lm = 1;
@@ -646,7 +1020,7 @@ export function buildRP(C) {
     return [(f[0] - o[0]) / l, (f[1] - o[1]) / l];
   };
   const ent = {};
-  for (const L of LANDMARKS) {
+  for (const L of taniqli) {
     if (L.way) {
       const rel = els.find((e) => e.id === 10687571),
         m = rel.members.find((q) => q.ref === L.way);
@@ -671,8 +1045,8 @@ export function buildRP(C) {
         b.h = L.H;
         b.lv = L.lv;
       }
-      const fe = front(b, L.face && ll(...L.face)),
-        c = cen(b.p);
+      const c = cen(b.p),
+        fe = front(b, L.yuz ? [c[0] + L.yuz[0] * 300, c[1] + L.yuz[1] * 300] : L.face && ll(...L.face));
       put(L, b, [r2(c[0]), r2(c[1])], [fe.nx, fe.nz], fe);
       ent[L.id] = { e: fe, t: L.kir || 0.5 };
       L.o.pts = b.p;
@@ -725,7 +1099,7 @@ export function buildRP(C) {
   }
 
   // qizil attraksion: charxpalak yonidagi bo'sh joy
-  {
+  if (!old) {
     const [fx, fz] = ll(40.76493, 72.35665);
     let best = null,
       bd = 1e9;
@@ -774,8 +1148,10 @@ export function buildRP(C) {
     charx: [...ll(40.7656089, 72.3577161).map(r2), 0.6],
     karusel: [84, -838, -0.97],
   };
-  clearC(rides.charx[0], rides.charx[1], 18);
-  clearC(rides.karusel[0], rides.karusel[1], 9);
+  if (!old) {
+    clearC(rides.charx[0], rides.charx[1], 18);
+    clearC(rides.karusel[0], rides.karusel[1], 9);
+  }
 
   // ---------- 2. bizneslar ----------
   const nearB = (x, z) => {
@@ -798,7 +1174,7 @@ export function buildRP(C) {
       [x, z] = ll((e.bounds.minlat + e.bounds.maxlat) / 2, (e.bounds.minlon + e.bounds.maxlon) / 2);
       if (g.building) b = byId.get(e.id);
     } else continue;
-    if (!inMap([x, z], -6)) continue;
+    if (!inMap([x, z], -6) || YOPIQ.has(e.type[0] + e.id)) continue;
     if (/talim|shifoxona|park|avtovokzal|bozor|idora/.test(T[0]) && e.type !== 'node' && !b) {
       const q = buildings
         .filter((k) => inside(cen(k.p)[0], cen(k.p)[1], (e.geometry || []).map(px)))
@@ -817,11 +1193,11 @@ export function buildRP(C) {
       k: e.type === 'node' ? 0 : 1,
     });
   }
-  EXTRA.forEach(([t, n, a, o, k = 1], i) => {
+  (old ? [] : EXTRA).forEach(([t, n, a, o, k = 1], i) => {
     const [x, z] = ll(a, o);
     list.push({ osm: 'y' + i, t, label: n, c: LABEL[t], n, x, z, b: null, k });
   });
-  const lmOf = new Map(LANDMARKS.filter((L) => L.b).map((L) => [L.b, L])),
+  const lmOf = new Map(taniqli.filter((L) => L.b).map((L) => [L.b, L])),
     slot = new Map();
   const seen = [];
   const SAME = {
@@ -840,10 +1216,13 @@ export function buildRP(C) {
     hokimlik: /hokimlig/i,
     'jiddai-masjidi': /jiddai/i,
     kutubxona: /yusuf/i,
+    devonaboy: /devona/i,
+    'olka-muzeyi': /o'lkashunoslik/i,
+    'dehqon-bozori': /dehqon bozor/i,
   };
   const TYPED = new Set(Object.keys(GEN)),
     later = [],
-    cntT = {};
+    cntT = { ...old?.soni.tur }; // raqamlar oldingi bo'lakdan davom etadi
   list.sort((a, b) => b.k - a.k);
   for (const q of list) {
     if (q.t === 'yoqilgi') {
@@ -858,7 +1237,7 @@ export function buildRP(C) {
     if (q.k >= 0 && seen.some((s) => s.n === q.n && Math.hypot(s.x - q.x, s.z - q.z) < 40)) continue;
     seen.push(q);
     const L = q.b && lmOf.get(q.b);
-    if (L && SAME[L.id]?.test(q.n)) continue;
+    if (L && (SAME[L.id]?.test(q.n) || (L.yuz && q.osm.slice(1) === String(L.osm)))) continue;
     const id = `${q.t}-${(cntT[q.t] = (cntT[q.t] || 0) + 1)}`;
     let e, t;
     if (q.b) {
@@ -1031,7 +1410,7 @@ export function buildRP(C) {
     biz.push({ id, q, e, t });
   }
   for (const f of later) f();
-  for (const L of LANDMARKS)
+  for (const L of taniqli)
     if (L.o)
       biz.push({
         id: L.id,
@@ -1046,15 +1425,17 @@ export function buildRP(C) {
           w: 8,
           b: L.b,
           osm: L.osm ? 'w' + L.osm : '',
+          turar: L.turar,
         },
         e: ent[L.id]?.e,
         t: ent[L.id]?.t ?? 0.5,
       });
 
   // ---------- gameplay nuqtalari ----------
-  const TOZA = LANDMARKS.filter((L) => L.clear && L.o && L.id !== 'vokzal')
+  const TOZA = taniqli
+    .filter((L) => L.clear && L.o && L.id !== 'vokzal')
     .map((L) => [L.o.x, L.o.z, L.clear + (L.id === 'bobur-haykali' ? 9 : 1)])
-    .concat([[...ll(40.76176, 72.35184), 11]]);
+    .concat(old ? [] : [[...ll(40.76176, 72.35184), 11]]);
   const spots = new Grid(12),
     park = [],
     bad = { yol: [] };
@@ -1130,8 +1511,13 @@ export function buildRP(C) {
     const P = [],
       K = oldi(E, n);
     const gap = q.b?.brend || MAN[q.lm]?.deck.some((d) => d[4] >= 0.2 || d[5] >= 0.2); // eshik oldi ochiq tursin
-    const want = /savdo|bozor|vokzal|supermarket|mehmonxona|avtosalon|restoran/.test(q.t) ? 6 : 3;
-    for (let o = 3.6 + K; o <= 20 + K && P.length < want; o += 1.4) {
+    const want = q.turar
+        ? 12
+        : /savdo|bozor|vokzal|supermarket|mehmonxona|avtosalon|restoran/.test(q.t)
+          ? 6
+          : 3,
+      o0 = (q.turar || 3.6) + K;
+    for (let o = o0; o <= o0 + 16.4 && P.length < want; o += 1.4) {
       const row = [];
       for (let k = 0; k < 24 && row.length < want; k++) {
         const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2.7 + 3.2,
@@ -1173,6 +1559,7 @@ export function buildRP(C) {
     let acc = rd
       ? { x: r2(rd.x), z: r2(rd.z), d: r2(Math.max(0, rd.d)), ok: rd.d < 11 }
       : { ok: false, d: 99, x: 0, z: 0 };
+    if (rd && q.turar) acc.ok = true; // hovlisi ochiq: alohida yo'l kerak emas
     if (rd && !acc.ok) {
       const S = at(3),
         l = dist(S, [rd.x, rd.z]);
@@ -1385,6 +1772,15 @@ export function buildRP(C) {
         !e.tags.building,
     )
     .map((e) => e.geometry.map(px));
+  const davlat = new Set(
+    els
+      .filter(({ tags: g = {} }) =>
+        /townhall|hospital|clinic|doctors|police|courthouse|university|college|school|kindergarten|library|theatre|post_office|fire_station|worship|government|museum|fort|mosque|stadium/.test(
+          [g.amenity, g.office, g.tourism, g.historic, g.building].join(' '),
+        ),
+      )
+      .map((e) => e.id),
+  );
   for (const b of buildings) {
     const c = cen(b.p),
       q = nearRoad(c[0], c[1], 60, 2),
@@ -1432,6 +1828,32 @@ export function buildRP(C) {
       b.lv = hv < 0.6 ? 2 : 1;
       b.h = b.lv * 3.5 + 0.8;
     } // shoh ko'cha bo'ylab uzluksiz do'konlar
+    // 5-7-uslubning pastki qavati do'kon: shifoxona, idora, muzeyda va ko'chadan uzoq hovlilarda bo'lmaydi
+    if (old && b.k === 2 && b.st >= 5 && b.st <= 7 && b.lv <= 6)
+      if (davlat.has(b.id)) b.st = 8;
+      else if (!b.biz && !(nearRoad(c[0], c[1], 60, 2)?.d < 42) && !(nearRoad(c[0], c[1], 40, 3)?.d < 24))
+        b.st = b.lv === 1 ? 9 : 8;
+  }
+  // xaritada ikki marta chizilgan uy: kichigi olinadi, baland qismi chiqib turgani (minora) qoladi
+  for (const b of buildings) {
+    if (b.lm || b.biz || b.del) continue;
+    const xs = b.p.map((p) => p[0]),
+      zs = b.p.map((p) => p[1]),
+      n = new Map();
+    let all = 0;
+    for (let i = 0.5; i < 8; i++)
+      for (let j = 0.5; j < 8; j++) {
+        const x = Math.min(...xs) + ((Math.max(...xs) - Math.min(...xs)) * i) / 8,
+          z = Math.min(...zs) + ((Math.max(...zs) - Math.min(...zs)) * j) / 8;
+        if (!inside(x, z, b.p)) continue;
+        all++;
+        for (const s of new Set([...bGrid.near(x, z, 1)].map((q) => q.b)))
+          if (s !== b && !s.del && b.h < s.h + 3 && inside(x, z, s.p)) n.set(s, (n.get(s) || 0) + 1);
+      }
+    if ([...n.values()].some((k) => k / all > 0.5)) {
+      b.del = 1;
+      stat.takror = (stat.takror || 0) + 1;
+    }
   }
   // ---------- 4. ajratgich (o'rtadagi panjara) ----------
   const med = [],
@@ -1450,6 +1872,7 @@ export function buildRP(C) {
       run = [];
     };
     along(r.pts, 3, r.a + 5, r.b + 5, (x, z, nx, nz) => {
+      if (old && z >= maxZ) return flush();
       let best = null,
         bd = 30;
       for (const s of rGrid.near(x, z, 32)) {
@@ -1500,6 +1923,7 @@ export function buildRP(C) {
   for (const e of els)
     if (e.tags?.highway === 'traffic_signals') {
       const [x, z] = px(e);
+      if (old && z >= maxZ) continue;
       let j = J.find((k) => Math.hypot(k.x - x, k.z - z) < 48);
       if (!j) J.push((j = { x: 0, z: 0, n: [] }));
       j.n.push([x, z]);
@@ -1507,18 +1931,23 @@ export function buildRP(C) {
       j.z = j.n.reduce((s, q) => s + q[1], 0) / j.n.length;
     }
   // Yandex panoramasida ko'rilgan svetoforli chorrahalar
-  for (const [a, o] of [
-    [40.7589, 72.35345],
-    [40.7568, 72.3547],
-    [40.75115, 72.34595],
-    [40.7522, 72.3592],
-    [40.7566, 72.35185],
-    [40.75975, 72.3581],
-    [40.7538, 72.3639],
-  ]) {
+  for (const [a, o] of old
+    ? []
+    : [
+        [40.7589, 72.35345],
+        [40.7568, 72.3547],
+        [40.75115, 72.34595],
+        [40.7522, 72.3592],
+        [40.7566, 72.35185],
+        [40.75975, 72.3581],
+        [40.7538, 72.3639],
+      ]) {
     const [x, z] = ll(a, o);
     if (!J.some((k) => Math.hypot(k.x - x, k.z - z) < 60)) J.push({ x, z, n: [[x, z]] });
   }
+  // eski shaharda tiqilib qoladigan katta chorrahalar (build-map.mjs)
+  for (const [x, z, navbat] of old ? svetofor : [])
+    if (!J.some((k) => Math.hypot(k.x - x, k.z - z) < 48)) J.push({ x, z, n: [[x, z]], navbat });
   J.forEach((j, ji) => {
     const used = [];
     for (const r of roads) {
@@ -1535,7 +1964,18 @@ export function buildRP(C) {
           ux = (E[0] - F[0]) / l,
           uz = (E[1] - F[1]) / l;
         if (ux * (j.x - F[0]) + uz * (j.z - F[1]) < 0) continue;
-        const back = (en ? r.b : r.a) + 1.4,
+        // o'tish joyi bo'lsa chiziq undan oldin
+        const zb = old
+          ? crossings
+              .map(([a, b, h]) => [
+                (E[0] - a) * ux + (E[1] - b) * uz,
+                Math.abs((E[0] - a) * uz - (E[1] - b) * ux),
+                h,
+              ])
+              .filter((q) => q[0] > 0 && q[0] < 24 && q[1] < 3)
+              .map((q) => q[0] + 3.6)
+          : [];
+        const back = Math.max((en ? r.b : r.a) + 1.4, ...zb),
           X = E[0] - ux * back - uz * (r.w / 2 + 0.8),
           Z = E[1] - uz * back + ux * (r.w / 2 + 0.8);
         if (
@@ -1550,7 +1990,7 @@ export function buildRP(C) {
           r2(X),
           r2(Z),
           r3(Math.atan2(-ux, -uz)),
-          ji * 2 + (Math.abs(ux * 0.7 + uz * 0.7) > 0.7 ? 1 : 0),
+          ji * 2 + ((j.navbat ? ux + uz > 0 : Math.abs(ux * 0.7 + uz * 0.7) > 0.7) ? 1 : 0),
         );
       }
     }
@@ -1706,6 +2146,7 @@ export function buildRP(C) {
         X = x + nx * o,
         Z = z + nz * o;
       if (
+        (old && Z >= maxZ) ||
         rDist(X, Z, 4, 4) < 0.8 ||
         inBuilding(X, Z) ||
         bDist(X, Z, 3)[0] < 0.9 ||
@@ -1784,7 +2225,7 @@ export function buildRP(C) {
   });
   // ---------- 11. maydon qoplamalari ----------
   const pave = [];
-  const V = LANDMARKS.find((l) => l.id === 'vokzal');
+  const V = taniqli.find((l) => l.id === 'vokzal');
   if (V?.b) {
     const f = ent.vokzal.e,
       u = [(f.c[0] - f.a[0]) / f.l, (f.c[1] - f.a[1]) / f.l],
@@ -1821,14 +2262,31 @@ export function buildRP(C) {
         P = (p, o) => [r2(p[0] + e.nx * o), r2(p[1] + e.nz * o)];
       pave.push({ k: 7, p: [P(e.a, o0), P(e.c, o0), P(e.c, o1), P(e.a, o1)] });
     }
-  for (const L of LANDMARKS)
+  for (const L of taniqli)
+    if (L.maydon && L.b) {
+      const f = ent[L.id].e,
+        [a, b, c, d] = L.maydon,
+        m = [(f.a[0] + f.c[0]) / 2, (f.a[1] + f.c[1]) / 2],
+        q = (s, o) => [r2(m[0] + f.nz * s + f.nx * o), r2(m[1] - f.nx * s + f.nz * o)],
+        p = [q(a, c), q(b, c), q(b, d), q(a, d)];
+      pave.push({ k: 7, p });
+      clear(
+        (x, z) =>
+          inside(x, z, p) && !park.some((v, i) => i % 3 === 0 && Math.hypot(v - x, park[i + 1] - z) < 1),
+      );
+      cut(poles, 3, (i) => inside(poles[i], poles[i + 1], p));
+      // ikki yonida archalar
+      for (const s of [a + 3, b - 3])
+        for (let o = 4; o < d - 6; o += 12) trees.push([...q(s, o), 3, r3(0.6 + rnd() * 0.2)]);
+    }
+  for (const L of taniqli)
     if (/navruz|bozor/.test(L.id) && L.b) {
       const f = ent[L.id].e,
         q = (p, o) => [r2(p[0] + f.nx * o), r2(p[1] + f.nz * o)];
       pave.push({ k: 7, p: [q(f.a, 0), q(f.c, 0), q(f.c, 13), q(f.a, 13)] });
     }
-  {
-    const c = LANDMARKS.find((l) => l.id === 'bobur-haykali').o,
+  if (!old) {
+    const c = taniqli.find((l) => l.id === 'bobur-haykali').o,
       ring = (x, z, r) =>
         Array.from({ length: 28 }, (_, i) => [
           r2(x + Math.cos(i * 0.2244) * r),
@@ -1852,10 +2310,12 @@ export function buildRP(C) {
       t[2] = 3;
   }
   // haykal supasi, favvora
-  const fount = [
-    [...px({ lat: 40.762532, lon: 72.3510003 }).map(r2), 4.6],
-    [...ll(40.76176, 72.35184).map(r2), 7.5],
-  ];
+  const fount = old
+    ? []
+    : [
+        [...px({ lat: 40.762532, lon: 72.3510003 }).map(r2), 4.6],
+        [...ll(40.76176, 72.35184).map(r2), 7.5],
+      ];
   for (const f of fount) clearC(f[0], f[1], f[2] + 2.5);
   // landmark atrofidagi daraxtlar fasadga kirib ketmasin
   for (const L of lm) {
@@ -1882,7 +2342,7 @@ export function buildRP(C) {
       if (fw.some(([a, c, r]) => segDist(x, z, ...a, ...c) < r)) fences.splice(i, 1);
     }
   } // jamoat binosi oldida mahalla devori turmasin
-  for (const L of LANDMARKS)
+  for (const L of taniqli)
     if (L.o && L.ref !== 'taxminiy' && !L.cross) {
       const e = ent[L.id]?.e,
         o = OUT.find((q) => q.id === L.id);
@@ -1926,7 +2386,7 @@ export function buildRP(C) {
         trees.splice(i, 1);
   }
 
-  for (const L of LANDMARKS)
+  for (const L of taniqli)
     if (L.cross && L.o) {
       const M = JSON.parse(readFileSync(new URL('../public/models/b/manifest.json', import.meta.url)))[L.id];
       for (const q of M?.deck || [])
@@ -1955,6 +2415,7 @@ export function buildRP(C) {
     ['andijon-qalasi', "Andijon qal'asi"],
     ['kuranti', 'Kuranti'],
     ['jiddai-masjidi', 'Jiddai masjidi'],
+    ['devonaboy', "Devonaboy jome' masjidi"],
   ];
   const tele = TP.map(([id, n]) => {
     const b = OUT.find((q) => q.id === id);
@@ -1974,7 +2435,6 @@ export function buildRP(C) {
   for (const L of lm) delete L.pts;
   for (const k of ['hokimlik']) void k;
   for (let i = buildings.length - 1; i >= 0; i--) if (buildings[i].del) buildings.splice(i, 1);
-  writeFileSync(new URL('../data/bino-kirish.json', import.meta.url), JSON.stringify(blender));
   const rp = {
     v: 1,
     seed: 170100,
@@ -1998,7 +2458,6 @@ export function buildRP(C) {
     rides,
     lampK,
   };
-  writeFileSync(new URL('../public/rp.json', import.meta.url), JSON.stringify(rp));
   console.log('RP', {
     landmark: lm.length,
     ...stat,
@@ -2015,5 +2474,11 @@ export function buildRP(C) {
     parking: park.length / 3,
     MB: (JSON.stringify(rp).length / 1e6).toFixed(2),
   });
-  return { pave, styles: () => buildings.map((b) => b.st || 0) };
+  return {
+    pave,
+    styles: () => buildings.map((b) => b.st || 0),
+    rp,
+    blender: blender.filter((b) => b.gen !== 'tayyor'),
+    soni: { tur: cntT, lm: lm.length },
+  };
 }

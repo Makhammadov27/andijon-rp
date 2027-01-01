@@ -39,6 +39,8 @@ export const GARAGE = {
   k5: { price: 210e6, tank: 60, use: 1.2, taxi: 1.65, cargo: 1.15 },
 };
 export const CAR_SELL = 0.6;
+// Yo'lda yordam: tez yordam bepul, sog'liqni shu darajagacha tiklaydi. Evakuator avtoservisgacha olib boradi
+export const SOS = { heal: 80, tow: 120_000, fuel: 150_000 };
 
 // Tokdan zaryadlanadigan mashinalar. gibrid: avval batareyada (kwh), tugasa benzinda yuradi.
 // gibrid emasi faqat tokda yuradi, GARAGE dagi tank uning batareyasi (kVt·soat)

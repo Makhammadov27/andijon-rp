@@ -33,13 +33,14 @@ export function places(rp, d) {
     })),
     byId = new Map(biz.map((q) => [q.b.id, q])),
     joy = new Map();
-  for (const t of rp.teleports) joy.set(t.id, { k: 'joy', n: t.n, t: 'Mashhur joy', p: t.p, top: 1 });
+  for (const t of rp.teleports)
+    joy.set(t.id, { k: 'joy', id: t.id, n: t.n, t: 'Mashhur joy', p: t.p, top: 1 });
   for (const l of rp.landmarks) {
     const q = joy.get(l.id);
     if (q) q.t = TYPE[l.t] || q.t;
     else {
       const b = byId.get(l.id);
-      joy.set(l.id, { k: 'joy', n: l.name, t: TYPE[l.t] || 'Attraksion', p: b?.p || [l.x, l.z] });
+      joy.set(l.id, { k: 'joy', id: l.id, n: l.name, t: TYPE[l.t] || 'Attraksion', p: b?.p || [l.x, l.z] });
     }
   }
   // ko'cha: hamma bo'lagining o'rtasiga eng yaqin nuqtasi
@@ -93,8 +94,9 @@ export function search(L, q, tab, kind, at) {
     const m = norm(o.n);
     return m.startsWith(n) ? 0 : m.includes(' ' + n) ? 1 : m.includes(n) ? 2 : norm(o.t).includes(n) ? 3 : 9;
   };
-  return L.map((o) => [rank(o), o])
-    .filter((q) => q[0] < 9)
+  const T = L.map((o) => [rank(o), o]).filter((q) => q[0] < 9),
+    joy = new Set(T.map((q) => q[1].id)); // mashhur joy bino ro'yxatida ham bor: bir marta chiqadi
+  return T.filter((q) => !q[1].b || !joy.has(q[1].b.id))
     .sort((a, b) => a[0] - b[0] || far(a[1]) - far(b[1]))
     .map((q) => q[1]);
 }

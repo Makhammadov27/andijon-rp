@@ -1,5 +1,6 @@
 // Shahar geometriyasi (DOM'siz): brauzerdagi o'yin ham, tools/export-city.mjs ham shu moduldan foydalanadi.
 import * as THREE from 'three';
+import { ajratgich, BOYOQ, RANG } from './kokalam.js';
 export const LAYER = {
   house: 0,
   flat: 1,
@@ -19,7 +20,18 @@ export const LAYER = {
   garage: 15,
   school: 16,
 };
-export const G = { asphalt: 0, paver: 1, soil: 2, grass: 3, concrete: 4, gravel: 5, paint: 6 };
+export const G = {
+  asphalt: 0,
+  paver: 1,
+  soil: 2,
+  grass: 3,
+  concrete: 4,
+  gravel: 5,
+  paint: 6,
+  maysa: 7,
+  chim: 8,
+  plita: 9,
+};
 export const C = (h) => {
   const c = new THREE.Color(h);
   return [c.r, c.g, c.b];
@@ -152,9 +164,9 @@ export function groundFlat(d, rp) {
   const K = (r, g, b, l) => [r, g, b, l],
     soil = K(0.8, 0.84, 0.7, G.soil),
     AC = [
-      K(1, 1, 1, G.grass),
-      K(0.95, 1, 0.9, G.grass),
-      K(0.75, 1.05, 0.8, G.grass),
+      K(1, 1, 1, G.maysa),
+      K(1, 1, 1, G.maysa),
+      K(0.86, 1.06, 0.9, G.maysa),
       K(0.12, 0.3, 0.36, G.concrete),
       K(0.85, 0.84, 0.82, G.gravel),
       K(1.05, 1, 0.8, G.grass),
@@ -181,7 +193,8 @@ export function groundFlat(d, rp) {
     );
   } // do'konlar oldi yalang tuproq emas
   const walk = K(1, 1, 1, G.paver),
-    path = K(0.95, 0.93, 0.9, G.paver),
+    path = K(1, 0.98, 0.94, G.plita),
+    hoshiya = K(1.12, 1.1, 1.06, G.concrete), // maysa chetidagi oq bordyur
     verge = K(0.92, 0.9, 0.88, G.soil),
     kerb = K(0.9, 0.9, 0.9, G.concrete),
     asph = [
@@ -193,8 +206,11 @@ export function groundFlat(d, rp) {
     ],
     white = K(0.86, 0.86, 0.82, G.paint);
   const R = d.roads;
+  for (const r of R) if (r.c === 5) f.strip(r.p, 0, r.w + 0.3, hoshiya, 0, 1e9, 0, 0, true);
   for (const r of R) if (r.c === 5) f.strip(r.p, 0, r.w, path, 0, 1e9, 0, 0, true);
   for (const r of R) if (r.c === 3) f.strip(r.p, 0, r.w + 2.4, verge, 0, 1e9, 0, 0, true);
+  for (const r of R)
+    if (r.c <= 2) f.strip(r.p, 0, r.w + [6.4, 5.4, 4.2][r.c] + 0.3, hoshiya, 0, 1e9, 0, 0, true);
   for (const r of R) if (r.c <= 2) f.strip(r.p, 0, r.w + [6.4, 5.4, 4.2][r.c], walk, 0, 1e9, 0, 0, true);
   for (const r of R) if (r.c <= 2) f.strip(r.p, 0, r.w + 0.5, kerb, 0, 1e9, 0, 0, true);
   for (const p of d.rails) f.strip(p, 0, 4.2, K(0.8, 0.77, 0.74, G.gravel), 0, 1e9, 0, 0, true);
@@ -210,7 +226,45 @@ export function groundFlat(d, rp) {
       for (const q of [1.33, -1.33]) f.strip([...at(-2.5, q), ...at(2.6, q)], 0, 0.1, pl);
       f.strip([...at(-2.55, -1.33), ...at(-2.55, 1.33)], 0, 0.1, pl);
     }
-    for (const q of rp.fountains) f.disc(q[0], q[1], q[2] + 2.2, K(1, 0.95, 0.88, G.paver), 28);
+    for (const q of rp.fountains) f.disc(q[0], q[1], q[2] + 2.2, K(1, 0.98, 0.94, G.plita), 28);
+    // keng ajratgich ichi: qora tuproq ustida gul
+    for (const m of rp.medians) {
+      const A = ajratgich(m);
+      if (A) f.strip(m.p, 0, A.en, K(0.2, 0.3, 0.1, G.chim));
+    }
+    // gulzorlar: oq bordyur, ichida tuproq. Rangi uzoqdan ko'rinadigan gul rangi
+    const Q = rp.gulzor || [];
+    for (let i = 0; i < Q.length; i += 6) {
+      const [x, z, h, L, W, t] = Q.slice(i, i + 6),
+        rang = RANG[t].map((k) => [...BOYOQ[k], G.chim]);
+      if (L === W) {
+        f.disc(x, z, L / 2 + 0.16, hoshiya, 24);
+        f.disc(x, z, L / 2, rang[0], 24);
+        if (L > 3.5) f.disc(x, z, L / 2 - 1, rang[1], 20);
+        continue;
+      }
+      const o = L / 2,
+        p = [x - Math.cos(h) * o, z + Math.sin(h) * o, x + Math.cos(h) * o, z - Math.sin(h) * o],
+        e = [
+          x - Math.cos(h) * (o + 0.15),
+          z + Math.sin(h) * (o + 0.15),
+          x + Math.cos(h) * (o + 0.15),
+          z - Math.sin(h) * (o + 0.15),
+        ];
+      f.strip(e, 0, W + 0.3, hoshiya);
+      f.strip(p, 0, W, rang[0]);
+    }
+    // trotuardagi daraxt tagi: to'rtburchak hoshiyali tuproq
+    const T = rp.tuvak || [];
+    for (let i = 0; i < T.length; i += 3) {
+      const s = Math.sin(T[i + 2]),
+        c = Math.cos(T[i + 2]);
+      for (const [r, k] of [
+        [0.68, hoshiya],
+        [0.55, K(0.1, 0.14, 0.06, G.chim)],
+      ])
+        f.strip([T[i] - s * r, T[i + 1] - c * r, T[i] + s * r, T[i + 1] + c * r], 0, r * 2, k);
+    }
   }
   // chiziqlar
   for (const r of R) {

@@ -4,5 +4,5 @@
 *.webp binary
 *.png binary
 *.jpg binary
-data/osm-raw.json -diff linguist-generated
+data/osm-*.json -diff linguist-generated
 public/*.json -diff linguist-generated

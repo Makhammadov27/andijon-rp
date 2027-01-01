@@ -1646,5 +1646,581 @@
   ],
   "lat": 40.751469,
   "lon": 72.358452
+ },
+ {
+  "id": "devonaboy",
+  "nom": "Devonaboy jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "real",
+  "izoh": "3D model: Biloliddin Makhmudov, suratlar Wikimedia Commons (CC BY-SA 4.0), o'yin uchun yengillashtirilgan",
+  "manba": "https://github.com/bilol-makhmudov/monuments/tree/main/uzbekistan/andijan/devonaboy-mosque",
+  "model": "public/models/b/devonaboy.glb",
+  "uchburchak": [
+   167620,
+   167620,
+   112276
+  ],
+  "lat": 40.788015,
+  "lon": 72.340651
+ },
+ {
+  "id": "viloyat-hokimligi",
+  "nom": "Andijon viloyati hokimligi",
+  "turi": "idora",
+  "holat": "qisman",
+  "izoh": "Maydon tomoni panoramadan, orqa tomonlari taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.349946,40.783302&l=stv,sta",
+  "model": "public/models/b/viloyat-hokimligi.glb",
+  "uchburchak": [
+   37996,
+   4947,
+   2292
+  ],
+  "lat": 40.781746,
+  "lon": 72.349412
+ },
+ {
+  "id": "drama-teatri",
+  "nom": "Viloyat musiqali drama teatri",
+  "turi": "madaniyat",
+  "holat": "real",
+  "izoh": "Old tomoni suratdan, orqa tomonlari taxminiy",
+  "manba": "https://commons.wikimedia.org/wiki/File:Andijon_musiqali_drama_teatri.jpg",
+  "model": "public/models/b/drama-teatri.glb",
+  "uchburchak": [
+   11165,
+   2709,
+   716
+  ],
+  "lat": 40.78279,
+  "lon": 72.347906
+ },
+ {
+  "id": "bobur-kutubxonasi",
+  "nom": "Bobur nomidagi viloyat kutubxonasi",
+  "turi": "madaniyat",
+  "holat": "qisman",
+  "izoh": "Ko'cha tomoni panoramadan",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.347426,40.783422&l=stv,sta",
+  "model": "public/models/b/bobur-kutubxonasi.glb",
+  "uchburchak": [
+   8687,
+   1725,
+   415
+  ],
+  "lat": 40.783819,
+  "lon": 72.347609
+ },
+ {
+  "id": "olka-muzeyi",
+  "nom": "O'lkashunoslik muzeyi",
+  "turi": "madaniyat",
+  "holat": "qisman",
+  "izoh": "G'ishti va naqshi panoramadan, kirish joyi taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.347057,40.788883&l=stv,sta",
+  "model": "public/models/b/olka-muzeyi.glb",
+  "uchburchak": [
+   3187,
+   1159,
+   200
+  ],
+  "lat": 40.788903,
+  "lon": 72.346575
+ },
+ {
+  "id": "jome-masjidi",
+  "nom": "Jome masjidi",
+  "turi": "yodgorlik",
+  "holat": "qisman",
+  "izoh": "Ayvoni va peshtog'i suratdan, tomi sun'iy yo'ldoshdan",
+  "manba": "https://commons.wikimedia.org/wiki/File:Registon_maydoni_(Andijon_viloyati,_Andijon_shahar).jpg",
+  "model": "public/models/b/jome-masjidi.glb",
+  "uchburchak": [
+   5211,
+   3122,
+   2165
+  ],
+  "lat": 40.788345,
+  "lon": 72.344197
+ },
+ {
+  "id": "jome-madrasasi",
+  "nom": "Jome madrasasi, adabiyot va san'at muzeyi",
+  "turi": "madaniyat",
+  "holat": "qisman",
+  "izoh": "Peshtog'i suratdan, qolgani taxminiy",
+  "manba": "https://commons.wikimedia.org/wiki/File:Maxmmud_Aliboy_majmuasi_Andijon_hozirgi_Registon_maydoni.jpg",
+  "model": "public/models/b/jome-madrasasi.glb",
+  "uchburchak": [
+   5468,
+   3373,
+   1130
+  ],
+  "lat": 40.788097,
+  "lon": 72.346048
+ },
+ {
+  "id": "jome-qanoti",
+  "nom": "Jome majmuasi, shimoliy qanot",
+  "turi": "yodgorlik",
+  "holat": "taxminiy",
+  "izoh": "Darvozasi suratdan",
+  "manba": "https://commons.wikimedia.org/wiki/File:Madrasa_of_Andijan_Jame_Mosque_Complex_(Uzbekistan).jpg",
+  "model": "public/models/b/jome-qanoti.glb",
+  "uchburchak": [
+   4070,
+   2709,
+   640
+  ],
+  "lat": 40.788704,
+  "lon": 72.345281
+ },
+ {
+  "id": "jome-qubbasi-1",
+  "nom": "Jome majmuasi qubbasi",
+  "turi": "yodgorlik",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://commons.wikimedia.org/wiki/File:South-eastern_Dome_of_Andijan_Jame_Mosque_Complex,_Uzbekistan_(2025).jpg",
+  "model": "public/models/b/jome-qubbasi-1.glb",
+  "uchburchak": [
+   1826,
+   1062,
+   394
+  ],
+  "lat": 40.788791,
+  "lon": 72.344355
+ },
+ {
+  "id": "jome-qubbasi-2",
+  "nom": "Jome majmuasi janubiy qubbasi",
+  "turi": "yodgorlik",
+  "holat": "real",
+  "izoh": "",
+  "manba": "https://commons.wikimedia.org/wiki/File:South-eastern_Dome_of_Andijan_Jame_Mosque_Complex,_Uzbekistan_(2025).jpg",
+  "model": "public/models/b/jome-qubbasi-2.glb",
+  "uchburchak": [
+   1806,
+   1010,
+   554
+  ],
+  "lat": 40.787614,
+  "lon": 72.344
+ },
+ {
+  "id": "jome-minorasi",
+  "nom": "Jome minorasi",
+  "turi": "yodgorlik",
+  "holat": "real",
+  "izoh": "Balandligi 32 metr",
+  "manba": "https://commons.wikimedia.org/wiki/File:Minaret_in_Registan_park,_Andijan_Jame_Mosque_Complex_(Uzbekistan).jpg",
+  "model": "public/models/b/jome-minorasi.glb",
+  "uchburchak": [
+   962,
+   575,
+   319
+  ],
+  "lat": 40.788228,
+  "lon": 72.34516
+ },
+ {
+  "id": "chinor-masjidi",
+  "nom": "Chinor jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "qisman",
+  "izoh": "Ko'cha tomoni panoramadan, minorasi taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.3477,40.789562&l=stv,sta",
+  "model": "public/models/b/chinor-masjidi.glb",
+  "uchburchak": [
+   15840,
+   10752,
+   835
+  ],
+  "lat": 40.789867,
+  "lon": 72.34744
+ },
+ {
+  "id": "bilol-masjidi",
+  "nom": "Hazrati Bilol jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "qisman",
+  "izoh": "Ko'cha tomoni panoramadan",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.370319,40.775854&l=stv,sta",
+  "model": "public/models/b/bilol-masjidi.glb",
+  "uchburchak": [
+   6152,
+   3180,
+   1235
+  ],
+  "lat": 40.775685,
+  "lon": 72.369899
+ },
+ {
+  "id": "taxtakoprik-masjidi",
+  "nom": "Taxtako'prik jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "qisman",
+  "izoh": "Minorasi, peshtog'i va dumaloq burchagi panoramadan",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.364241,40.790626&l=stv,sta",
+  "model": "public/models/b/taxtakoprik-masjidi.glb",
+  "uchburchak": [
+   8026,
+   4559,
+   1295
+  ],
+  "lat": 40.790786,
+  "lon": 72.36475
+ },
+ {
+  "id": "oqgor-masjidi",
+  "nom": "Oq go'r jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "taxminiy",
+  "izoh": "2026-yilda ta'mirda, tayyor ko'rinishi taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/?ll=72.363452,40.77556&l=stv,sta",
+  "model": "public/models/b/oqgor-masjidi.glb",
+  "uchburchak": [
+   5419,
+   2823,
+   1018
+  ],
+  "lat": 40.775664,
+  "lon": 72.363708
+ },
+ {
+  "id": "uygur-masjidi",
+  "nom": "Uyg'ur jome' masjidi",
+  "turi": "ibodatxona",
+  "holat": "taxminiy",
+  "izoh": "Ko'chadan ko'rinmaydi, shakli taxminiy",
+  "manba": "",
+  "model": "public/models/b/uygur-masjidi.glb",
+  "uchburchak": [
+   7589,
+   4263,
+   1363
+  ],
+  "lat": 40.782946,
+  "lon": 72.368248
+ },
+ {
+  "id": "adu",
+  "nom": "Andijon davlat universiteti",
+  "turi": "talim",
+  "holat": "qisman",
+  "izoh": "Old tomoni suratdan, o'lchamlari taxminiy",
+  "manba": "https://yandex.uz/maps/org/72393111791/",
+  "model": "public/models/b/adu.glb",
+  "uchburchak": [
+   21210,
+   4098,
+   1346
+  ],
+  "lat": 40.788248,
+  "lon": 72.372185
+ },
+ {
+  "id": "dehqon-bozori",
+  "nom": "Eski shahar dehqon bozori",
+  "turi": "bozor",
+  "holat": "qisman",
+  "izoh": "Tomi sun'iy yo'ldoshdan, devorlari taxminiy",
+  "manba": "https://yandex.uz/maps/10329/andijan/sputnik/?ll=72.3452,40.7861",
+  "model": "public/models/b/dehqon-bozori.glb",
+  "uchburchak": [
+   3659,
+   1211,
+   797
+  ],
+  "lat": 40.786568,
+  "lon": 72.344911
+ },
+ {
+  "id": "mehmonxona-18",
+  "nom": "Andijon mehmonxonasi",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-18.glb",
+  "uchburchak": [
+   18344,
+   3328,
+   885
+  ],
+  "lat": 40.783745,
+  "lon": 72.348657
+ },
+ {
+  "id": "mehmonxona-19",
+  "nom": "Plaza 2",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-19.glb",
+  "uchburchak": [
+   18066,
+   3263,
+   992
+  ],
+  "lat": 40.78375,
+  "lon": 72.345044
+ },
+ {
+  "id": "yoqilgi-6",
+  "nom": "UzbekNefteGaz",
+  "turi": "yoqilgi",
+  "holat": "qisman",
+  "izoh": "Joyi real, bino umumiy AZS suratlari asosida",
+  "manba": "https://yandex.uz/maps/10329/andijan/search/%D0%90%D0%97%D0%A1/",
+  "model": "public/models/b/yoqilgi-6.glb",
+  "uchburchak": [
+   3293,
+   2593,
+   394
+  ],
+  "lat": 40.771304,
+  "lon": 72.369284
+ },
+ {
+  "id": "supermarket-12",
+  "nom": "Supermarket",
+  "turi": "supermarket",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/supermarket-12.glb",
+  "uchburchak": [
+   4071,
+   1185,
+   401
+  ],
+  "lat": 40.770784,
+  "lon": 72.377554
+ },
+ {
+  "id": "restoran-39",
+  "nom": "Saroy to'yxona",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-39.glb",
+  "uchburchak": [
+   4812,
+   801,
+   362
+  ],
+  "lat": 40.770921,
+  "lon": 72.368985
+ },
+ {
+  "id": "avtoservis-11",
+  "nom": "Epica",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-11.glb",
+  "uchburchak": [
+   3106,
+   681,
+   84
+  ],
+  "lat": 40.782034,
+  "lon": 72.347341
+ },
+ {
+  "id": "restoran-40",
+  "nom": "Uz Antaliya",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-40.glb",
+  "uchburchak": [
+   1884,
+   707,
+   395
+  ],
+  "lat": 40.771595,
+  "lon": 72.337947
+ },
+ {
+  "id": "restoran-41",
+  "nom": "Milliy taomlar",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-41.glb",
+  "uchburchak": [
+   5605,
+   1476,
+   604
+  ],
+  "lat": 40.77059,
+  "lon": 72.361952
+ },
+ {
+  "id": "mehmonxona-20",
+  "nom": "Asadbek",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-20.glb",
+  "uchburchak": [
+   4309,
+   1132,
+   318
+  ],
+  "lat": 40.779985,
+  "lon": 72.349542
+ },
+ {
+  "id": "restoran-42",
+  "nom": "Qashqar",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-42.glb",
+  "uchburchak": [
+   2896,
+   851,
+   358
+  ],
+  "lat": 40.780506,
+  "lon": 72.351868
+ },
+ {
+  "id": "restoran-43",
+  "nom": "Davr Oshxonasi",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-43.glb",
+  "uchburchak": [
+   3432,
+   1058,
+   412
+  ],
+  "lat": 40.786178,
+  "lon": 72.342746
+ },
+ {
+  "id": "avtoservis-13",
+  "nom": "Avtoservis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-13.glb",
+  "uchburchak": [
+   2716,
+   816,
+   84
+  ],
+  "lat": 40.770998,
+  "lon": 72.367396
+ },
+ {
+  "id": "avtomoyka-15",
+  "nom": "Avtomoyka",
+  "turi": "avtomoyka",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtomoyka-15.glb",
+  "uchburchak": [
+   945,
+   259,
+   60
+  ],
+  "lat": 40.775212,
+  "lon": 72.358808
+ },
+ {
+  "id": "avtoservis-14",
+  "nom": "Avtoservis",
+  "turi": "avtoservis",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/avtoservis-14.glb",
+  "uchburchak": [
+   4104,
+   1009,
+   217
+  ],
+  "lat": 40.776461,
+  "lon": 72.364938
+ },
+ {
+  "id": "restoran-44",
+  "nom": "Veranda",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-44.glb",
+  "uchburchak": [
+   4407,
+   1250,
+   520
+  ],
+  "lat": 40.779755,
+  "lon": 72.352499
+ },
+ {
+  "id": "restoran-45",
+  "nom": "Restoran",
+  "turi": "restoran",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/restoran-45.glb",
+  "uchburchak": [
+   9786,
+   2477,
+   986
+  ],
+  "lat": 40.773512,
+  "lon": 72.337876
+ },
+ {
+  "id": "supermarket-14",
+  "nom": "Supermarket",
+  "turi": "supermarket",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/supermarket-14.glb",
+  "uchburchak": [
+   6211,
+   1586,
+   676
+  ],
+  "lat": 40.777013,
+  "lon": 72.354818
+ },
+ {
+  "id": "mehmonxona-21",
+  "nom": "Mehmonxona",
+  "turi": "mehmonxona",
+  "holat": "taxminiy",
+  "izoh": "",
+  "manba": "",
+  "model": "public/models/b/mehmonxona-21.glb",
+  "uchburchak": [
+   4889,
+   1296,
+   216
+  ],
+  "lat": 40.785855,
+  "lon": 72.344645
  }
 ]

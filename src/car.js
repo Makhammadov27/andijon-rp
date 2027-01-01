@@ -1,7 +1,7 @@
 // "Asaka": Blender'da yasalgan sedan (blender/car.py)
 import * as THREE from 'three';
 import { plateTexture } from './textures.js';
-import { shadowOnly } from './world.js';
+import { shadowOnly } from './soya.js';
 import { createTurn } from './povorot.js';
 import { Dents } from './avariya-view.js';
 export const COLORS = [

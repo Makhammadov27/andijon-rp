@@ -1,10 +1,13 @@
 // Patrul: oddiy paytda oqimda yuradi, jarima ko'paysa o'yinchini quvib to'xtatadi va undiradi.
 import * as THREE from 'three';
-import { Driver, clamp, wrap } from './erkin.js';
+import { clamp } from './erkin.js';
+import { Smart } from './aqlli.js';
 import { LAW } from './game/config.js';
 
 export const PATROL = {
   max: 27, // eng katta tezlik, m/s
+  fast: 42, // o'yinchi tez qochsa, shungacha tezlashadi
+  cut: 9, // ortda qolgani shuncha soniyada bir marta yaqinroq ko'chadan chiqadi
   sight: 125, // shu masofagacha ko'radi
   spot: 75, // tinch yurganda payqash masofasi
   call: 40, // shuncha soniyada payqamasa, patrulga xabar beriladi
@@ -17,7 +20,7 @@ export const PATROL = {
   radio: 25, // ko'zdan yo'qolgach shuncha soniya izi ma'lum: patrul boradi, uzoqdagisi ham chaqiriladi
 };
 
-export class Police extends Driver {
+export class Police extends Smart {
   // on: { start, caught, lost }
   constructor(traffic, nav, on = {}) {
     super(traffic);
@@ -37,18 +40,24 @@ export class Police extends Driver {
   }
   // p: o'yinchi { x, z, speed, walk, hidden }, fines: jarima
   step(dt, p, fines, env) {
+    this.env = env;
     this.rest = Math.max(0, this.rest - dt);
+    if (env) this.leaving(dt, env);
     if (!this.chase) {
       if (fines < LAW.block || this.rest || p.hidden) {
         this.wait = 0;
         return;
       }
       this.wait += dt;
-      let c = this.cars.find((c) => c.y < 2 && this.sees(c, p, PATROL.spot));
+      let c = this.cars.find(
+        (c) =>
+          (c.y < 2 || Math.abs(c.y - (p.y || 0)) < 2.5) && !c.aid && !c.quit && this.sees(c, p, PATROL.spot),
+      );
       if (!c && this.wait > PATROL.call) {
         // xabar tushdi: yo'li eng yaqin patrul boradi
         this.wait -= 1;
         c = this.cars
+          .filter((c) => !c.aid && !c.quit)
           .map((c) => [this.way(c, p), c])
           .sort((a, b) => a[0] - b[0])
           .find(([l]) => l < PATROL.loop)?.[1];
@@ -67,7 +76,7 @@ export class Police extends Driver {
       if (C.lost < PATROL.radio && !p.hidden) this.radio(p, env);
     }
     const L = this.cars
-      .filter((c) => c.free)
+      .filter((c) => c.free && !c.aid && !c.quit)
       .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     let seen = false,
       stop = false;
@@ -90,7 +99,21 @@ export class Police extends Driver {
     const hot = seen || (C.lost < PATROL.radio && !p.hidden),
       q = hot ? p : { x: C.x, z: C.z, y: C.y, speed: 0, vx: 0, vz: 0 };
     if (hot) Object.assign(C, { x: p.x, z: p.z, y: p.y || 0 });
+    if (hot && (C.cut = (C.cut ?? 3) - dt) < 0 && L[0]) this.cut(L[0], p, env);
     L.forEach((c, i) => c.loose || this.drive(c, dt, q, hot, i));
+  }
+  // Ortda qolgan patrul ko'zdan yashirin turib, o'yinchiga yaqinroq ko'chadan chiqadi
+  cut(c, p, env) {
+    if (c.loose || Math.hypot(c.x - p.x, c.z - p.z) < 75 || !this.hidden(env, c.x, c.z, 8, c.y)) return;
+    for (let i = 0; i < 2; i++) {
+      const n = this.nook(p.x, p.z, 45, 85, env),
+        way = n && this.nav.route(n[0], n[1], p.x, p.z, { h: n[2], y: n[3], by: p.y || 0 });
+      if (!way || way.len > 130) continue;
+      const [x, z, h, y] = n;
+      Object.assign(c, { x, z, h, y, v: 15, path: null, pt: 0, rev: null, old: null, off: 0, spun: 0 });
+      this.chase.cut = PATROL.cut;
+      return;
+    }
   }
   // o'yinchigacha yo'l uzunligi
   way(c, p) {
@@ -101,32 +124,30 @@ export class Police extends Driver {
   radio(p, env) {
     for (const c of this.cars) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
-      if (c.free && d < 70) continue;
+      if (c.aid || c.quit || (c.free && d < 70)) continue; // avariyada band
       const len = this.way(c, p);
       if (len < PATROL.loop && d < PATROL.join) {
         if (this.chase && !c.free && (c.y < 2 || Math.abs(c.y - p.y) < 2.5)) this.join(c);
       } else if (d > 90 && env && !env.sees(c.x, c.z, 4)) this.drop(c);
     }
   }
-  join(c) {
-    for (const q of c.zones) this.T.free(c, q);
-    Object.assign(c, { free: true, siren: true, path: null, pt: 0, back: 0, still: 0, jam: 0, vf: c.v });
-  }
   end(how) {
     this.chase = null;
     this.wait = 0;
     this.rest = how === 'lost' ? 25 : PATROL.rest;
-    for (const c of this.cars) if (c.free) Object.assign(c, { siren: false, leave: 0 });
+    // ishi tugadi: yo'lni band qilmay ketadi va ko'zdan yo'qoladi
+    for (const c of this.cars) if (c.free && !c.aid && !c.quit) this.depart(c);
     this.on[how]?.();
   }
   // n: o'yinchiga yaqinligi bo'yicha navbati, keyingisi orqaroqda turadi
   drive(c, dt, p, seen, n = 0) {
     const d = Math.hypot(p.x - c.x, p.z - c.z),
-      ps = p.speed || 0;
+      ps = p.speed || 0,
+      max = clamp(ps * 1.2 + 4, PATROL.max, PATROL.fast);
     let tx = p.x,
       tz = p.z,
-      top = PATROL.max;
-    const open = d < 32 && Math.abs((p.y || 0) - c.y) < 2.5 && !this.nav.blocked(c.x, c.z, p.x, p.z);
+      top = max;
+    const open = d < 32 && Math.abs((p.y || 0) - c.y) < 2.5 && !this.nav.blocked(c.x, c.z, p.x, p.z, c.y);
     if (open) {
       c.path = null;
     } else {
@@ -137,61 +158,13 @@ export class Police extends Driver {
       }
       if (c.path) {
         [tx, tz] = this.ahead(c, 7 + c.v * 0.55);
-        top = Math.min(top, this.bend(c));
+        top = Math.min(top, this.bend(c, max));
       }
       if (!seen && d < 12) top = 0;
     }
     // yetib borganda urmaydi: tormoz yo'li hisobga olinadi
     if (seen) top = Math.min(top, Math.sqrt(2 * 5 * Math.max(0, d - 7 - n * 7)) + ps * 0.95);
-    this.go(c, dt, tx, tz, top);
-  }
-  // oldindagi burilishga sig'adigan tezlik
-  bend(c) {
-    let v = PATROL.max,
-      [x, z] = this.ahead(c, 0),
-      h = null;
-    for (let l = 8; l <= 64; l += 8) {
-      const [X, Z] = this.ahead(c, l);
-      if (Math.hypot(X - x, Z - z) < 2) break;
-      const q = Math.atan2(X - x, Z - z);
-      if (h !== null) {
-        const k = Math.abs(wrap(q - h)) / 8;
-        v = Math.min(v, Math.sqrt(Math.max(25, 6 / (k + 1e-3)) + 2 * 6 * Math.max(0, l - 16)));
-      }
-      [x, z, h] = [X, Z, q];
-    }
-    return v;
-  }
-  // yo'l bo'ylab L metr oldindagi nuqta
-  ahead(c, L) {
-    const P = c.path;
-    let bd = 1e9,
-      at = 2,
-      ft = 0;
-    for (let i = 2; i < Math.min(P.length, 60); i += 2) {
-      const dx = P[i] - P[i - 2],
-        dz = P[i + 1] - P[i - 1],
-        t = clamp(((c.x - P[i - 2]) * dx + (c.z - P[i - 1]) * dz) / (dx * dx + dz * dz || 1), 0, 1),
-        d = Math.hypot(c.x - P[i - 2] - dx * t, c.z - P[i - 1] - dz * t);
-      if (d < bd - 0.01) {
-        bd = d;
-        at = i;
-        ft = t;
-      }
-    }
-    for (let i = at; i < P.length; i += 2) {
-      const dx = P[i] - P[i - 2],
-        dz = P[i + 1] - P[i - 1],
-        l = Math.hypot(dx, dz),
-        left = l * (1 - ft);
-      if (left >= L || i === P.length - 2) {
-        const t = Math.min(1, ft + L / (l || 1));
-        return [P[i - 2] + dx * t, P[i - 1] + dz * t];
-      }
-      L -= left;
-      ft = 0;
-    }
-    return [P.at(-2), P.at(-1)];
+    this.steer(c, dt, tx, tz, top);
   }
 }
 
@@ -255,7 +228,14 @@ export class PoliceView {
   update(cars, cam, t) {
     let i = 0;
     for (const c of cars) {
-      if (!c.police || i >= this.L.length || Math.hypot(c.x - cam.x, c.z - cam.z) > 260) continue;
+      if (
+        !c.police ||
+        c.fade > 0.4 ||
+        c.rise > 0.4 ||
+        i >= this.L.length ||
+        Math.hypot(c.x - cam.x, c.z - cam.z) > 260
+      )
+        continue;
       const { o, lamps, S } = this.L[i++],
         s = c.spec;
       o.visible = true;
@@ -278,12 +258,12 @@ export class PoliceView {
 
 // Sirena: past va yumshoq ikki ohang. Balandligi umumiy ovoz sozlamasiga bo'ysunadi
 export class Siren {
-  constructor(snd) {
-    this.snd = snd;
+  constructor(snd, o) {
+    Object.assign(this, { snd, lo: 430, hi: 560, rate: 1.6, vol: 0.09, ...o });
   }
   update(on, dist, t) {
     const c = this.snd.c,
-      vol = on ? 0.09 * clamp(1 - dist / 130, 0, 1) : 0;
+      vol = on ? this.vol * clamp(1 - dist / 130, 0, 1) : 0;
     if (!c || (!this.o && !vol)) return;
     if (!this.o) {
       this.o = c.createOscillator();
@@ -294,6 +274,6 @@ export class Siren {
       this.o.start();
     }
     this.g.gain.setTargetAtTime(vol, c.currentTime, 0.12);
-    this.o.frequency.setTargetAtTime(Math.floor(t * 1.6) % 2 ? 560 : 430, c.currentTime, 0.06);
+    this.o.frequency.setTargetAtTime(Math.floor(t * this.rate) % 2 ? this.hi : this.lo, c.currentTime, 0.06);
   }
 }

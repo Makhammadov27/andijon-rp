@@ -1,4 +1,7 @@
 // Avariya: mashinalar bir-birining ichidan o'tmaydi, massasiga qarab itariladi, oqim keyin tiklanadi (brauzersiz)
+import * as THREE from 'three';
+import { Dents } from '../src/avariya-view.js';
+import { shadowOnly } from '../src/soya.js';
 import { readFileSync } from 'node:fs';
 import { CityMap } from '../src/map.js';
 import { Vehicle } from '../src/physics.js';
@@ -28,7 +31,7 @@ const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   into = (a, b) => overlap(hull(a.spec, a), hull(b.spec, b))?.d || 0;
 // to'siqsiz uzun ko'cha
 const long = S.runs
-  .filter((r) => r.n > 150 && r.c < 2 && r.Y.every((y) => y < 0.1))
+  .filter((r) => r.n > 150 && r.c < 2 && r.Y.every((y) => y < 0.1) && r.Z.every((z) => z > -1300))
   .sort((a, b) => b.n - a.n)[0];
 // bo'sh ko'chada: o'yinchi va berilgan mashinalar [turi, masofasi]
 function lab(
@@ -252,9 +255,7 @@ for (const [id, s0] of [
       for (const o of T.cars)
         if (o.id < c.id && Math.abs(o.y - c.y) < 1.5 && Math.hypot(o.x - c.x, o.z - c.z) < 11) {
           const d = into(c, o);
-          if (d > 0.5) {
-            deep++;
-          }
+          if (d > 0.5) deep++;
         }
     }
   }
@@ -337,5 +338,22 @@ ok(
   'avtobusning og‘irligi bor',
   body(CARS.k5).M < body({ ...CARS.k5, m: 0, id: 'avtobus', body: null }).M && BUS >= 0,
 );
+// ---------- ezilgan kuzov ----------
+{
+  // soya qobig'i urilgandan keyin ham ekranda ko'rinmaydi, soyasi esa qoladi
+  const body = new THREE.Group(),
+    o = shadowOnly(
+      new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 4.5, 6, 6, 12), new THREE.MeshBasicMaterial()),
+    );
+  body.add(o);
+  const D = new Dents(body),
+    shown = () => (o.onBeforeRender(), o.geometry.drawRange.count),
+    shade = () => (o.onBeforeShadow(), o.geometry.drawRange.count);
+  shade();
+  D.add([0, 2.2, 0.3]);
+  ok('urilgan kuzovda soya qobig‘i ko‘rinmaydi', shown() === 0 && shade() === Infinity);
+  D.clear();
+  ok('ta’mirdan keyin ham', shown() === 0 && shade() === Infinity);
+}
 console.log(bad ? `\n${bad} ta xato` : '\nHammasi joyida');
 process.exit(bad ? 1 : 0);

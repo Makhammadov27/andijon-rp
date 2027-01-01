@@ -4,13 +4,14 @@ Andijon markazining haqiqiy ko'chalari asosidagi 3D xarita va brauzer o'yini. Th
 
 ![Vokzal oldi](docs/ekran.jpg)
 
-- 11 mingdan ortiq bino, haqiqiy ko'cha nomlari va konturlari (OpenStreetMap)
-- 100 ta alohida modellangan bino: vokzal, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
-- 447 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
+- 28 mingdan ortiq bino (vokzaldan eski shahargacha), haqiqiy ko'cha nomlari va konturlari (OpenStreetMap)
+- 135 dan ortiq alohida modellangan bino: vokzal, Devonaboy masjidi, viloyat hokimligi, drama teatri, Jome majmuasi, Bobur haykali, Yangi bozor, Giotto, Korzinka va boshqalar
+- 639 ta biznes nuqtasi: kirish, parkovka, yetkazish, NPC va egalik ma'lumoti bilan
 - Piyoda, mashina, dron va erkin kamera; minimap va teleport; kun, oqshom va tun
 - Ko'chada yuradigan mashinalar va odamlar, svetoforlar, patrul; ochiq havo, bulut, yomg'ir va tuman
 - Haydovchi paneli, tezlik cheklovi, qidiruvli katta xarita va yo'lni o'zbekcha aytib turadigan navigator
 - Bolalar bog'ida aylanadigan charxpalak va karusel, ko'chalarda kaptar, mushuk va kuchuklar
+- Ko'kalamzor: o'rilgan maysa, 11 mingdan ortiq gulzor, kesilgan butalar, bog' chiroqlari va skameykalar
 - Ko'cha savdosi: tarvuz rastasi, issiq non aravachasi va do'konchalar
 - Do'kon, kafe, avtosalon, bank va uyning ichki xonalari
 - 19 ta mashina: Matiz, Damas, Labo, Spark, Nexia 2, Nexia 3, Lacetti, Cobalt, Gentra, Onix, Malibu, Tracker, Captiva, Kia K3 va K5, BYD Chazor, Song Plus va Seal 6, Asaka. Har birining og'irligi, dvigateli va tezligi o'ziga xos
@@ -109,4 +110,4 @@ Modellar o'yin uchun yengillashtirilgan va qismlarga ajratilgan.
 
 ## Ma'lumot manbasi
 
-Xarita ma'lumoti © [OpenStreetMap](https://www.openstreetmap.org/copyright) ishtirokchilari, ODbL litsenziyasi. Do'kon va brend nomlari o'z egalariga tegishli, loyiha ular bilan bog'liq emas. Taxminiy deb belgilangan binolar haqiqiy ko'rinishidan farq qilishi mumkin.
+Xarita ma'lumoti © [OpenStreetMap](https://www.openstreetmap.org/copyright) ishtirokchilari, ODbL litsenziyasi. Devonaboy masjidining 3D modeli: [Biloliddin Makhmudov](https://github.com/bilol-makhmudov/monuments), suratlar Wikimedia Commons, CC BY-SA 4.0. Do'kon va brend nomlari o'z egalariga tegishli, loyiha ular bilan bog'liq emas. Taxminiy deb belgilangan binolar haqiqiy ko'rinishidan farq qilishi mumkin.
