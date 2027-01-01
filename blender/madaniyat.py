@@ -587,6 +587,98 @@ def build_oqish_stoli():
 
 
 # =====================================================================
+# 3-QISM: VOKZAL
+# =====================================================================
+def build_jadval_tablo():
+    """Qatnov jadvali taxtasi: ingichka ramka, yuzi to'q ko'k (2.40 x 1.10 x 0.12)."""
+    p = Part('jadval_tablo')
+
+    # Ingichka metall ramka (4 alohida qism, z-fight yo'q)
+    add_box_bounds(p, -1.20, -1.14, 0.00, 1.10, -0.06, 0.06, METAL_DK)
+    add_box_bounds(p, 1.14, 1.20, 0.00, 1.10, -0.06, 0.06, METAL_DK)
+    add_box_bounds(p, -1.14, 1.14, 0.00, 0.06, -0.06, 0.06, METAL_DK)
+    add_box_bounds(p, -1.14, 1.14, 1.04, 1.10, -0.06, 0.06, METAL_DK)
+
+    # Ichki tekis to'q ko'k yuz (+Z tomonda)
+    add_box_bounds(p, -1.14, 1.14, 0.06, 1.04, -0.035, 0.035, METAL_DK,
+                   front_col=NAVY_DK)
+
+    return p
+
+
+def build_bagaj_skaneri():
+    """Yuk tekshiruv apparati: o'rtada tunnel, ikki yonida lenta (2.20 x 1.50 x 0.90)."""
+    p = Part('bagaj_skaneri')
+
+    # Markaziy tunnel korpusi pastki qismi (x=-0.52..0.52, y=0..0.64)
+    add_box_bounds(p, -0.52, 0.52, 0.00, 0.06, -0.44, 0.44, METAL_DK)
+    add_box_bounds(p, -0.52, 0.52, 0.06, 0.64, -0.44, 0.44, METAL_LT,
+                   side_col=METAL, back_col=METAL)
+
+    # Tunnel yon devorlari (z=-0.44..-0.31 va 0.31..0.44; ichki o'tish z=-0.31..0.31 ochiq!)
+    add_box_bounds(p, -0.52, 0.52, 0.64, 1.30, -0.44, -0.31, METAL_LT, side_col=METAL)
+    add_box_bounds(p, -0.52, 0.52, 0.64, 1.30, 0.31, 0.44, METAL_LT, side_col=METAL)
+    # Old ko'k chiziq bezagi (z=0.44..0.45)
+    add_box_bounds(p, -0.44, 0.44, 0.24, 0.52, 0.44, 0.45, NAVY)
+
+    # Tunnel tepa qopqog'i (max y = 1.50)
+    add_box_bounds(p, -0.52, 0.52, 1.30, 1.50, -0.44, 0.44, NAVY,
+                   top_col=METAL_LT, side_col=NAVY_DK)
+    # Indikator paneli (+Z)
+    add_box_bounds(p, -0.22, 0.22, 1.36, 1.44, 0.44, 0.45, DARK_BLK)
+
+    # Ikki kirish/chiqishdagi qora rezina parda chiziqlari
+    for ex in (-0.49, 0.49):
+        for si in range(5):
+            zc = -0.24 + si * 0.12
+            add_box_bounds(p, ex - 0.012, ex + 0.012, 0.78, 1.29, zc - 0.048, zc + 0.048, DARK_BLK)
+
+    # Ikki yondagi konveyer lentalari (x=-1.10..-0.52 va 0.52..1.10)
+    for sx0, sx1, lx in ((-1.10, -0.52, -1.02), (0.52, 1.10, 1.02)):
+        # Lenta yuzasi (y=0.64..0.72)
+        add_box_bounds(p, sx0, sx1, 0.64, 0.72, -0.30, 0.30, DARK_BLK, side_col=METAL_DK)
+        # Yon metall hoshiyalar
+        add_box_bounds(p, sx0, sx1, 0.63, 0.74, -0.35, -0.30, METAL)
+        add_box_bounds(p, sx0, sx1, 0.63, 0.74, 0.30, 0.35, METAL)
+        # Tashqi tayanch oyoqlari
+        for sz in (-0.28, 0.28):
+            add_box_bounds(p, lx - 0.03, lx + 0.03, 0.00, 0.04, sz - 0.035, sz + 0.035, DARK_BLK)
+            add_box_bounds(p, lx - 0.025, lx + 0.025, 0.04, 0.63, sz - 0.025, sz + 0.025, METAL_DK)
+        add_box_bounds(p, lx - 0.02, lx + 0.02, 0.20, 0.25, -0.255, 0.255, METAL_DK)
+
+    return p
+
+
+def build_chamadon():
+    """G'ildirakli chamadon, dastasi chiqarilgan (0.45 x 0.75 x 0.28)."""
+    p = Part('chamadon')
+
+    # 4 ta g'ildirak (y=0.00..0.056)
+    for wx in (-0.16, 0.16):
+        for wz in (-0.09, 0.09):
+            add_cyl_x(p, wx, 0.028, wz, 0.028, 0.028, DARK_BLK, n=6, cap_col=METAL_DK)
+
+    # Asosiy korpus (x=-0.215..0.215, max x=+0.225 yon tutqich bilan)
+    add_box_bounds(p, -0.215, 0.215, 0.056, 0.56, -0.132, 0.132, NAVY,
+                   side_col=NAVY_DK, top_col=NAVY_LT)
+    # Old va orqa relyef chiziqlari va markaziy tilla fermuar hoshiyasi
+    add_box_bounds(p, -0.195, 0.195, 0.09, 0.53, -0.012, 0.012, GOLD_DK)
+    for rx in (-0.12, 0.0, 0.12):
+        add_box_bounds(p, rx - 0.016, rx + 0.016, 0.10, 0.52, 0.132, 0.140, NAVY_LT)
+        add_box_bounds(p, rx - 0.016, rx + 0.016, -0.00 + 0.10, 0.52, -0.140, -0.132, NAVY_LT)
+
+    # Yon ko'tarish tutqichi (o'ng taraf, max x = 0.225)
+    add_box_bounds(p, 0.215, 0.225, 0.24, 0.40, -0.04, 0.04, DARK_BLK)
+
+    # Chiqarilgan teleskopik xrom dasta (max y = 0.75)
+    for dx in (-0.09, 0.09):
+        add_cyl_y(p, dx, 0.56, 0.725, -0.055, 0.010, 0.010, CHROME, n=6)
+    add_box_bounds(p, -0.125, 0.125, 0.715, 0.75, -0.075, -0.035, DARK_BLK)
+
+    return p
+
+
+# =====================================================================
 # PREVIEW CHIQARISH (faqat export/ papkaga, commit qilinmaydi)
 # =====================================================================
 def render_madaniyat_previews(all_parts, specs, out_path):
@@ -692,6 +784,10 @@ def main():
         ('arqon_tosiq', build_arqon_tosiq, (1.50, 0.95, 0.32), '', 350),
         ('kitob_javoni', build_kitob_javoni, (1.20, 2.20, 0.40), '', 800),
         ('oqish_stoli', build_oqish_stoli, (1.60, 1.15, 0.80), '', 450),
+        # 3-qism: vokzal
+        ('jadval_tablo', build_jadval_tablo, (2.40, 1.10, 0.12), '', 120),
+        ('bagaj_skaneri', build_bagaj_skaneri, (2.20, 1.50, 0.90), '', 500),
+        ('chamadon', build_chamadon, (0.45, 0.75, 0.28), '', 250),
     ]
 
     all_parts = {}
@@ -749,7 +845,7 @@ def main():
     with open(os.path.join(rep_dir, 'madaniyat_tekshiruv.txt'), 'w', encoding='utf-8') as f:
         f.write(report + f'\nSIZE: {size_bytes} bytes ({size_kb:.1f} KB)\n')
 
-    render_madaniyat_previews(all_parts, specs[6:], os.path.join(rep_dir, 'madaniyat_preview_2.png'))
+    render_madaniyat_previews(all_parts, specs[14:], os.path.join(rep_dir, 'madaniyat_preview_3.png'))
 
 
 if __name__ == '__main__':
