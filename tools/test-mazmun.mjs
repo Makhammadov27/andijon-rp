@@ -5,6 +5,7 @@ import { GameState } from '../src/game/state.js';
 import { Nav } from '../src/game/nav.js';
 import { Jobs } from '../src/game/jobs.js';
 import { actions } from '../src/game/actions.js';
+import { Qissa } from '../src/game/qissa.js';
 import { QUESTS, check, daily, pickDaily, quest } from '../src/game/quests.js';
 import { PAGES } from '../src/game/ui.js';
 import * as C from '../src/game/config.js';
@@ -48,6 +49,7 @@ const game = (s) => {
     guide: (k) => (g.wp = g.jobs.sources(k)[0]),
     kitchens: () => [],
     carLock: () => '',
+    qissa: new Qissa({ map, nav, state: s, byId }),
   };
   return g;
 };

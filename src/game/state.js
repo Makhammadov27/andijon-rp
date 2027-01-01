@@ -63,6 +63,7 @@ export class GameState {
     this.seen = obj(s.seen);
     this.n = { ...obj(s.n), by: { ...obj(s.n?.by) } }; // sanoqlar: topshiriqlar uchun
     this.quest = num(s.quest, 0);
+    this.qissa = num(s.qissa, 0); // qissaning nechanchi bobi
     this.daily = { d: num(s.daily?.d, -1), L: [], done: [], base: {}, ...obj(s.daily) };
     const h = obj(s.home);
     this.home = { id: byId.has(h.id) ? h.id : null, own: h.own ? 1 : 0, store: only(h.store, ITEMS) };
@@ -181,7 +182,7 @@ export class GameState {
     if (run) this.energy = clamp(this.energy - dt * 0.12);
     const bad = (this.food <= 0) + (this.water <= 0);
     if (bad) this.hp = clamp(this.hp - dt * 0.35 * bad);
-    else if (this.food > 35 && this.water > 35) this.hp = clamp(this.hp + dt * 0.12);
+    else if (this.hp > 0 && this.food > 35 && this.water > 35) this.hp = clamp(this.hp + dt * 0.12);
     this.clock += dt * (1440 / DAY);
     if (this.clock >= 1440) {
       this.clock -= 1440;
@@ -197,6 +198,10 @@ export class GameState {
   setClock(min) {
     if (min <= this.clock) this.day++;
     this.clock = min;
+  }
+  // min daqiqa o'tdi
+  vaqt(min) {
+    this.setClock((this.clock + min) % 1440);
   }
   sleep(price) {
     if (!this.pay(price)) return false;

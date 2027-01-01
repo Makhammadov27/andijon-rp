@@ -11,6 +11,8 @@ import { actions, facts } from './actions.js';
 import { Walker } from '../rp.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
+import { tibKind } from '../tibbiyot.js';
+import { Qissa } from './qissa.js';
 
 const KEY = 'ad-oyin';
 const PHASE = { day: 9 * 60, dusk: 18 * 60, night: 21 * 60 };
@@ -41,7 +43,16 @@ export function createGame(h) {
     nav = new Nav(map),
     jobs = new Jobs({ businesses: api.businesses, nav, state }),
     law = new Law(map, { junctions: h.rp.junctions, signals: h.rp.signals }, world.signals),
-    ui = new GameUi(document.querySelector('#hud'));
+    ui = new GameUi(document.querySelector('#hud')),
+    // yuk mashinaning orqa eshigidan ortiladi
+    parked = () => {
+      const r = v.spec.rear + 0.6;
+      return { x: v.x - Math.sin(v.h) * r, z: v.z - Math.cos(v.h) * r, cx: v.x, cz: v.z };
+    },
+    qissa = new Qissa({ map, nav, state, byId, parked, odamlar: world.people.data, gulzor: h.rp.gulzor });
+  jobs.band = () => !!qissa.cur;
+  qissa.toxtat = () =>
+    jobs.cur || jobs.on ? 'Hozir ishda ekansiz. Avval buyurtmani tugating, keyin gaplashamiz.' : '';
   let page = null,
     biz = null,
     items = [],
@@ -292,6 +303,21 @@ export function createGame(h) {
       g.dress();
       say(`${WEAR[t].n}: ${WEAR[t].c[i][0]}`, 1300);
     },
+    navbat: null, // shifokor navbatiga yozilgan muassasa
+    // palatada yotqizib davolash: ekran qorayadi, keyin karavot yonida turadi
+    async yotqiz(t, fn) {
+      if (busy) return;
+      busy = true;
+      document.querySelector('#panel').hidden = true;
+      await ui
+        .blackout(t, () => {
+          fn();
+          const r = world.room;
+          if (r?.yotoq) man.reset(...r.yotoq, 0, r.y);
+          save();
+        })
+        .finally(() => (busy = false));
+    },
     syncTime() {
       timeBy = true;
       if (phaseOf(state.clock) !== world.time) h.setTime(phaseOf(state.clock));
@@ -319,11 +345,13 @@ export function createGame(h) {
     },
     // yo'lovchi yoki yuk bor paytda mashina almashtirilmaydi
     carLock: () =>
-      jobs.cur && !jobs.cur.foot
-        ? 'avval buyurtmani tugating'
-        : h.getAct() === 'drive' && Math.abs(v.fwd) > 1
-          ? 'avval to‘xtang'
-          : '',
+      qissa.mashinada
+        ? 'avval topshiriqni tugating'
+        : jobs.cur && !jobs.cur.foot
+          ? 'avval buyurtmani tugating'
+          : h.getAct() === 'drive' && Math.abs(v.fwd) > 1
+            ? 'avval to‘xtang'
+            : '',
     useCar: (id) => h.setCar(id),
     salon(b) {
       shopAt = b;
@@ -363,6 +391,16 @@ export function createGame(h) {
       if (e) return say(e, 2600);
       jobs.shift(true);
       say('Yandex taksi ishi boshlandi' + (h.getAct() === 'drive' ? '' : '. Mashinaga o‘tiring'), 1800);
+    },
+    qissa,
+    // qahramon turgan joyga yo'l
+    qissaga() {
+      const k = qissa.kim[qissa.kutyapti];
+      if (k) g.waypoint({ id: '', name: k.n, interaction: { p: [k.at.x, k.at.z] } });
+    },
+    qissaStop() {
+      g.close();
+      hikoya(qissa.yiqil('To‘xtatdingiz'));
     },
     drop() {
       jobs.cancel();
@@ -472,11 +510,13 @@ export function createGame(h) {
     dead: () => {
       if (busy) return;
       busy = true;
+      if (rent) smena(false);
+      hikoya(qissa.yiqil('Hushingizni yo‘qotdingiz').map((q) => ({ ...q, tez: false })));
       jobs.shift(false);
       jobs.cancel();
       guest.group.visible = false;
       g.close();
-      const b = g.closest((q) => q.type === 'shifoxona');
+      const b = g.closest((q) => tibKind(q) === 'klinika');
       ui.blackout('Hushingizni yo‘qotdingiz', async () => {
         h.setAct('walk');
         const n = state.revive(),
@@ -502,10 +542,106 @@ export function createGame(h) {
     }
   };
 
+  // ---------- qissa ----------
+  let rent = null; // tez yordamda ishlayotganda o'z mashinasi qolgan joy
+  const smena = (on) => {
+    if (on) rent = { x: v.x, z: v.z, h: v.h, y: v.y };
+    h.rent(on);
+    if (!on) {
+      v.reset(rent.x, rent.z, rent.h, rent.y);
+      rent = null;
+    }
+  };
+  // qora ekran ortida: mashina almashadi, stansiyaga boriladi
+  const almash = async (on, text, soat, keyin) => {
+    // boshqa qora ekran tugashini kutadi, aks holda bob shu qadamda qotib qolardi
+    while (busy) await new Promise((r) => setTimeout(r, 200));
+    if (keyin ? qissa.cur?.q.t !== 'tez' : !on && !rent) return;
+    busy = true;
+    await ui
+      .blackout(text, async () => {
+        const { at } = qissa.kim.dilnoza,
+          s = byId.get('shifoxona-26').access;
+        if (on) {
+          smena(true);
+          h.setAct('drive');
+          await h.teleport(s.x, s.z, v.h);
+        } else {
+          h.setAct('walk');
+          if (rent) smena(false);
+          await h.teleport(at.x + Math.sin(at.h) * 1.7, at.z + Math.cos(at.h) * 1.7, at.h + Math.PI, {
+            car: false,
+          });
+        }
+        if (soat) {
+          state.setClock(soat);
+          g.syncTime();
+        }
+      })
+      .finally(() => (busy = false));
+    px = v.x;
+    pz = v.z;
+    if (keyin) hikoya(qissa.almashdi(on, on ? v : man));
+  };
+  const HIK = {
+    bob: (e) => {
+      wp = null;
+      say(e.m.takror ? e.m.n : `${qissa.i + 1}-bob\n${e.m.n}`, 2600);
+    },
+    qadam: ({ q }) => {
+      route = null;
+      navT = 0;
+      if (q.t === 'tez')
+        almash(
+          q.on,
+          q.on ? 'Tez yordam mashinasiga o‘tdingiz' : 'Bemor shifokorlarga topshirildi',
+          q.soat,
+          true,
+        );
+      if (q.t === 'tamom')
+        ui.blackout(q.matn, async () => {
+          state.setClock(8 * 60);
+          g.syncTime();
+          hikoya(qissa.keyingi(man));
+        });
+      if (q.t === 'yuk' && h.getAct() === 'drive') say(`${g.key('KeyE')}: mashinadan tushing`, 2200);
+    },
+    nuqta: ({ q }) => say(`${q.k} / ${q.J.length}`, 900),
+    oldi: () => say('Ketdik!', 1200),
+    topdi: () => say('Uzuk topildi! Temurga qaytaring', 2400),
+    ishyoq: () => say('Hozircha ish yo‘q. Birozdan keyin keling', 2200),
+    yiqildi: (e) => {
+      say(`${e.why}\n${e.m.n}: qaytadan boshlash uchun ${qissa.kim[e.m.kim].n} oldiga boring`, 4600);
+      if (e.tez) almash(false, 'Smena to‘xtatildi');
+    },
+    bobtamom: (e) => {
+      questT = 6;
+      say(
+        `${e.m.takror ? 'Ish bajarildi' : 'Bob tugadi'}: ${e.m.n}\n+${som(e.pay)}` +
+          (e.oxiri
+            ? '\nQissa tugadi. Qahramonlarda yana ish bor'
+            : !e.m.takror && e.next
+              ? `\nKeyingisi: ${e.next.n}, ${qissa.kim[e.next.kim].n}`
+              : ''),
+        5200,
+      );
+      save();
+    },
+  };
+  const hikoya = (L) => {
+    for (const e of L || []) {
+      h.onQissa?.(e);
+      api.emit('game', e);
+      HIK[e.t]?.(e);
+    }
+  };
+
   const guide = (dt, p, act) => {
     const t = jobs.cur
       ? jobs.cur.target
-      : wp && { x: wp.interaction.p[0], z: wp.interaction.p[1], r: 4, n: wp.name };
+      : qissa.cur
+        ? qissa.target
+        : wp && { x: wp.interaction.p[0], z: wp.interaction.p[1], r: 4, n: wp.name };
     mark.visible = !!t;
     if (!t) {
       route = null;
@@ -517,7 +653,7 @@ export function createGame(h) {
     const far = Math.hypot(t.x - p.x, t.z - p.z);
     mark.beam.scale.set(t.r * 0.96, 3 + Math.min(30, far * 0.12), t.r * 0.96);
     mark.beam.material.opacity = Math.min(0.85, 0.25 + far / 120);
-    if (!jobs.cur && far < 6) {
+    if (!jobs.cur && !qissa.cur && far < 6) {
       wp = null;
       say('Yetib keldingiz', 1400);
     }
@@ -561,14 +697,25 @@ export function createGame(h) {
     },
     // rul va gaz fizikaga berilishidan oldin
     control(car) {
-      const k = state.power;
+      const k = rent ? 1 : state.power;
       car.in.gas *= k;
       if (!k && (car.rev || car.fwd < 0.5)) car.in.brake = 0;
     },
     // menyuda hamma mashina bepul tanlanadi, faqat yo'lovchi yoki yuk bor paytda almashmaydi
-    carBusy: () => !!jobs.cur && !jobs.cur.foot,
+    carBusy: () => (!!jobs.cur && !jobs.cur.foot) || qissa.mashinada,
+    qissa,
+    // E: qahramon, yuk yoki buyum. Qissaga aloqasi bo'lmasa false
+    qissaUse() {
+      if (busy) return true;
+      const L = qissa.use(man);
+      hikoya(L);
+      return !!L;
+    },
+    get rent() {
+      return !!rent;
+    },
     fine, // qism-harakat: piyoda urilganda
-    offence: (f) => f && emit([f]),
+    offence: (f) => f && !rent && emit([f]),
     // qism-harakat: patrul to'xtatdi
     seize() {
       const n = state.seize();
@@ -583,9 +730,12 @@ export function createGame(h) {
       refresh();
     },
     fade: (t, f) => ui.blackout(t, f),
-    canRun: () => state.energy > 3,
+    canRun: () => state.energy > 3 && !qissa.qol,
     hit(p) {
+      const { cond } = state;
       state.hit(p);
+      if (rent) state.cond = cond; // xizmat mashinasi
+      hikoya(qissa.zarba(p));
       jobs.hit(p);
     },
     step(dt, t) {
@@ -594,8 +744,8 @@ export function createGame(h) {
         p = act === 'drive' ? v : man;
       if (act === 'drive') {
         const d = Math.hypot(v.x - px, v.z - pz);
-        if (d < 5) state.drive(d, v.in.gas);
-        const f = law.step(dt, t, v);
+        if (d < 5 && !rent) state.drive(d, v.in.gas);
+        const f = !rent && law.step(dt, t, v); // sirena bilan qizilda ham o'tiladi
         if (f) emit([f]);
       } else law.reset();
       px = v.x;
@@ -603,6 +753,7 @@ export function createGame(h) {
       emit(state.tick(dt, act === 'walk' && man.fwd > 4 ? 1 : 0));
       if (busy) return;
       emit(jobs.step(dt, { act, x: p.x, z: p.z, speed: v.fwd }));
+      hikoya(qissa.step(dt, { act: world.room ? 'drone' : act, x: p.x, z: p.z, speed: v.fwd }));
       guestStep(dt, t);
       // boshqa xabar o'qib bo'linguncha kutadi
       if ((questT -= dt) < 0) {
@@ -625,7 +776,18 @@ export function createGame(h) {
       }
       if ((uiT += dt) > 0.12) {
         info = guide(uiT, p, act);
-        ui.update(state, jobs, act, info, g.key);
+        const k = !qissa.cur && !jobs.cur && qissa.kim[qissa.kutyapti];
+        mm.belgi = k ? k.at : null;
+        ui.update(
+          state,
+          jobs,
+          act,
+          info,
+          g.key,
+          qissa,
+          k ? Math.hypot(k.at.x - p.x, k.at.z - p.z) : 0,
+          !!rent,
+        );
         uiT = 0;
         if ((page === 'salon' || page === 'wear' || page === 'store') && phone() && shopAt) {
           const [x, z] = shopAt.interaction.p;

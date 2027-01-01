@@ -3,6 +3,7 @@ import { SHOP, ITEMS, CAR, BIZ, BAG_MAX, CARGO_FROM, TUNE, CARE, som, short } fr
 import { oshxona } from './oshxona.js';
 import { services } from './xizmat.js';
 import { homeActions } from './home.js';
+import { davolash, holat } from '../tibbiyot.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -104,12 +105,7 @@ export function actions(b, g) {
       g.syncTime();
       say('Xayrli tong', 2000);
     });
-  if (shop.heal)
-    add('Shifokor ko‘rigi', som(shop.heal), s.hp > 99 ? 'Sog‘ligingiz joyida' : poor(shop.heal), () => {
-      s.pay(shop.heal);
-      s.hp = 100;
-      say('Sog‘ayib ketdingiz', 1500);
-    });
+  davolash(b, g, add);
   if (shop.wear) add('Kiyimlar', 'ko‘ylak, shim, do‘ppi, kurtka', '', () => g.wardrobe(b, false));
   if (shop.study)
     add('Dars olish', som(shop.study), s.energy < 30 ? 'Juda charchagansiz' : poor(shop.study), () => {
@@ -172,6 +168,7 @@ export function actions(b, g) {
 
 // Egalik haqidagi qatorlar
 export function facts(b, s) {
+  if (b.joy) return holat(b, s);
   const q = s.biz[b.id];
   if (!q)
     return b.ownership.forSale && !b.ownership.owner ? [['Kunlik tushum', short(s.gross(b)) + ' so‘m']] : [];

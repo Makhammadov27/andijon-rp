@@ -1,5 +1,7 @@
 // O'yin interfeysi: pul va ehtiyojlar, buyurtma kartasi, telefon, amallar ro'yxati
+import { tibKind } from '../tibbiyot.js';
 import { ITEMS, GARAGE, BAG_MAX, LAW, SOS, WEAR, TUNE, GEMS, DAY, som, short } from './config.js';
+import { BOB } from './qissa-matn.js';
 import { QUESTS, quest, daily, DAILY_ALL } from './quests.js';
 import { storePage } from './home.js';
 import { KIND } from './jobs.js';
@@ -77,7 +79,8 @@ export class GameUi {
     hud.append(this.stat, this.carBox, this.job, this.phone);
     document.body.append(this.fade);
   }
-  update(s, jobs, act, nav, key) {
+  // qissa: bob va qadam, uzoq: kutayotgan qahramongacha masofa
+  update(s, jobs, act, nav, key, qissa, uzoq, rent) {
     put(this.money, som(s.cash));
     const m = Math.floor(s.clock),
       hh = String(Math.floor(m / 60)).padStart(2, '0'),
@@ -93,14 +96,24 @@ export class GameUi {
       b.parentElement.parentElement.classList.toggle('low', v < 20);
     };
     for (const [k] of NEEDS) set(k, s[k]);
-    this.carBox.hidden = act !== 'drive';
+    this.carBox.hidden = act !== 'drive' || rent;
     set('fuel', (s.fuel / s.tank) * 100);
     put(this.fuelBox.firstChild, s.electric ? 'Batareya' : 'Yoqilg‘i');
     this.batBox.hidden = !s.batMax;
     if (s.batMax) set('bat', (s.bat / s.batMax) * 100);
     set('cond', s.cond);
 
-    const c = jobs.cur;
+    const c = jobs.cur,
+      masofa = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m');
+    if (qissa?.cur) {
+      const k = qissa.karta(nav ? masofa(nav.left) : '');
+      this.job.hidden = !!qissa.gap;
+      put(this.jt, k.b);
+      put(this.jn, k.n);
+      put(this.ji, k.s);
+      this.job.classList.toggle('late', k.late);
+      return;
+    }
     // oyna yoki o'rgatish ochiq bo'lsa topshiriq kartasi xalaqit bermaydi
     const Q =
       !c &&
@@ -108,22 +121,31 @@ export class GameUi {
       !nav &&
       this.phone.hidden &&
       this.panel.hidden &&
+      !qissa?.gap &&
       !document.querySelector('#tut:not([hidden])') &&
-      quest(s);
+      (quest(s) || qissa?.bob);
     this.job.hidden = !c && !jobs.on && !nav && !Q;
     if (this.job.hidden) return;
     if (Q) {
-      put(this.jt, 'Topshiriq');
-      put(this.jn, Q.n);
-      put(this.ji, Q.d + progress(Q.at(s), Q.money));
+      const b = qissa?.bob,
+        q = quest(s);
+      if (b) {
+        put(this.jt, `${qissa.i + 1}-bob. ${b.n}`);
+        put(this.jn, `${qissa.kim[b.kim].n} sizni kutyapti, ${masofa(uzoq)}`);
+        put(
+          this.ji,
+          `${key('KeyP')}: telefondan yo‘l so‘rang` +
+            (q ? `\nTopshiriq: ${q.n}${progress(q.at(s), q.money)}` : ''),
+        );
+      } else {
+        put(this.jt, 'Topshiriq');
+        put(this.jn, q.n);
+        put(this.ji, q.d + progress(q.at(s), q.money));
+      }
       this.job.classList.remove('late');
       return;
     }
-    const d = nav
-      ? nav.left >= 1000
-        ? (nav.left / 1000).toFixed(1) + ' km'
-        : Math.round(nav.left / 10) * 10 + ' m'
-      : '';
+    const d = nav ? masofa(nav.left) : '';
     if (!c) {
       put(this.jt, nav ? 'Navigator' : 'Yandex taksi');
       put(this.jn, nav ? nav.n : 'Buyurtma kutilmoqda');
@@ -194,11 +216,17 @@ export const PAGES = {
   quest(g) {
     const s = g.state,
       q = quest(s),
+      { qissa } = g,
+      b = qissa.cur?.m || qissa.bob,
       D = s.daily.L.length ? daily(s) : [],
       left = Math.ceil((DAY - (s.play % DAY)) / 60);
     return {
       title: 'Topshiriqlar',
       rows: [
+        [
+          b ? `Qissa: ${b.n}, ${qissa.kim[b.kim].n}` : 'Qissa tugadi',
+          `${Math.min(s.qissa, BOB.length)} / ${BOB.length}`,
+        ],
         ['Bajarilgan', `${Math.min(s.quest, QUESTS.length)} / ${QUESTS.length}`],
         ...(q
           ? [[`${q.n}. ${q.d}`, (progress(q.at(s), q.money).trim() || '') + ` ${short(q.pay)}`]]
@@ -209,7 +237,14 @@ export const PAGES = {
           d.done ? 'bajarildi' : `${progress([d.cur, d.need], d.money).trim() || '0 / 1'}, ${short(d.pay)}`,
         ]),
       ],
-      items: q?.go ? [{ n: 'Yo‘l ko‘rsatish', p: q.n, run: () => q.go(g) }] : [],
+      items: [
+        ...(qissa.cur
+          ? [{ n: 'Qissani to‘xtatish', p: 'bob boshidan boshlanadi', run: () => g.qissaStop() }]
+          : qissa.bob
+            ? [{ n: `${qissa.kim[qissa.bob.kim].n} oldiga yo‘l`, p: qissa.bob.n, run: () => g.qissaga() }]
+            : []),
+        ...(q?.go && !qissa.cur ? [{ n: 'Yo‘l ko‘rsatish', p: q.n, run: () => q.go(g) }] : []),
+      ],
     };
   },
   // ---------- kiyim ----------
@@ -327,7 +362,11 @@ export const PAGES = {
           run: () => (g.taxi(), g.close()),
         },
         { n: 'Boshqa ishlar', p: 'kuryer, pochta, yuk', run: () => g.open('work') },
-        { n: 'Topshiriqlar', p: quest(s)?.n || '', run: () => g.open('quest') },
+        {
+          n: 'Topshiriqlar',
+          p: (g.qissa.cur?.m || g.qissa.bob || quest(s))?.n || '',
+          run: () => g.open('quest'),
+        },
         { n: 'Navigator', p: '', run: () => g.open('nav') },
         { n: 'Sumka', p: `${s.bagN} / ${BAG_MAX}`, run: () => g.open('bag') },
         { n: 'Bizneslarim', p: String(Object.keys(s.biz).length), run: () => g.open('biz') },
@@ -379,7 +418,9 @@ export const PAGES = {
           [n, T] = g.state.electric
             ? ['Zaryadlash', ['zaryadlash']]
             : ['Yoqilg‘i yoki zaryad', ['yoqilgi', 'zaryadlash']];
-        const b = g.closest((q) => T.includes(q.type));
+        const b = g.closest(
+          (q) => T.includes(q.type) && (q.type !== 'shifoxona' || tibKind(q) === 'klinika'),
+        );
         return { n, p: b ? b.name : '', no: b ? '' : 'topilmadi', run: () => g.waypoint(b) };
       }),
     };

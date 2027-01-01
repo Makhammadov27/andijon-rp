@@ -3,6 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed/wght.css';
 import './style.css';
 import * as THREE from 'three';
 import { World, TIMES } from './world.js';
+import { soyaSaqla } from './soya.js';
 import { WEATHER } from './weather.js'; // qism-shahar
 import { CityMap } from './map.js';
 import { Vehicle } from './physics.js';
@@ -23,6 +24,8 @@ import { RASTA, placeStalls, asShop } from './rasta.js';
 import { cityApi } from './city-api.js';
 import { createGame, savedCar } from './game/index.js';
 import { createLife } from './life.js'; // qism-harakat
+import { QissaView } from './qissa-view.js';
+import { Furgon } from './maxsus.js';
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -117,6 +120,7 @@ async function boot() {
     stalls = (A.rasta = placeStalls(map, rp, d)),
     shops = stalls.filter((o) => RASTA[o.k].seller).map(asShop),
     world = new World(scene, d, A, rp, A.manifest);
+  soyaSaqla(renderer, world.sun);
   for (const o of stalls) map.addBox(o.x, o.z, o.h, RASTA[o.k].w, RASTA[o.k].d, RASTA[o.k].y1);
   for (const [t, p] of world.build()) await progress(t, p);
   const garage = {}; // bir marta yuklangan mashinalar
@@ -201,6 +205,22 @@ async function boot() {
     v.setCar(CARS[id]);
     if (v.fwd > 0) v.gear = 1;
     ui();
+  };
+  // xizmat mashinasi (tez yordam): o'z mashinasi vaqtincha chetda turadi
+  let furgon = null,
+    ozi = null;
+  const rent = (on) => {
+    scene.remove(car.group);
+    if (on) {
+      ozi ||= car;
+      car = furgon ||= new Furgon(A.xizmat?.tez_yordam);
+    } else if (ozi) {
+      car = ozi;
+      ozi = null;
+    }
+    scene.add(car.group);
+    v.setCar(car.spec);
+    dash.lights();
   };
   const resize = () => {
     const w = innerWidth,
@@ -560,9 +580,9 @@ async function boot() {
       return e;
     };
     add('h2', b.name);
-    add('p', b.rasta ? 'Ko‘cha savdosi' : TYPE[b.type] || b.type, 'type');
+    add('p', b.joyi || (b.rasta ? 'Ko‘cha savdosi' : TYPE[b.type] || b.type), 'type');
     const dl = document.createElement('dl');
-    for (const [k, x] of b.rasta
+    for (const [k, x] of b.rasta || b.joy
       ? []
       : [
           ['Raqami', b.id],
@@ -585,6 +605,7 @@ async function boot() {
   };
   const interact = () => {
     if (!$('#panel').hidden) return ($('#panel').hidden = true);
+    if (target?.qissa) return game.qissaUse();
     if (act === 'bus' || target?.bus) return life.ride.use();
     if (act === 'drone') {
       const x = dr.x,
@@ -946,6 +967,7 @@ async function boot() {
       car.inside(false);
       world.update(camera.position.x, camera.position.z, camera, T);
       life.draw(camera.position); // qism-harakat
+      story.draw(dt, T, camera.position, act);
       return renderer.render(scene, camera);
     }
     car.update(v);
@@ -956,6 +978,7 @@ async function boot() {
     const m = mode === 'menu' && act === 'drone' ? man : me();
     world.update(m.x, m.z, camera, T);
     life.draw(camera.position); // qism-harakat
+    story.draw(dt, T, camera.position, act);
     renderer.render(scene, camera);
     hudT += dt;
     if (play && hudT > 0.06) {
@@ -979,11 +1002,13 @@ async function boot() {
         if (world.room.atDoor(man.x, man.z)) {
           target = { exit: true };
           tip = 'Tashqariga chiqish';
-        } else if (Math.hypot(world.room.x - man.x, world.room.z - man.z) < 2.6) {
+        } else if ((target = world.room.spot(man.x, man.z))) tip = target.joyi;
+        else if (Math.hypot(world.room.x - man.x, world.room.z - man.z) < 2.6) {
           target = world.room.b;
           tip = target.name;
         }
-      } else if (act === 'walk') {
+      } else if (act === 'walk' && (tip = game.qissa.tip(man))) target = { qissa: true };
+      else if (act === 'walk' && !game.qissa.qol) {
         if (Math.hypot(v.x - man.x, v.z - man.z) < 3.1 && Math.abs(v.y - man.y) < 2) {
           target = { car: true };
           tip = 'Mashinaga o‘tirish';
@@ -1003,12 +1028,13 @@ async function boot() {
           }
         }
       }
-      if ((act === 'walk' && !tip && !world.room) || act === 'bus') {
+      tip ||= '';
+      if ((act === 'walk' && !tip && !world.room && !game.qissa.qol) || act === 'bus') {
         tip = life.ride.tip();
         if (tip) target = { bus: true };
       }
       const P = $('#prompt');
-      P.hidden = !tip;
+      P.hidden = !tip || !!game.qissa.gap;
       if (tip && P.dataset.t !== tip) {
         P.dataset.t = tip;
         P.lastElementChild.textContent = tip;
@@ -1074,11 +1100,24 @@ async function boot() {
     setTime,
     setAct,
     setCar,
+    rent,
+    onQissa: (e) => story.on(e),
     teleport,
     key: (k) => input.label(k),
     isMuted: () => true, // qism-interfeys: o'yin tovushlarini endi ambient.js chaladi (balandligi sozlanadi)
     getAct: () => act,
     getMode: () => mode,
+  });
+  const story = new QissaView({
+    scene,
+    map,
+    world,
+    man,
+    v,
+    parts: A.man,
+    folk: A.folk,
+    qissa: game.qissa,
+    key: (k) => input.label(k),
   });
   const diktor = createDiktor({ game, map, mm, v, voice, limits: dash.limits });
   const big = new BigMap({
@@ -1162,6 +1201,7 @@ async function boot() {
     sets,
     input,
     game,
+    story,
     life, // qism-harakat
     shot(p, l, fov = 50) {
       show('shot');

@@ -1,11 +1,12 @@
-// Ichki xonalar: do'kon, kafe, avtosalon, bank, uy. Xona eshik ostida, yer tagida quriladi (y = Y0),
+// Ichki xonalar: do'kon, kafe, avtosalon, bank, uy, shifoxona (src/tibbiyot.js). Xona eshik ostida, yer tagida quriladi (y = Y0),
 // shuning uchun o'yinchi xaritada biznes oldida turgan bo'lib qolaveradi va boshqa kodga tegilmaydi.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { C, hash } from './citygeo.js';
 import { BIG } from './katta.js';
-import { KINDS, kindOf, standing, dye } from './odamlar.js';
+import { KINDS, kindOf, sitting, standing, dye } from './odamlar.js';
 import { SELLER } from './rasta.js';
+import { TIB, TIB_SIZE, tibKind } from './tibbiyot.js';
 import { signTexture } from './textures.js';
 
 const Y0 = -60;
@@ -20,7 +21,7 @@ const KIND = {
 const OF = {};
 for (const k in KIND) for (const t of KIND[k].split(' ')) OF[t] = k;
 // Biznesning xonasi bormi
-export const roomKind = (b) => OF[b?.type] || null;
+export const roomKind = (b) => OF[b?.type] || tibKind(b);
 
 // yarim kengligi, orqa devor, eshik devori, balandligi (kassa oldi 0, 0)
 export const SIZE = {
@@ -29,6 +30,7 @@ export const SIZE = {
   avtosalon: { w: 8.5, b: 5.5, f: 7.5, h: 4.8 },
   bank: { w: 5.4, b: 3.4, f: 5.6, h: 3.6 },
   uy: { w: 3.8, b: 3.4, f: 3.9, h: 2.9 },
+  ...TIB_SIZE,
 };
 const FLOOR = {
   dokon: ['tile', '#d9d6ce', '#c7c3b9'],
@@ -36,8 +38,20 @@ const FLOOR = {
   avtosalon: ['tile', '#c9cdd0', '#b4b9bd'],
   bank: ['tile', '#d6cdbd', '#c2b7a4'],
   uy: ['wood', '#a87a4c', '#8e6339'],
+  klinika: ['tile', '#dfe6e6', '#c3cfd1'],
+  tugruq: ['tile', '#ebe4e2', '#d6c9c8'],
+  tish: ['tile', '#dde7e5', '#bfd0cd'],
 };
-const WALL = { dokon: 0xeeeae0, kafe: 0xe6d3b8, avtosalon: 0xe9ecee, bank: 0xe8e4da, uy: 0xe9dfca };
+const WALL = {
+  dokon: 0xeeeae0,
+  kafe: 0xe6d3b8,
+  avtosalon: 0xe9ecee,
+  bank: 0xe8e4da,
+  uy: 0xe9dfca,
+  klinika: 0xe4eff0,
+  tugruq: 0xf3e6e6,
+  tish: 0xe2f0ec,
+};
 const PROD = {
   dorixona: [0xf4f7f5, 0x2f9d62, 0xdfeee6, 0x3f8fc0, 0xf4f7f5, 0xe0574a],
   elektronika: [0x15181c, 0x23282e, 0x2f363d, 0xd8dbde, 0x15181c],
@@ -512,6 +526,9 @@ const MAKE = {
     k.lamp(0.9, S.h - 0.8, 0.9);
     k.people = b.type === 'mehmonxona' ? [[-1.2, -2.3, 0.3, 0x64406e]] : [];
   },
+  klinika: (k, S) => TIB.klinika(k, S),
+  tugruq: TIB.tugruq,
+  tish: TIB.tish,
 };
 
 export class Room {
@@ -528,6 +545,14 @@ export class Room {
     [this.x, this.z] = b.interaction.p;
     MAKE[kind](k, S, b, seed);
     this.solid = k.solid;
+    // kassadan boshqa joylar: shifokor stoli. Har biri o'z amallari bilan alohida "biznes" bo'lib ko'rinadi
+    this.spots = (k.spots || []).map((q) => ({
+      x: this.x + q.x,
+      z: this.z + q.z,
+      r: q.r,
+      b: { ...b, id: b.id + '/' + q.joy, bosh: b.id, joy: q.joy, joyi: q.n },
+    }));
+    this.yotoq = k.yotoq && [this.x + k.yotoq[0], this.z + k.yotoq[1]];
     const G = (this.group = new THREE.Group());
     G.position.set(this.x, Y0, this.z);
     this.own = []; // yopilganda bo'shatiladi
@@ -541,7 +566,8 @@ export class Room {
     };
     const lam = new THREE.MeshLambertMaterial({ vertexColors: true }),
       lit = new THREE.MeshBasicMaterial({ vertexColors: true });
-    this.own.push(lam, lit);
+    const pole = new THREE.MeshLambertMaterial({ color: 0x8f989d });
+    this.own.push(lam, lit, pole);
     if (k.g.length) mesh(mergeGeometries(k.g), lam, true);
     k.g.forEach((g) => g.dispose());
     // tayyor jihozlar: bir xillari bitta buyruqda chiziladi. Asl modeli keyingi xonaga ham kerak, bo'shatilmaydi
@@ -694,14 +720,27 @@ export class Room {
       );
       if (kind === 'bank') s.position.set(0, S.h - 0.4, -1.3);
     }
+    // xona yozuvlari: shiftdan osilgan
+    for (const [n, x, zz] of k.signs || []) {
+      const t = signTexture(n, '#1b6f8f'),
+        m = new THREE.MeshBasicMaterial({ map: t, transparent: true }),
+        s = mesh(new THREE.PlaneGeometry(2.1, 2.1 * 0.1875), m);
+      this.own.push(t, m);
+      s.position.set(x, S.h - 0.62, zz);
+      for (const e of [-0.5, 0.5])
+        mesh(new THREE.BoxGeometry(0.015, 0.5, 0.015).translate(x + e, S.h - 0.25, zz - 0.02), pole);
+    }
     // odamlar
     const have = ['erkak', ...Object.keys(o.folk || {})],
-      staff = have.filter((n) => ['erkak', 'yigit', 'ayol', 'qiz'].includes(n));
-    for (const [i, [x, zz, h, col]] of (k.people || []).entries()) {
+      staff = have.filter((n) => ['erkak', 'yigit', 'ayol', 'qiz'].includes(n)),
+      // o'tirgan holati faqat odamlar.glb dagilarda bor
+      utir = (q) => (q.xodim ? staff : have).filter((n) => n !== 'erkak');
+    for (const [i, [x, zz, h, col, q0 = {}]] of (k.people || []).entries()) {
       const p = new THREE.Group(),
-        who = kindOf(SELLER + seed * 5 + i, zz < -1.5 ? staff : have); // peshtaxta ortida keksalar turmaydi
+        who = kindOf(SELLER + seed * 5 + i, q0.otir ? utir(q0) : q0.xodim || zz < -1.5 ? staff : have); // peshtaxta ortida keksalar turmaydi
+      if (!who) continue;
       if (who !== 'erkak') {
-        const g = standing(o.folk[who], C(col)),
+        const g = (q0.otir ? sitting : standing)(o.folk[who], C(col)),
           q = new THREE.Mesh(g, lam);
         q.castShadow = true;
         p.scale.setScalar(KINDS[who].size);
@@ -718,6 +757,7 @@ export class Room {
       p.position.set(x, 0, zz);
       p.rotation.y = h;
       G.add(p);
+      if (q0.otir) continue; // o'rindiqning o'zi to'sadi
       this.solid.push([x - 0.2, zz - 0.2, x + 0.2, zz + 0.2, 1.7]);
       (this.folk ||= []).push(p);
     }
@@ -788,6 +828,10 @@ export class Room {
     cut(ax - this.x, bx - this.x, -S.w + m, S.w - m);
     cut(az - this.z, bz - this.z, -S.b + m, S.f - m);
     return Math.max(0, k);
+  }
+  // shu joyda turgan o'yinchiga ochiladigan amallar (shifokor stoli va hokazo)
+  spot(x, z) {
+    return this.spots.find((q) => Math.hypot(x - q.x, z - q.z) < q.r)?.b || null;
   }
   atDoor(x, z) {
     return Math.hypot(x - this.door[0], z - this.door[1]) < 1.25;

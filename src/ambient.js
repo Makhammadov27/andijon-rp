@@ -226,6 +226,15 @@ export class Ambient {
       quest: () => t(523, 659, 784, 1046),
       daily: () => t(523, 659, 784),
       warn: () => t(740, 740),
+      gapir: () => t(360),
+      bob: () => t(440, 554, 659),
+      kotardi: () => t(330),
+      qoydi: () => t(392, 523),
+      nuqta: () => t(660, 880),
+      topdi: () => t(784, 988, 1175),
+      oldi: () => t(700),
+      yiqildi: () => t(260, 200),
+      bobtamom: () => t(523, 659, 784, 1046),
     };
     h.api.on('game', (e) => EV[e.t]?.());
     addEventListener('click', (e) => e.target.closest?.('button') && this.tick(), true);

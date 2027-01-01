@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KINDS } from './odamlar.js';
+import { ajrat, qachon } from './soya.js';
 
 const NEAR = 42,
+  SOYA = 26, // shundan uzoqdagi odamning soyasi bir necha piksel: chizilmaydi
   FAR = 125,
   M = new THREE.Matrix4(),
   T = new THREE.Matrix4(),
@@ -135,14 +137,31 @@ export class PeopleView {
       depth = posed(new THREE.MeshDepthMaterial(), this.tex),
       far = dyed();
     this.k = {};
+    this.rest = [];
     for (const [kind, kit] of Object.entries(kits)) {
       const near = new THREE.Mesh(join(kit, KINDS[kind].legs), mat),
         uzoq = new THREE.InstancedMesh(kit.uzoq, far, max);
       near.customDepthMaterial = depth;
       near.castShadow = true;
-      near.frustumCulled = uzoq.frustumCulled = false;
+      uzoq.frustumCulled = false;
+      near.matrixAutoUpdate = uzoq.matrixAutoUpdate = false;
+      // soyasi kerak bo'lganlar qator boshida turadi
+      const g = near.geometry;
+      g.userData.n = g.userData.sh = 0;
+      qachon(
+        near,
+        () => g.userData.n > 0,
+        () => g.userData.sh > 0,
+      );
+      near.onBeforeShadow = () => {
+        g.instanceCount = g.userData.sh;
+      };
+      near.onAfterShadow = () => {
+        g.instanceCount = g.userData.n;
+      };
       near.visible = uzoq.visible = false;
       uzoq.setColorAt(0, C.set(0xffffff));
+      ajrat(uzoq);
       scene.add(near, uzoq);
       this.k[kind] = { near, uzoq, etak: !!kit.etak, doppi: !!kit.doppi };
     }
@@ -229,10 +248,22 @@ export class PeopleView {
   update(all, cam, view, t) {
     this.rows = 0;
     for (const k in this.k) this.k[k].uzoq.count = this.k[k].near.geometry.instanceCount = 0;
+    const rest = this.rest;
+    rest.length = 0;
+    // avval soyasi tushadigan yaqinlar
     for (const p of all) {
       const d = Math.hypot(p.x - cam.x, p.z - cam.z);
       if (d > FAR || (d > 20 && !view.sees(p.x, p.z, 2))) continue;
-      if ((d < NEAR || p.fall) && this.rows < ROWS) this.one(p, t);
+      if (d < SOYA && this.rows < ROWS) this.one(p, t);
+      else rest.push(p, d);
+    }
+    for (const k in this.k) {
+      const g = this.k[k].near.geometry;
+      g.userData.sh = g.instanceCount;
+    }
+    for (let i = 0; i < rest.length; i += 2) {
+      const p = rest[i];
+      if ((rest[i + 1] < NEAR || p.fall) && this.rows < ROWS) this.one(p, t);
       else {
         const o = this.k[p.kind].uzoq,
           Z = KINDS[p.kind].cloth;
@@ -245,6 +276,7 @@ export class PeopleView {
     if (this.rows) this.tex.needsUpdate = true;
     for (const { near, uzoq: o } of Object.values(this.k)) {
       const g = near.geometry;
+      g.userData.n = g.instanceCount;
       if ((near.visible = g.instanceCount > 0)) g.attributes.row.needsUpdate = true;
       if (!(o.visible = o.count > 0)) continue;
       // faqat ishlatilgan qismi videokartaga yuboriladi

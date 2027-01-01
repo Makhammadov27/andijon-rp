@@ -132,6 +132,24 @@ export class MiniMap {
       g.setTransform(1, 0, 0, 1, Math.max(13, Math.min(n - 13, X)), Math.max(13, Math.min(n - 13, Y)));
       this.pin(g, 8);
     }
+    // qissa qahramoni kutayotgan joy
+    if (this.belgi && !N) {
+      const a = v.h - Math.PI,
+        dx = (this.belgi.x - v.x) * K * z,
+        dy = (this.belgi.z - v.z) * K * z,
+        X = n / 2 + dx * Math.cos(a) - dy * Math.sin(a),
+        Y = n * 0.62 + dx * Math.sin(a) + dy * Math.cos(a);
+      g.setTransform(1, 0, 0, 1, Math.max(15, Math.min(n - 15, X)), Math.max(15, Math.min(n - 15, Y)));
+      g.fillStyle = '#f6b52e';
+      g.beginPath();
+      g.arc(0, 0, 12, 0, 7);
+      g.fill();
+      g.fillStyle = '#2a1c00';
+      g.font = '900 18px "Sofia Sans Variable", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('!', 0, 1);
+    }
     g.setTransform(1, 0, 0, 1, n / 2, n * 0.62);
     this.arrow(g, 9);
     const a = v.h - Math.PI,

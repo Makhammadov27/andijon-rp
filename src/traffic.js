@@ -399,15 +399,31 @@ export class Traffic {
   // haqiqiy yo'l qaysi svetofor chizig'ini kesadi (qoida law.js dagi bilan bir xil)
   lamps(c) {
     const R = c.rail,
-      from = c.li ?? 1;
-    for (let i = Math.max(from, R.base + 1); i < R.end; i++) {
+      i0 = Math.max(c.li ?? 1, R.base + 1);
+    // yangi bo'lak atrofidagi chiziqlargina tekshiriladi
+    let x0 = 1e9,
+      x1 = -1e9,
+      z0 = 1e9,
+      z1 = -1e9;
+    for (let i = i0; i < R.end; i++) {
+      const k = i - R.base;
+      x0 = Math.min(x0, R.x[k]);
+      x1 = Math.max(x1, R.x[k]);
+      z0 = Math.min(z0, R.z[k]);
+      z1 = Math.max(z1, R.z[k]);
+    }
+    const near = this.S.sigs.filter((g) => {
+      const e = g.w + 5;
+      return g.x > x0 - e && g.x < x1 + e && g.z > z0 - e && g.z < z1 + e;
+    });
+    for (let i = near.length ? i0 : R.end; i < R.end; i++) {
       const k = i - R.base,
         x = R.x[k],
         z = R.z[k],
         px = R.x[k - 1],
         pz = R.z[k - 1];
       if (R.y[k] > 2) continue;
-      for (const g of this.S.sigs) {
+      for (const g of near) {
         const a = (x - g.x) * g.fx + (z - g.z) * g.fz;
         if (a > 0 || a < -3 || (px - g.x) * g.fx + (pz - g.z) * g.fz <= 0) continue;
         const l = -(x - g.x) * g.fz + (z - g.z) * g.fx;
@@ -718,7 +734,7 @@ export class Traffic {
     this.tick = (this.tick || 0) + 1;
     const { cars } = this;
     for (const c of cars) if (!c.free) this.look(c, t, dt, env);
-    this.give(dt);
+    this.give(dt, env.siren);
     // navbat: avval katta ko'chadagi va uzoq kutgani
     const Q = cars.filter((c) => {
       if (c.free) return false;
@@ -739,9 +755,10 @@ export class Traffic {
   }
   // ---------- sirenaga yo'l berish ----------
   // Sirenali mashinaning yo'lidagilar chetga suriladi, kesib o'tadiganlari to'xtab turadi
-  give(dt) {
+  // men: o'yinchi haydayotgan tez yordam
+  give(dt, men) {
     const L = [];
-    for (const s of this.cars) {
+    for (const s of men ? [...this.cars, men] : this.cars) {
       if (!s.siren || !s.free || s.loose || s.fade || (s.aid && s.aid.st === 'work')) continue;
       // o'zi turib qolgan bo'lsa kutilmaydi: bo'lmasa ikkalasi bir-birini kutib qoladi
       s.stay = s.v < 2 ? (s.stay || 0) + dt : Math.max(0, (s.stay || 0) - dt);
@@ -917,7 +934,7 @@ export class Traffic {
     const scan = (x, z, r, vx, vz, o, y) => {
       if (Math.abs(y - c.y) > 2.2) return;
       const e = half + r;
-      if (Math.hypot(x - c.x, z - c.z) > D + 8) return;
+      if ((x - c.x) ** 2 + (z - c.z) ** 2 > (D + 8) ** 2) return;
       for (let i = 0; i <= n && i < gap; i++) {
         if (i > made) {
           const q = (P[i] ||= {});
@@ -947,15 +964,16 @@ export class Traffic {
         }
       }
     };
+    const sn = Math.sin(c.h),
+      cs = Math.cos(c.h);
     for (const o of this.cars) {
       if (o === c || o === c.past || o.hook === c) continue;
       const dx = o.x - c.x,
-        dz = o.z - c.z,
-        s = Math.sin(o.h),
-        k = Math.cos(o.h);
-      if (dx * Math.sin(c.h) + dz * Math.cos(c.h) < -6 || dx * dx + dz * dz > (D + 6 + o.spec.L / 1.5) ** 2)
-        continue;
-      const face = s * Math.sin(c.h) + k * Math.cos(c.h) < -0.5,
+        dz = o.z - c.z;
+      if (dx * sn + dz * cs < -6 || dx * dx + dz * dz > (D + 6 + o.spec.L / 1.5) ** 2) continue;
+      const s = Math.sin(o.h),
+        k = Math.cos(o.h),
+        face = s * sn + k * cs < -0.5,
         r = o.spec.W / 2 + (face ? -0.05 : 0.2);
       for (const q of balls(o.spec)) scan(o.x + s * q, o.z + k * q, r, s * o.v, k * o.v, o, o.y);
     }
@@ -964,7 +982,7 @@ export class Traffic {
       const s = Math.sin(v.h),
         k = Math.cos(v.h),
         // qarshidan kelayotganda boshqa mashinalarga qanday joy qoldirsa, o'yinchiga ham shuncha: bo'lmasa tor ko'cha qulflanadi
-        face = s * Math.sin(c.h) + k * Math.cos(c.h) < -0.5,
+        face = s * sn + k * cs < -0.5,
         r = v.spec.W / 2 + (face ? 0 : 0.25);
       for (const [q] of v.p.CIRC) scan(v.x + s * q, v.z + k * q, r, v.vx, v.vz, 'v', v.y);
     }
