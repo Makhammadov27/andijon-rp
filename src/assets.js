@@ -104,19 +104,21 @@ export async function loadAssets(low, tick) {
       return {};
     }
   };
-  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha, chiroq, xizmat] = await Promise.all([
-    loadCar('asaka'),
-    model('cars/kocha.glb'),
-    model('trees.glb'),
-    image('models/trees.png'),
-    model('odam.glb'),
-    json('rp.json'),
-    json('models/b/manifest.json'),
-    more('odamlar'),
-    more('kocha'),
-    more('chiroq'),
-    more('xizmat'), // tez yordam, evakuator, avariya joyidagi buyumlar
-  ]);
+  const [asaka, street, trees, leaf, odam, rp, manifest, folk, kocha, chiroq, bog, xizmat] =
+    await Promise.all([
+      loadCar('asaka'),
+      model('cars/kocha.glb'),
+      model('trees.glb'),
+      image('models/trees.png'),
+      model('odam.glb'),
+      json('rp.json'),
+      json('models/b/manifest.json'),
+      more('odamlar'),
+      more('kocha'),
+      more('chiroq'),
+      more('bog'), // gulzor va butalar
+      more('xizmat'), // tez yordam, evakuator, avariya joyidagi buyumlar
+    ]);
   await tick();
   const [fac] = await layers(
     [
@@ -147,11 +149,15 @@ export async function loadAssets(low, tick) {
     N,
     true,
   );
-  const lt = new THREE.Texture(leaf);
-  lt.colorSpace = THREE.SRGBColorSpace;
-  lt.anisotropy = 1;
-  lt.needsUpdate = true;
-  lt.flipY = false;
+  const leafTex = (im) => {
+      const t = new THREE.Texture(im);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 1;
+      t.needsUpdate = true;
+      t.flipY = false;
+      return t;
+    },
+    lt = leafTex(leaf);
   const man = flat(odam);
   // turgan mashinalar: id -> [[yaqin bo'yoq, qolgani], [uzoq bo'yoq, qolgani]]
   const lods = { asaka: [[asaka.lodpaint[0].geometry, asaka.lodrest[0].geometry]] };
@@ -159,7 +165,10 @@ export async function loadAssets(low, tick) {
     const [id, far, part] = n.split('_');
     ((lods[id] ||= [[], []])[+(far === 'uzoq')] ||= [])[+(part === 'rest')] = m.geometry;
   }
+  const bt = bog.buta && (await image('models/bog.png').catch(() => null));
   const A = {
+    bog: bt && bog,
+    bogTex: bt && leafTex(bt),
     man,
     folk: kits(folk),
     kocha,

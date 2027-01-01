@@ -40,8 +40,19 @@ const FAC = [
     'f_garage',
     'f_school',
   ],
-  GND = ['g_asphalt', 'g_paver', 'g_soil', 'g_grass', 'g_concrete', 'g_gravel', null],
-  GS = [4, 2.4, 5, 3, 4, 3, 1];
+  GND = [
+    'g_asphalt',
+    'g_paver',
+    'g_soil',
+    'g_grass',
+    'g_concrete',
+    'g_gravel',
+    null,
+    'g_grass',
+    'g_soil',
+    'g_concrete',
+  ],
+  GS = [4, 2.4, 5, 3, 4, 3, 1, 3, 5, 4];
 const g = {
     asset: { version: '2.0', generator: 'Andijon RP' },
     scene: 0,

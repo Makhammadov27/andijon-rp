@@ -71,7 +71,25 @@ export function lampGeos() {
         box(0.3, 0.12, 0.8, 0, 8.88, s * 2.5, C(0xe4e8ea)),
       ]),
     ]),
+    // bog' chirog'i: ingichka qora ustun, yassi gardish
+    mergeGeometries([
+      trunk(3.5, 0.055, C(0x1d2023), 8, 0.9),
+      trunk(0.12, 0.13, C(0x1d2023), 10, 1),
+      paint(new THREE.CylinderGeometry(0.36, 0.3, 0.07, 18).translate(0, 3.58, 0), C(0x1d2023)),
+      paint(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 18).translate(0, 3.53, 0), W),
+    ]),
   ];
+}
+// bog'dagi zamonaviy skameyka: beton oyoqli, yog'och taxtali
+export function orindiqGeo() {
+  const wood = C(0xa8713f),
+    bt = C(0xc9c6bf);
+  return mergeGeometries([
+    ...[-0.78, 0.78].map((x) => box(0.26, 0.42, 0.56, x, 0.21, 0, bt)),
+    ...[0, 1, 2, 3].map((i) => box(1.98, 0.05, 0.115, 0, 0.445, -0.2 + i * 0.135, wood)),
+    ...[0, 1, 2].map((i) => box(1.98, 0.1, 0.04, 0, 0.62 + i * 0.13, -0.3 - i * 0.025, wood)),
+    ...[-0.78, 0.78].map((x) => box(0.05, 0.46, 0.05, x, 0.66, -0.34, C(0x26292c))),
+  ]);
 }
 // 0 skameyka, 1 urna, 2 belgi ustuni, 3 ko'cha nomi ustuni, 4 bekat, 5 reklama, 6 svetofor
 export function propGeos() {

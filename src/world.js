@@ -2,6 +2,7 @@ import { shadowOnly } from './soya.js';
 import * as THREE from 'three';
 import { PARKED, parkedKind } from './cars.js';
 import { TALL } from './trees.js';
+import { EKIN, KATAK, ekinlar, maysa } from './kokalam.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noiseTexture, signTexture } from './textures.js';
 import {
@@ -18,7 +19,7 @@ import {
   addAriq,
   buildBridge,
 } from './citygeo.js';
-import { trunk, box, lampGeos, propGeos, rastaGeos, Signals, fountain } from './street.js';
+import { trunk, box, lampGeos, propGeos, rastaGeos, orindiqGeo, Signals, fountain } from './street.js';
 import { RASTA, ORDER, SELLER } from './rasta.js';
 import { Signs, tileSigns } from './signs.js';
 import { Landmarks } from './landmarks.js';
@@ -92,7 +93,12 @@ const U = {
 };
 
 // Dunyo koordinatasidagi normalni teksturadan burish
-function groundMaterial(a) {
+function groundMaterial(a, d) {
+  const M = maysa(d),
+    zt = new THREE.DataTexture(M.data, M.w, M.h, THREE.RedFormat);
+  zt.unpackAlignment = 1;
+  zt.minFilter = zt.magFilter = THREE.LinearFilter;
+  zt.needsUpdate = true;
   const m = new THREE.MeshLambertMaterial({
     vertexColors: true,
     depthWrite: false,
@@ -105,6 +111,8 @@ function groundMaterial(a) {
     Object.assign(s.uniforms, {
       uC: { value: a.gc },
       uM: { value: a.gn },
+      uZ: { value: zt },
+      uZk: { value: new THREE.Vector4(M.x0, M.z0, 1 / (M.w * KATAK), 1 / (M.h * KATAK)) },
       uHor: U.hor,
       uTop: U.top,
       uWet: U.wet,
@@ -121,18 +129,25 @@ function groundMaterial(a) {
       .replace(
         '#include <common>',
         `#include <common>
-      precision highp sampler2DArray; varying vec3 vW; varying float vL; uniform sampler2DArray uC, uM; uniform vec3 uHor, uTop; uniform float uWet, uRain, uT; vec3 gN; float gRef, gWet = 0.;`,
+      precision highp sampler2DArray; varying vec3 vW; varying float vL; uniform sampler2DArray uC, uM; uniform vec3 uHor, uTop; uniform float uWet, uRain, uT; uniform sampler2D uZ; uniform vec4 uZk; vec3 gN; float gRef, gWet = 0.;
+      // o'rilgan maysa: bir tekis yashil, o'roq izi yo'l-yo'l
+      vec3 maysa(vec2 p, float mac){ vec3 t = texture(uC, vec3(p / 3., 3.)).rgb; float l = mix(dot(t, vec3(.3, .6, .1)), dot(textureLod(uC, vec3(p, 3.), 9.).rgb, vec3(.3, .6, .1)), .3), e = dot(p, vec2(.8, .6)) / 1.7, w = fwidth(e), st = clamp(sin(e * 3.14159) / (w * 3. + .12), -1., 1.) * smoothstep(.7, .15, w);
+        return mix(t, vec3(.42, .79, .17) * l, .86) * (1.2 + .085 * st) * (.84 + .16 * mac); }`,
       )
       .replace(
         '#include <color_fragment>',
-        `float L = floor(vL + .5), T = L > 5.5 ? 0. : L; float sc = T < .5 ? 4. : T < 1.5 ? 2.4 : T < 2.5 ? 5. : T < 3.5 ? 3. : T < 4.5 ? 4. : 3.;
+        `float L = floor(vL + .5), T = L > 8.5 ? 4. : L > 7.5 ? 2. : L > 6.5 ? 3. : L > 5.5 ? 0. : L; bool chiz = L > 5.5 && L < 6.5, yum = L > 6.5 && L < 8.5; float sc = T < .5 ? 4. : T < 1.5 ? 2.4 : T < 2.5 ? 5. : T < 3.5 ? 3. : T < 4.5 ? 4. : 3.;
         vec2 uv = vW.xz / sc; vec3 a = texture(uC, vec3(uv, T)).rgb, nn = texture(uM, vec3(uv, T)).xyz * 2. - 1.;
         float mac = dot(texture(uC, vec3(vW.xz * .0131, 2.)).rgb, vec3(.33)) / .2, mac2 = 1.;
         if (L < .5) a = mix(textureLod(uC, vec3(uv, 0.), 9.).rgb, a, .42) * (.9 + .1 * mac); else a *= .72 + .28 * mac;
-        if (L > 1.5 && L < 2.5) { float gn = dot(texture(uC, vec3(vW.xz * .0063 + .4, 2.)).rgb, vec3(.33)) / .2 * .6 + dot(texture(uC, vec3(vW.zx * .047, 2.)).rgb, vec3(.33)) / .2 * .4; vec3 gr = texture(uC, vec3(vW.xz / 3., 3.)).rgb * vec3(1.12, 1.08, .92); a = mix(a, gr, .82 * smoothstep(.86, 1.12, gn)); }
-        if (L > 5.5) { float w = texture(uC, vec3(vW.xz * .31, 0.)).r * 9. * (.5 + .5 * mac2); a = mix(a * 1.1, vColor.rgb * (.62 + .1 * mac), smoothstep(.55, .9, w)); } else a *= vColor.rgb;
-        diffuseColor.rgb = a; float far = clamp(1. - length(vW - cameraPosition) / 70., 0., 1.); gN = normalize(vec3(nn.x * far, 1.25, -nn.y * far)); gRef = L < .5 ? 1. : L > 5.5 ? .8 : .25;
-        if (uWet > .01) { float hard = L < 1.5 || L > 3.5 && L < 4.5 || L > 5.5 ? 1. : .25, pn = dot(texture(uC, vec3(vW.xz * .021 + .7, 2.)).rgb, vec3(.33)) / .2, pud = smoothstep(.98, 1.2, pn) * hard;
+        if (L > 6.5 && L < 7.5) a = maysa(vW.xz, mac);
+        if (L > 7.5 && L < 8.5) a = mix(a * vec3(.34, .29, .25), mix(vec3(.05, .11, .025), vColor.rgb, .62) * (.75 + .25 * mac), smoothstep(45., 150., length(vW - cameraPosition)));
+        if (L > 8.5) { vec2 g = vW.xz * vec2(1.25, 2.5); g.x += .5 * mod(floor(g.y), 2.); vec2 i = floor(g), f = min(fract(g), 1. - fract(g)) / vec2(1.25, 2.5), fw = fwidth(vW.xz); float j = smoothstep(.016 + fw.x, .004, min(f.x, f.y)) * smoothstep(.12, .03, max(fw.x, fw.y)), h = fract(sin(dot(i, vec2(12.98, 78.2))) * 43758.5); a *= vColor.rgb * mix(1., .78 + .34 * h, smoothstep(.3, .06, max(fw.x, fw.y))) * (1. - .5 * j); }
+        if (L > 1.5 && L < 2.5) { float gn = dot(texture(uC, vec3(vW.xz * .0063 + .4, 2.)).rgb, vec3(.33)) / .2 * .6 + dot(texture(uC, vec3(vW.zx * .047, 2.)).rgb, vec3(.33)) / .2 * .4; a = mix(a * vColor.rgb, maysa(vW.xz, mac) * vec3(.98, .93, .95), .94 * smoothstep(.56, .76, gn));
+          a = mix(a, maysa(vW.xz, mac), smoothstep(.34, .5, texture(uZ, (vW.xz - uZk.xy) * uZk.zw).r + (gn - 1.) * .3)); }
+        if (chiz) { float w = texture(uC, vec3(vW.xz * .31, 0.)).r * 9. * (.5 + .5 * mac2); a = mix(a * 1.1, vColor.rgb * (.62 + .1 * mac), smoothstep(.55, .9, w)); } else if (L < 1.5 || L > 2.5 && L < 7.5) a *= vColor.rgb;
+        diffuseColor.rgb = a; float far = clamp(1. - length(vW - cameraPosition) / 70., 0., 1.); gN = normalize(vec3(nn.x * far, 1.25, -nn.y * far)); gRef = L < .5 ? 1. : chiz ? .8 : .25;
+        if (uWet > .01) { float hard = L < 1.5 || L > 3.5 && L < 4.5 || L > 5.5 && !yum ? 1. : .25, pn = dot(texture(uC, vec3(vW.xz * .021 + .7, 2.)).rgb, vec3(.33)) / .2, pud = smoothstep(.98, 1.2, pn) * hard;
           gWet = uWet * hard * mix(.5, 1., pud); diffuseColor.rgb *= 1. - .48 * uWet * mix(.7, 1., hard); vec3 flat3 = vec3(0., 1., 0.);
           float nd = length(vW - cameraPosition); if (uRain > .01 && nd < 22.) { vec2 rc = vW.xz * 2.6, ri = floor(rc), rf = fract(rc) - .5; float rh = fract(sin(dot(ri, vec2(12.98, 78.2))) * 43758.5), rp = fract(uT * 1.5 + rh * 9.), rd = length(rf) - rp * .42; flat3.xz += rf * smoothstep(.07, 0., abs(rd)) * (1. - rp) * 2.2 * uRain * (1. - nd / 22.); }
           gN = normalize(mix(gN, flat3, uWet * mix(.55, .97, pud) * hard)); }`,
@@ -297,13 +312,14 @@ function farCarMaterial(k) {
 
 // ---------- daraxt va chiroq ----------
 const IMP = [10.11, 13.73, 7.19, 10.77]; // Blender'dagi rasm o'lchami (metr)
-function treeMaterial(map, board) {
+function treeMaterial(map, board, past) {
   const m = new THREE.MeshLambertMaterial({
     map,
     vertexColors: true,
     side: board ? THREE.FrontSide : THREE.DoubleSide,
     alphaTest: 0.42,
   });
+  m.customProgramCacheKey = () => `barg${+!!board}${+!!past}`; // shader matni argumentga bog'liq
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uT: U.t, uSun: U.sunC });
     s.vertexShader = s.vertexShader
@@ -342,7 +358,7 @@ function treeMaterial(map, board) {
       )
       .replace(
         '#include <map_fragment>',
-        '#include <map_fragment>\n{ vec2 q = vMapUv * vec2(2048., 1536.), a = dFdx(q), b = dFdy(q); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); diffuseColor.a *= 1. + lod * .24; } diffuseColor.rgb *= vTint; if (vP.y < 1.2 && abs(vP.x) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .77, .72), .88 * smoothstep(1.2, 1.12, vP.y));',
+        `#include <map_fragment>\n{ vec2 q = vMapUv * vec2(2048., ${past ? '1024.' : '1536.'}), a = dFdx(q), b = dFdy(q); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); diffuseColor.a *= 1. + lod * .24; } diffuseColor.rgb *= ${past ? 'mix(vec3(1.), vTint, .6);' : 'vTint; if (vP.y < 1.2 && abs(vP.x) < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .77, .72), .88 * smoothstep(1.2, 1.12, vP.y));'}`,
       )
       .replace(
         '#include <normal_fragment_begin>',
@@ -745,7 +761,7 @@ export class World {
     this.hemi = new THREE.HemisphereLight();
     scene.add(this.hemi);
     this.havo = new Weather(scene);
-    this.gmat = groundMaterial(A);
+    this.gmat = groundMaterial(A, d);
     this.fmat = facadeMaterial(A.fac);
     this.sg = new Signs(d, rp);
     this.lm = new Landmarks(scene, rp, man, A.fac, U);
@@ -838,6 +854,20 @@ export class World {
       [26, 62],
       (D, o) => [D[o + 2], hash(o) * 6.28, D[o + 3], TALL[D[o + 2]]],
     );
+    // gulzor, buta va bezak o'simliklari
+    if (A.bog) {
+      const om = treeMaterial(A.bogTex, false, true),
+        g = (n) => A.bog[n];
+      this.ekin = new Scatter(
+        sc,
+        ekinlar(d, rp),
+        6,
+        EKIN.map((n) => [[[g(n), om, true]], [[g(n + '_uzoq'), om]]]),
+        [420, 1500],
+        [this.low ? 20 : 34],
+        (D, o) => [D[o + 3], D[o + 2], D[o + 4], D[o + 5]],
+      );
+    }
     // to'xtab turgan mashinalar
     const pm = new THREE.MeshStandardMaterial({
         vertexColors: true,
@@ -907,7 +937,7 @@ export class World {
     // chiroq.glb kelsa o'sha modellar, bo'lmasa oddiy shakllar
     const CH = this.A.chiroq,
       lg = lampGeos().map((g, i) => {
-        const n = 'chiroq_' + ['oddiy', 'tilla', 'yashil', 'qosh'][i];
+        const n = 'chiroq_' + ['oddiy', 'tilla', 'yashil', 'qosh', 'bog'][i];
         return CH[n + '_uzoq'] ? [CH[n] || g, CH[n + '_uzoq']] : [CH[n] || g];
       }),
       LK = rp.lampK;
@@ -944,9 +974,13 @@ export class World {
       sc,
       d.lamps,
       3,
-      [glowGeo(2.1, 7.85, 1.5), glowGeo(0, 7.85, 3.2), glowGeo(0, 7.3, 2.8), glowGeo(0, 8.82, 1.5, true)].map(
-        (g) => [[[g, this.glowMat]]],
-      ),
+      [
+        glowGeo(2.1, 7.85, 1.5),
+        glowGeo(0, 7.85, 3.2),
+        glowGeo(0, 7.3, 2.8),
+        glowGeo(0, 8.82, 1.5, true),
+        glowGeo(0, 3.55, 1.5),
+      ].map((g) => [[[g, this.glowMat]]]),
       [600],
       [],
       (D, o) => [LK[o / 3] || 0, D[o + 2], 1],
@@ -968,14 +1002,15 @@ export class World {
       add(rp.signals, 4, 6);
       for (const o of this.A.rasta) D.push(o.x, o.z, o.h, 7 + ORDER.indexOf(o.k));
       // kocha.glb kelsa o'sha modellar, bo'lmasa oddiy shakllar
+      add(rp.orindiq || [], 3, 7 + ORDER.length);
       const K = this.A.kocha,
-        name = ['skameyka', 'urna', '', '', 'bekat', 'reklama', 'svetofor', ...ORDER],
+        name = ['skameyka', 'urna', '', '', 'bekat', 'reklama', 'svetofor', ...ORDER, 'orindiq'],
         fine = !!Object.keys(K).length;
       this.props = new Scatter(
         sc,
         D,
         4,
-        [...propGeos(), ...rastaGeos()].map((g, i) => {
+        [...propGeos(), ...rastaGeos(), orindiqGeo()].map((g, i) => {
           const near = K[name[i]] || g;
           return fine
             ? [[[near, vm, true]], [[K[name[i] + '_uzoq'] || near, vm, true]]]
@@ -1323,7 +1358,16 @@ export class World {
     this.far = this.lm.far = f;
     this.scene.fog.near = f * 0.25;
     this.scene.fog.far = f * 0.97;
-    for (const q of [this.trees, this.lamps, this.parked, this.poles, this.glow, this.props, this.people])
+    for (const q of [
+      this.trees,
+      this.lamps,
+      this.parked,
+      this.poles,
+      this.glow,
+      this.props,
+      this.people,
+      this.ekin,
+    ])
       if (q) q.last = [1e9, 1e9];
   }
   // x, z: soya markazi (o'yinchi)
@@ -1370,6 +1414,7 @@ export class World {
     this.parked.update(view, Math.min(210, this.far * 0.34));
     this.poles.update(view, Math.min(300, this.far * 0.5));
     this.props.update(view, Math.min(190, this.far * 0.32));
+    this.ekin?.update(view, Math.min(this.low ? 90 : 170, this.far * 0.3));
     this.people.update(view, Math.min(110, this.far * 0.2));
     this.signals.update(t);
     for (const m of this.gm) m.visible = false;

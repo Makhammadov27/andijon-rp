@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { buildRP, LANDMARKS, ESKI } from './rp.mjs';
 import { streetName } from './nomlar.mjs';
+import { ekish } from './bog.mjs';
 
 const LAT0 = 40.75775,
   LON0 = 72.3565;
@@ -1092,7 +1093,6 @@ for (const k of Object.keys(shimol.rp))
   else if (Array.isArray(rp[k])) rp[k] = [...rp[k], ...shimol.rp[k]];
 const yoz = (f, d) => writeFileSync(new URL('../' + f, import.meta.url), JSON.stringify(d));
 yoz('data/bino-kirish.json', [...markaz.blender, ...shimol.blender]);
-yoz('public/rp.json', rp);
 
 const ferris = ll(40.7656089, 72.3577161).map(r2);
 const out = {
@@ -1116,6 +1116,11 @@ const out = {
   styles,
 };
 mkdirSync(new URL('../public/', import.meta.url), { recursive: true });
+console.log(
+  'kokalamzor',
+  ekish(out, rp, JSON.parse(readFileSync(new URL('../public/models/b/manifest.json', import.meta.url)))),
+);
+yoz('public/rp.json', rp);
 const s = JSON.stringify(out);
 writeFileSync(new URL('../public/andijon.json', import.meta.url), s);
 const cnt = [0, 0, 0, 0];
