@@ -7,6 +7,7 @@ import { davolash, holat } from '../tibbiyot.js';
 import { tashxis, ustaxona } from '../servis.js';
 import { hisob, murojaat } from '../idora.js';
 import { korgazma, tashrif } from '../madaniyat.js';
+import { quyishlar } from '../shoxobcha.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 
@@ -20,7 +21,7 @@ export function actions(b, g) {
     car = () => (g.carNear(b) ? '' : 'Mashinani yaqinroq qo‘ying');
 
   if (ustaxona(b, g, add)) return A;
-  if (tashrif(b, g, add)) return A;
+  if (tashrif(b, g, add) || quyishlar(b, g, add)) return A;
   if (mine) {
     add('Kassani olish', som(Math.floor(mine.till)), mine.till < 1000 ? 'Kassa bo‘sh' : '', () =>
       say('+' + som(s.collect(b.id)), 1600),
@@ -70,17 +71,6 @@ export function actions(b, g) {
       s.take(k);
       say(`${it.n} sumkaga solindi`, 1200);
     });
-  }
-  if (shop.fuel) {
-    for (const l of [10, s.tank]) {
-      const c = s.fuelCost(l);
-      add(
-        l === 10 ? 'Benzin 10 l' : 'Bakni to‘ldirish',
-        som(c),
-        s.electric ? 'Mashinangiz tokda yuradi' : c ? car() || poor(c) : 'Bak to‘la',
-        () => s.refuel(l) && say('Yoqilg‘i quyildi', 1400),
-      );
-    }
   }
   if (shop.cars) add('Mashinalar', 'olish va sotish', '', () => g.salon(b));
   if (shop.sleep && s.home.id !== b.id)

@@ -24,6 +24,8 @@ import { RASTA, placeStalls, asShop } from './rasta.js';
 import { cityApi } from './city-api.js';
 import { createGame, savedCar } from './game/index.js';
 import { servisKind } from './servis.js';
+import { shoxKind } from './shoxobcha.js';
+import { ShoxobchaView } from './shoxobcha-view.js';
 import { createLife } from './life.js'; // qism-harakat
 import { QissaView } from './qissa-view.js';
 import { Furgon } from './maxsus.js';
@@ -625,7 +627,28 @@ async function boot() {
     add('small', `${input.label('KeyE')} yopish`);
     api2.emit('interact', b);
   };
+  const tushish = () => {
+    const s = Math.sin(v.h),
+      c = Math.cos(v.h);
+    $('#panel').hidden = true;
+    v.vx = v.vz = v.r = 0;
+    v.in = { gas: 0, brake: 0, steer: 0, hand: 1 };
+    const y = v.y;
+    setAct('walk');
+    stand(v.x + c * 1.5, v.z - s * 1.5, v.h);
+    man.y = man.vis = y;
+  };
+  // kolonka yonida: oyna mashinadan tushmay ochiladi
+  const kolonkada = (u) =>
+    (u.joyi ||= {
+      ...u.b,
+      id: u.b.id + '-kolonka',
+      bosh: u.b.id,
+      joy: 'kolonka',
+      joyi: shoxKind(u.b) === 'tok' ? 'Zaryad ustuni' : 'Kolonka',
+    });
   const interact = () => {
+    if (target?.quyish) return game.g.toxtat();
     if (!$('#panel').hidden) return ($('#panel').hidden = true);
     if (zalda()) return world.room.usta.otkaz();
     if (target?.qissa) return game.qissaUse();
@@ -648,15 +671,11 @@ async function boot() {
         rulda = enter(b);
         return;
       }
-      const s = Math.sin(v.h),
-        c = Math.cos(v.h);
-      v.vx = v.vz = v.r = 0;
-      v.in = { gas: 0, brake: 0, steer: 0, hand: 1 };
-      const y = v.y;
-      setAct('walk');
-      stand(v.x + c * 1.5, v.z - s * 1.5, v.h);
-      man.y = man.vis = y;
-      return;
+      if (target?.joy) {
+        v.vx = v.vz = v.r = 0;
+        return panel(target);
+      }
+      return tushish();
     }
     if (!target) return;
     if (target.car) {
@@ -667,7 +686,7 @@ async function boot() {
       return;
     }
     if (target.exit) return leave(true);
-    if (!world.room && enter(target)) return;
+    if (!world.room && !target.joy && enter(target)) return;
     panel(target);
   };
   addEventListener('keydown', (e) => {
@@ -974,6 +993,7 @@ async function boot() {
       v.in.brake = has('KeyS', 'ArrowDown') || P.brake;
       v.in.steer = -I.s;
       v.in.hand = has('Space');
+      if (game.g.quyish?.band) v.in = { gas: 0, brake: 0, steer: 0, hand: 1 }; // shlang ulangan
       game.control(v);
       v.wet = world.wet;
       v.step(dt);
@@ -1001,6 +1021,7 @@ async function boot() {
       world.update(camera.position.x, camera.position.z, camera, T);
       life.draw(camera.position); // qism-harakat
       story.draw(dt, T, camera.position, act);
+      shox.draw(dt, T, camera.position, game.g.quyish);
       return renderer.render(scene, camera);
     }
     carStep();
@@ -1015,6 +1036,7 @@ async function boot() {
     world.update(m.x, m.z, camera, T);
     life.draw(camera.position); // qism-harakat
     story.draw(dt, T, camera.position, act);
+    shox.draw(dt, T, camera.position, game.g.quyish);
     renderer.render(scene, camera);
     hudT += dt;
     if (play && hudT > 0.06) {
@@ -1061,6 +1083,13 @@ async function boot() {
           target = { ichkari: b };
           tip = `${b.name}: ichkariga kirish`;
         }
+        // kolonka yoki zaryad ustuni yonida
+        const u = !b && Math.abs(v.fwd) < 2.5 && game.g.kolonka(),
+          st = game.state;
+        if (u && (shoxKind(u.b) === 'tok' ? st.plug : !st.electric)) {
+          target = kolonkada(u);
+          tip = target.joyi + (shoxKind(u.b) === 'tok' ? ': zaryadlash' : ': yoqilg‘i quyish');
+        }
       } else if (act === 'walk' && (tip = game.qissa.tip(man))) target = { qissa: true };
       else if (act === 'walk' && !game.qissa.qol) {
         if (Math.hypot(v.x - man.x, v.z - man.z) < 3.1 && Math.abs(v.y - man.y) < 2) {
@@ -1081,6 +1110,24 @@ async function boot() {
             tip = b.name;
           }
         }
+        const u = shox.yaqin(man.x, man.z, 1.9);
+        if (
+          u &&
+          !target?.qissa &&
+          Math.hypot(v.x - man.x, v.z - man.z) > Math.hypot(u.x - man.x, u.z - man.z)
+        ) {
+          target = kolonkada(u);
+          tip = target.joyi;
+        }
+      }
+      const Q = game.g.quyish;
+      if (
+        Q?.band &&
+        !world.room &&
+        (act === 'drive' || (act === 'walk' && Math.hypot(v.x - man.x, v.z - man.z) < 7))
+      ) {
+        target = { quyish: true };
+        tip = `${Q.yozuv}, ${Q.summa.toLocaleString('ru-RU')} so‘m. To‘xtatish`;
       }
       tip ||= '';
       if ((act === 'walk' && !tip && !world.room && !game.qissa.qol) || act === 'bus') {
@@ -1158,6 +1205,7 @@ async function boot() {
     rent,
     onQissa: (e) => story.on(e),
     teleport,
+    tush: () => tushish(),
     key: (k) => input.label(k),
     isMuted: () => true, // qism-interfeys: o'yin tovushlarini endi ambient.js chaladi (balandligi sozlanadi)
     getAct: () => act,
@@ -1167,6 +1215,13 @@ async function boot() {
       if (p !== undefined) cp = p;
     },
   });
+  // faqat localhost'dagi sinov uchun: /?pul=100000000 naqd pulni shunchaga qo'yadi
+  const pul = import.meta.env.DEV && new URLSearchParams(location.search).get('pul');
+  if (pul && Number(pul) >= 0) {
+    game.state.cash = Math.min(1e12, Math.floor(Number(pul)));
+    history.replaceState(null, '', location.pathname); // yangilanganda qayta qo'yilmasin
+    say('Naqd pul: ' + game.state.cash.toLocaleString('ru-RU') + ' so‘m', 3000);
+  }
   const story = new QissaView({
     scene,
     map,
@@ -1178,6 +1233,7 @@ async function boot() {
     qissa: game.qissa,
     key: (k) => input.label(k),
   });
+  const shox = new ShoxobchaView({ scene, world, map, rp, v, parts: { erkak: A.man, ...A.folk } });
   const diktor = createDiktor({ game, map, mm, v, voice, limits: dash.limits });
   const big = new BigMap({
     d,

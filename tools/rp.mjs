@@ -2,6 +2,7 @@
 // build-map.mjs ichidan chaqiriladi. Hammasi qat'iy urug' (seed) bilan: shahar har safar bir xil.
 import { readFileSync } from 'node:fs';
 import { uzName, bizType } from './nomlar.mjs';
+import { joy, shoxKind, toxtash, ustunlar } from '../src/shoxobcha.js';
 const Y = 'https://yandex.uz/maps/10329/andijan/',
   IMG = (q) => 'https://www.bing.com/images/search?q=' + encodeURIComponent(q);
 // ref: real = fasad suratdan; qisman = umumiy ko'rinishi suratdan, tafsilotlar taxminiy; taxminiy = surat topilmadi
@@ -1523,6 +1524,7 @@ export function buildRP(C) {
         const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2.7 + 3.2,
           p = at(o + 2.2, s);
         if (gap && Math.abs(s) < 2.6) continue;
+        if (q.t === 'yoqilgi' && Math.abs(s) < 13 && o < 8) continue; // kolonka yo'lagi
         if (freeBox(p[0], p[1], n, 2.4, 5)) row.push([p[0], p[1], h, 0]);
       }
       if (row.length >= Math.min(2, want))
@@ -1668,7 +1670,8 @@ export function buildRP(C) {
           break;
         }
     }
-    const L = q.lm && lm.find((k) => k.id === q.lm);
+    const L = q.lm && lm.find((k) => k.id === q.lm),
+      ich = q.t === 'yoqilgi' ? -5.2 : 0; // shoxobchada eshik kolonkalar ortidagi do'konda
     return {
       id,
       type: q.t,
@@ -1677,11 +1680,11 @@ export function buildRP(C) {
       ref: q.ref || (L ? L.ref : 'taxminiy'),
       osm: q.osm,
       model: q.lm || null,
-      entrance: { p: at(0.1), h },
-      interaction: { p: at(1.5 + K), r: 2.2 },
+      entrance: { p: at(0.1 + ich), h },
+      interaction: { p: at(1.5 + K + ich), r: 2.2 },
       parking: P.map((p) => ({ p: [p[0], p[1]], h: p[2], street: !!p[3] })),
       delivery: { p: D },
-      npc: { p: at(2.6 + K, 2.4), h },
+      npc: { p: at((ich ? 1.3 : 2.6) + K + ich, ich ? 2.9 : 2.4), h },
       access: acc,
       ownership: {
         owner: null,
@@ -1737,6 +1740,16 @@ export function buildRP(C) {
         r3(park[i + 2] + (rnd() < 0.5 ? Math.PI : 0)),
         Math.floor(rnd() * 100),
       ]);
+  // kolonka va zaryad ustuni oldi bo'sh turadi
+  for (const b of OUT.filter((b) => shoxKind(b))) {
+    const L = [...ustunlar(b).map((u) => [u.x, u.z]), ...toxtash(b)],
+      r = shoxKind(b) === 'azs' ? 5.5 : 2.4;
+    for (let i = parked.length - 1; i >= 0; i--)
+      if (L.some((p) => Math.hypot(p[0] - parked[i][0], p[1] - parked[i][1]) < r)) {
+        parked.splice(i, 1);
+        stat.kolonka_oldi = (stat.kolonka_oldi || 0) + 1;
+      }
+  }
   // eshik oldini to'sib turgan mashina olib tashlanadi
   for (let i = parked.length - 1; i >= 0; i--) {
     const [x, z, h] = parked[i],
@@ -2262,6 +2275,20 @@ export function buildRP(C) {
         P = (p, o) => [r2(p[0] + e.nx * o), r2(p[1] + e.nz * o)];
       pave.push({ k: 7, p: [P(e.a, o0), P(e.c, o0), P(e.c, o1), P(e.a, o1)] });
     }
+  // shoxobcha tagi va unga kirish asfalt
+  for (const b of OUT.filter((b) => shoxKind(b) === 'azs')) {
+    const q = (s, o) => joy(b, s, o).map(r2),
+      n = [Math.sin(b.entrance.h), Math.cos(b.entrance.h)],
+      yol = (b.access.x - b.entrance.p[0]) * n[0] + (b.access.z - b.entrance.p[1]) * n[1] - 4.1,
+      p = [q(-10.6, -7.8), q(11.8, -7.8), q(11.8, 8.6), q(-10.6, 8.6)];
+    pave.push({ k: 8, p });
+    if (b.access.ok && yol > 9 && yol < 26)
+      pave.push({ k: 8, p: [q(-5, 8.5), q(5, 8.5), q(5, yol), q(-5, yol)] });
+    clear(
+      (x, z) =>
+        inside(x, z, p) && !park.some((v, i) => i % 3 === 0 && Math.hypot(v - x, park[i + 1] - z) < 1),
+    );
+  }
   for (const L of taniqli)
     if (L.maydon && L.b) {
       const f = ent[L.id].e,

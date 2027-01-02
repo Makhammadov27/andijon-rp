@@ -20,9 +20,17 @@ export class MiniMap {
       for (let i = s + 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
     };
     for (const a of d.areas) {
-      g.fillStyle = ['#c6dba6', '#b4d596', '#9fcf9d', '#8cc4dd', '#ddd6c8', '#c9d1ac', '#dba08c', '#e8dcc4'][
-        a.k
-      ];
+      g.fillStyle = [
+        '#c6dba6',
+        '#b4d596',
+        '#9fcf9d',
+        '#8cc4dd',
+        '#ddd6c8',
+        '#c9d1ac',
+        '#dba08c',
+        '#e8dcc4',
+        '#cfcdc9',
+      ][a.k];
       path(a.p);
       g.fill();
     }

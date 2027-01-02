@@ -10,6 +10,7 @@ import { TIB, TIB_SIZE, tibKind } from './tibbiyot.js';
 import { IDORALAR, IDORA_SIZE, idoraKind } from './idora.js';
 import { MADANIYAT, MAD_SIZE, madaniyatKind } from './madaniyat.js';
 import { Tomosha } from './madaniyat-view.js';
+import { SHOXOBCHA, SHOX_SIZE, shoxKind } from './shoxobcha.js';
 import { afisha, rasm } from './manzara.js';
 import { JOY, SERVIS, SERVIS_SIZE, servisKind } from './servis.js';
 import { Ustaxona } from './servis-view.js';
@@ -27,7 +28,8 @@ const KIND = {
 const OF = {};
 for (const k in KIND) for (const t of KIND[k].split(' ')) OF[t] = k;
 // Biznesning xonasi bormi
-export const roomKind = (b) => OF[b?.type] || tibKind(b) || servisKind(b) || idoraKind(b) || madaniyatKind(b);
+export const roomKind = (b) =>
+  OF[b?.type] || tibKind(b) || servisKind(b) || idoraKind(b) || madaniyatKind(b) || shoxKind(b);
 
 // yarim kengligi, orqa devor, eshik devori, balandligi (kassa oldi 0, 0)
 export const SIZE = {
@@ -40,6 +42,7 @@ export const SIZE = {
   ...SERVIS_SIZE,
   ...IDORA_SIZE,
   ...MAD_SIZE,
+  ...SHOX_SIZE,
 };
 const FLOOR = {
   dokon: ['tile', '#d9d6ce', '#c7c3b9'],
@@ -60,6 +63,8 @@ const FLOOR = {
   muzey: ['wood', '#b08a5c', '#967248'],
   kutubxona: ['wood', '#a67a4a', '#8a6238'],
   vokzal: ['tile', '#d3d0c8', '#b7b3a8'],
+  azs: ['tile', '#e2dfd8', '#cdc9c0'],
+  tok: ['tile', '#dfe4e0', '#c6cec8'],
 };
 const WALL = {
   dokon: 0xeeeae0,
@@ -80,6 +85,8 @@ const WALL = {
   muzey: 0xece7da,
   kutubxona: 0xeadfc8,
   vokzal: 0xe6e6df,
+  azs: 0xf0ece2,
+  tok: 0xe6eee8,
 };
 const PROD = {
   dorixona: [0xf4f7f5, 0x2f9d62, 0xdfeee6, 0x3f8fc0, 0xf4f7f5, 0xe0574a],
@@ -571,6 +578,7 @@ const MAKE = {
   ...SERVIS,
   ...IDORALAR,
   ...MADANIYAT,
+  ...SHOXOBCHA,
 };
 
 export class Room {

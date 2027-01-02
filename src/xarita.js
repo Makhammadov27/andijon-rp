@@ -5,7 +5,7 @@ const $ = (s) => document.querySelector(s),
   FONT = '"Sofia Sans Variable", sans-serif',
   C = {
     land: '#14284a',
-    area: ['#1c4a3c', '#1f5542', '#23604a', '#1d5f8c', '#1b2f52', '#24473f', '#5a3f3c', '#24385c'],
+    area: ['#1c4a3c', '#1f5542', '#23604a', '#1d5f8c', '#1b2f52', '#24473f', '#5a3f3c', '#24385c', '#2c3f63'],
     house: '#223a62',
     mark: '#7a5530',
     rail: '#5d6f8f',

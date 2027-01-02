@@ -385,6 +385,7 @@ export class Ambient {
     // pul
     const q = h.game.state.money;
     this.quiet = Math.max(0, (this.quiet || 0) - dt);
+    if (h.game.g.quyish?.band) this.quiet = 0.5; // litr sari yechilgan pul jiringlamasin
     if (Math.abs(q - this.money) >= 1 && !this.quiet)
       q > this.money ? snd.tone(880, 1320) : snd.tone(660, 550);
     this.money = q;
@@ -401,7 +402,9 @@ export class Ambient {
     }
 
     // servis: bolg'a va gayka kaliti zarbasi, past ovozda
-    const usta = h.world.room?.usta?.ovoz || {};
+    const usta = h.world.room?.usta?.ovoz || {},
+      nasos =
+        h.game.g.quyish?.faza === 'oqim' && act !== 'drone' && near(Math.hypot(h.v.x - m.x, h.v.z - m.z), 30);
     if (usta.zarb && (this.zarb = (this.zarb || 0) - dt) <= 0) {
       const b = usta.zarb === 'bolga';
       this.puff(b ? 1250 : 2100, b ? 0.11 : 0.05, b ? 0.16 : 0.1, 'bandpass', snd.bus.fx.gate, b ? 5 : 3);
@@ -455,7 +458,7 @@ export class Ambient {
       }
       P += near(Math.hypot(c.x - m.x, c.z - m.z, c.y - m.y), 38) * Math.min(1, Math.abs(c.v) / 12);
     }
-    set(this.motor, Math.max(bus, usta.motor ? 0.14 : 0), 0.4);
+    set(this.motor, Math.max(bus, usta.motor ? 0.14 : 0, nasos ? 0.05 * nasos : 0), 0.4);
     set(this.pass, Math.min(0.16, P * 0.11) * low, 0.25);
     set(this.rain, 0.09 * (h.world.rain || 0) * low);
     if (this.bird <= 0 && day && !(h.world.rain > 0.3)) {

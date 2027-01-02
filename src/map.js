@@ -1,5 +1,6 @@
 // Xarita ma'lumoti ustida tezkor qidiruv: ko'cha nomi, yo'l balandligi, to'siqlar
 import { CARS, PARKED, parkedKind } from './cars.js';
+import { jihozlar, shoxKind, ustunlar } from './shoxobcha.js';
 const S = 20;
 const key = (i, j) => i * 10007 + j;
 
@@ -161,6 +162,11 @@ export class CityMap {
     if (rp) {
       // landmark to'siqlari, ajratgichlar, ustunlar va zinalar
       const post = (x, z, r, y1) => this.posts.add({ x, z, r, y1 }, x - r, z - r, x + r, z + r);
+      // zaryad ustunlari va shoxobcha jihozlari (src/shoxobcha.js)
+      for (const b of rp.businesses.filter(shoxKind)) {
+        if (shoxKind(b) === 'tok') for (const u of ustunlar(b)) post(u.x, u.z, 0.28, 1.7);
+        for (const [, x, z, , , tos] of jihozlar(b)) if (tos) post(x, z, 0.25, 1.4);
+      }
       for (const l of rp.landmarks) {
         const m = man[l.id];
         if (!m) continue;
