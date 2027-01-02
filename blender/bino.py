@@ -335,9 +335,9 @@ def yoqilgi(b):
     box(f, -9, 9, H, H+1.15, -2.6, 5.6, 'metall', 0xf2f3f3, True, True); g4 = [(f.sub(0, 5.6), 9), (F(*f.xz(0, -2.6), (-f.n[0], -f.n[1])), 9), (F(*f.xz(9, 1.5), f.u), 4.1), (F(*f.xz(-9, 1.5), (-f.u[0], -f.u[1])), 4.1)]
     for g, w in g4: box(g, -w-.06, w+.06, H+.1, H+.75, 0, .08, 'metall', c1); box(g, -w-.06, w+.06, H+.75, H+1.05, 0, .06, 'metall', c2)
     text(g4[0][0], 0, H+.18, .5, "YOQILG'I", 0xffffff, .09, .06); [box(f, s-.7, s+.7, H-.06, H, o-.4, o+.4, 'yozuv', 0xffffff, bot=True) for s in (-5, 0, 5) for o in (0, 3)] if lv() < 2 else 0
-    for s in (-3.6, 3.6): # kolonkalar
+    for s in (-3.6, 3.6): # kolonkalar: uzoqdan ko'rinadigani, yaqinda ustini yoqilgi.glb dagisi yopadi
         box(f, s-2, s+2, 0, .18, .7, 2.3, 'tosh', 0xb9b6ae, True); boxc(f, s-2, s+2, .8, 2.2, 1.6)
-        for d in (-1.1, 1.1): box(f, s+d-.45, s+d+.45, .18, 1.9, 1.15, 1.85, 'metall', 0xf0f0ee, True); box(f, s+d-.46, s+d+.46, 1.5, 1.9, 1.13, 1.87, 'metall', c1, True); lv() < 2 and [rect(q, -.3, .3, 1.0, 1.4, .01, 'oyna', 0x1a2a22) for q in (F(*f.xz(s+d, 1.87), f.n), F(*f.xz(s+d, 1.13), (-f.n[0], -f.n[1])))]
+        for d in (-1.1, 1.1): box(f, s+d-.38, s+d+.38, .18, 1.86, 1.27, 1.73, 'metall', 0xf0f0ee, True); box(f, s+d-.39, s+d+.39, 1.5, 1.88, 1.26, 1.74, 'metall', c1, True); lv() < 2 and [rect(q, -.3, .3, 1.0, 1.4, .01, 'oyna', 0x1a2a22) for q in (F(*f.xz(s+d, 1.74), f.n), F(*f.xz(s+d, 1.26), (-f.n[0], -f.n[1])))]
     g = f.sub(0, -4.2); box(g, -5, 5, 0, 3.4, -3, 0, 'metall', 0xe9ebeb, True); [pane(g, -4.6+i*1.9, -2.8+i*1.9, .3, 2.6, 0x2a2c30, 1, .22, .2) if i != 2 else door(g, -4.6+i*1.9, -2.8+i*1.9, .05, 2.6, 0x2a2c30, .22, .2) for i in range(5)]; box(g, -5.1, 5.1, 2.8, 3.6, -3.1, .25, 'metall', c1, True); text(g, 0, 2.98, .42, "DO'KON", 0xffffff, .26, .05); boxc(g, -5, 5, -3, .1, 3.4)
     t = f.sub(10.4, 5.4); box(t, -.85, .85, 0, 6, -.2, .2, 'metall', c1, True); [(box(q, -.7, .7, y, y+.72, .2, .24, 'yozuv', 0x14171a), text(q, -.32, y+.2, .34, a, 0xffffff, .24, .01), text(q, .3, y+.2, .3, n, 0x7dff8a, .24, .01)) for q in (t, F(t.x, t.z, (-t.n[0], -t.n[1]))) for y, a, n in ((4.2, '80', '8700'), (3.35, '92', '11200'), (2.5, '95', '13500'), (1.65, 'DT', '11900'))]; boxc(t, -.85, .85, -.2, .2, 6)
 def restoran(b):

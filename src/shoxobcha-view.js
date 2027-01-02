@@ -14,8 +14,8 @@ const lerp = (a, b, k) => a + (b - a) * k,
   ORTA = 0.18, // kolonka orolchasi balandligi
   // ustunga nisbatan: shlang chiqadigan joy, uch ilgagi (old va orqa tomonda bir xil)
   ILGAK = {
-    azs: { bosh: [1.72, 0.4], uch: [0.28, 0.72, 0.42] },
-    tok: { bosh: [1.3, 0.2], uch: [0.16, 0.8, 0.2] },
+    azs: { bosh: [1.74, 0.3, 0.48], uch: [0.28, 0.72, 0.42] },
+    tok: { bosh: [1.3, 0.12, 0.27], uch: [0.16, 0.8, 0.2] },
   },
   EKRAN = { azs: [0.56, 0.3, 1.55, 0.425], tok: [0.34, 0.22, 1.3, 0.215] }; // eni, bo'yi, markazi, old tomoni
 
@@ -314,8 +314,14 @@ export class ShoxobchaView {
     // shlang: ustundan uchgacha osilgan egri chiziq
     const old =
         (this.v.x - u.x) * Math.sin(u.h) + (this.v.z - u.z) * Math.cos(u.h) < 0 && tur === 'azs' ? -1 : 1,
-      [b, d] = ILGAK[tur].bosh,
-      a = [u.x + Math.sin(u.h) * d * old, yer + b, u.z + Math.cos(u.h) * d * old],
+      [b, d, e0] = ILGAK[tur].bosh,
+      // ekranni to'smasligi uchun mashina baki tomondagi yonidan chiqadi
+      yon = (n.x - u.x) * Math.cos(u.h) - (n.z - u.z) * Math.sin(u.h) < 0 ? -e0 : e0,
+      a = [
+        u.x + Math.sin(u.h) * d * old + Math.cos(u.h) * yon,
+        yer + b,
+        u.z + Math.cos(u.h) * d * old - Math.sin(u.h) * yon,
+      ],
       oxir = [P.x + (e > 0.3 ? n.nx * 0.1 : 0), P.y + 0.03, P.z + (e > 0.3 ? n.nz * 0.1 : 0)],
       past = Math.max(0.05, Math.min(a[1], oxir[1]) - 0.75),
       // mashina burchagini aylanib o'tadi, qo'lda ketayotganda sekin egiladi
