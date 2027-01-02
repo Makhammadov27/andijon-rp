@@ -53,6 +53,8 @@ Davlat idoralari: `src/idora.js`. Turi nomidan aniqlanadi (`idoraKind`): IIB va 
 
 Kino, teatr, muzey, kutubxona va vokzallar: `src/madaniyat.js`. Turi nomidan aniqlanadi (`madaniyatKind`). Filmlar `FILM`, spektakllar `SAHNA`, eksponatlar `eksponatlar`, safar va qatnovlar `SAFAR`, `JADVAL` da. Yangi film yoki spektakl shu ro'yxatga qo'shilsa bas. Ekran, parda va aktyorlar harakati `src/madaniyat-view.js` da, hamma rasm `src/manzara.js` da chiziladi. Jihozlari `public/models/madaniyat.glb` dan, qolgani `shifoxona.glb` va `idora.glb` dan, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-madaniyat.mjs`.
 
+Yoqilg'i va zaryadlash shoxobchalari: `src/shoxobcha.js`. Kolonka va zaryad ustunlarining joyi biznesning eshigi va parkovkasidan hisoblanadi (`ustunlar`), xarita skripti ham shundan foydalanadi. Quyish hisobi `Quyish` da: pul quyilgan miqdorga qarab yechiladi, istalgan payt to'xtatsa bo'ladi. Xodim, shlang va kolonka ekrani `src/shoxobcha-view.js` da. Jihozlari `public/models/yoqilgi.glb` dan, fayl bo'lmasa oddiy shakllar turadi. Sinovi `node tools/test-shoxobcha.mjs`.
+
 ## Qolgan ishlar
 
 | Ish | Izoh |

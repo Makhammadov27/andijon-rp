@@ -108,6 +108,12 @@ export const ITEMS = {
 };
 export const BAG_MAX = 10;
 const MARKET = { bag: ['non', 'suv', 'meva'] };
+// shoxobcha do'konidagi yegulik (src/shoxobcha.js)
+const YOLDA = [
+  { n: 'Issiq qahva', p: 12_000, water: 10, energy: 14 },
+  { n: 'Hot-dog', p: 18_000, food: 32 },
+  { n: 'Somsa', p: 9_000, food: 25 },
+];
 export const SHOP = {
   dokon: MARKET,
   supermarket: MARKET,
@@ -131,7 +137,8 @@ export const SHOP = {
   },
   dorixona: { bag: ['aptechka', 'vitamin'] },
   'ehtiyot-qismlar': { bag: ['ehtiyot'] },
-  yoqilgi: { bag: ['suv'], fuel: true },
+  yoqilgi: { eat: YOLDA, bag: ['suv', 'ehtiyot'] },
+  zaryadlash: { eat: YOLDA, bag: ['suv'] },
   kafe: {
     eat: [
       { n: 'Ko‘k choy', p: 5_000, water: 30, energy: 3 },

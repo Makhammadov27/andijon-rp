@@ -172,6 +172,7 @@ export function groundFlat(d, rp) {
       K(1.05, 1, 0.8, G.grass),
       K(0.9, 0.34, 0.24, G.concrete),
       K(1.06, 1, 0.93, G.paver),
+      K(1, 1, 1, G.asphalt),
     ];
   f.quad([x0 - P, z0 - P], [x1 + P, z0 - P], [x1 + P, z1 + P], [x0 - P, z1 + P], soil);
   for (const a of d.areas) f.poly(a.p, AC[a.k]);

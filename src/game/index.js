@@ -12,6 +12,7 @@ import { Walker } from '../rp.js';
 import { ISH } from '../servis.js';
 import { IDORA } from '../idora.js';
 import { isStation } from './xizmat.js';
+import { Quyish, YETADI, eshik, oraliq, shoxKind, ustunlar } from '../shoxobcha.js';
 import { check } from './quests.js';
 import { dresser } from './kiyim.js';
 import { tibKind } from '../tibbiyot.js';
@@ -204,7 +205,7 @@ export function createGame(h) {
   const drawBiz = () => {
     const E = document.querySelector('#panel'),
       dl = E.querySelector('dl');
-    items = actions(biz, g);
+    items = split(actions(biz, g));
     dl.prepend(
       ...facts(biz, state).map(([k, x]) => {
         const r = el('div');
@@ -234,11 +235,30 @@ export function createGame(h) {
     save();
   }
   api.on('interact', (b) => {
+    if (biz?.id !== b.id) part = 0;
     biz = b;
     ui.phone.hidden = true;
     drawBiz();
   });
 
+  const USTUN = api.businesses.flatMap(ustunlar);
+  // benzin quyish yoki zaryadlash ketyapti (src/shoxobcha.js)
+  const quyishStep = (dt) => {
+    const q = g.quyish;
+    if (!q) return;
+    const e = q.step(dt, !rent && Math.abs(v.fwd) < 1.5 && oraliq(v, q.u) < YETADI + 1);
+    if (e === 'boldi') {
+      if (q.q > 0) {
+        say(`${shoxKind(q.u.b) === 'tok' ? 'Zaryadlandi' : 'Quyildi'}: ${q.yozuv}, ${som(q.summa)}`, 2600);
+        api.emit('game', { t: 'ustabitdi' });
+      } else say('To‘xtatildi', 1200);
+      refresh();
+      save();
+    } else if (e === 'tugadi') {
+      g.quyish = null;
+      refresh();
+    }
+  };
   const pos = () => (h.getAct() === 'drive' ? v : man);
   const g = {
     key: h.key || ((k) => k.replace('Key', '')), // almashtirilgan tugma yoki geympad nomi
@@ -323,6 +343,19 @@ export function createGame(h) {
         })
         .finally(() => (busy = false));
     },
+    // kolonka: shu shoxobchaning (id berilmasa istalganining) mashina yetgan ustuni
+    kolonka: (id) => (rent || v.y > 2 ? null : eshik(v, id ? USTUN.filter((u) => u.b.id === id) : USTUN)),
+    quyish: null,
+    quy(u, n) {
+      if (!u || g.quyish) return;
+      g.quyish = new Quyish(state, u, n);
+      v.vx = v.vz = v.r = 0;
+      document.querySelector('#panel').hidden = true;
+      say(shoxKind(u.b) === 'tok' ? 'Zaryad ulanmoqda' : 'Xodim shlangni olib kelyapti', 1800);
+    },
+    toxtat: () => g.quyish?.toxtat(),
+    rulda: () => h.getAct() === 'drive',
+    tush: () => h.tush(),
     // servis va moyka: usta ishlayotganda boshqa amal yo'q
     ustaBand: () => !!world.room?.usta?.band,
     // k: ish turi, text: tugagandagi xabar. Mashina xonada bo'lsa ish ko'z oldida bajariladi
@@ -801,6 +834,7 @@ export function createGame(h) {
     },
     step(dt, t) {
       if (busy) return;
+      quyishStep(dt);
       const act = h.getAct(),
         p = act === 'drive' ? v : man;
       if (act === 'drive') {

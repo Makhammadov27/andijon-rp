@@ -331,8 +331,7 @@ def servis(b):
     if lv() < 2: [lathe(*f.xz(.8+j*.75, .55), [(.2, .22*i), (.34, .22*i), (.34, .2+.22*i), (.2, .2+.22*i)], 10, 'metall', 0x202020) for j in range(1) for i in range(4)]; sign(f, max(2.4, f.L*.2), H-.2, 3.6, .7, 'MOY ALMASHTIRISH', 0xf0b429, 0x1a1a1a) if f.L > 12 else 0
 def yoqilgi(b):
     f = F(0, 0, tuple(b['dir'])); R = random.Random(b['seed']); c1, c2 = R.choice([(0xc4141f, 0x26282c), (0x12864a, 0xf4f4f0), (0xe06a12, 0x26282c)]); H = 5.1
-    for s in (-6.2, 6.2):
-        for o in (-.6, 3.6): cyl(*f.xz(s, o), .22, 0, H, 10, 'metall', 0xe8e9ea); post(f, s, o, .3)
+    for s in (-3.6, 3.6): cyl(*f.xz(s, 1.5), .26, 0, H, 12, 'metall', 0xe8e9ea); post(f, s, 1.5, .3) # ayvon ustuni orolcha o'rtasida: mashina yo'li ochiq
     box(f, -9, 9, H, H+1.15, -2.6, 5.6, 'metall', 0xf2f3f3, True, True); g4 = [(f.sub(0, 5.6), 9), (F(*f.xz(0, -2.6), (-f.n[0], -f.n[1])), 9), (F(*f.xz(9, 1.5), f.u), 4.1), (F(*f.xz(-9, 1.5), (-f.u[0], -f.u[1])), 4.1)]
     for g, w in g4: box(g, -w-.06, w+.06, H+.1, H+.75, 0, .08, 'metall', c1); box(g, -w-.06, w+.06, H+.75, H+1.05, 0, .06, 'metall', c2)
     text(g4[0][0], 0, H+.18, .5, "YOQILG'I", 0xffffff, .09, .06); [box(f, s-.7, s+.7, H-.06, H, o-.4, o+.4, 'yozuv', 0xffffff, bot=True) for s in (-5, 0, 5) for o in (0, 3)] if lv() < 2 else 0

@@ -29,6 +29,7 @@ import { tibKind } from './tibbiyot.js';
 import { servisKind } from './servis.js';
 import { idoraKind } from './idora.js';
 import { madaniyatKind } from './madaniyat.js';
+import { shoxKind } from './shoxobcha.js';
 import { birlashtir, uzoqKuzov, yaqinKuzov } from './kuzov.js';
 
 const TILE = 160,
@@ -1326,6 +1327,7 @@ export class World {
         ...((tibKind(b) || idoraKind(b) || madaniyatKind(b)) && this.A.shifoxona),
         ...((idoraKind(b) || madaniyatKind(b)) && this.A.idora),
         ...(madaniyatKind(b) && this.A.madaniyat),
+        ...(shoxKind(b) && this.A.yoqilgi),
         ...(servisKind(b) && this.A.servis),
       },
       parts: { erkak: this.A.man, ...this.A.folk },
