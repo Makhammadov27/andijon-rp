@@ -236,6 +236,141 @@ def build_ot_ochirgich():
 
 
 # =====================================================================
+# 2-QISM: DO'KON JIHOZLARI
+# =====================================================================
+def build_moy_javoni():
+    """Motor moyi kanistrlari va avtokimyo terilgan 4 qavatli javon (1.20 x 1.80 x 0.45)."""
+    p = Part('moy_javoni')
+
+    # Taglik va 4 ta burchak metall ustun
+    add_box_bounds(p, -0.60, 0.60, 0.00, 0.06, -0.225, 0.225, METAL_DK)
+    for sx in (-0.58, 0.58):
+        for sz in (-0.205, 0.205):
+            add_box_bounds(p, sx - 0.02, sx + 0.02, 0.06, 1.74, sz - 0.02, sz + 0.02, METAL_DK)
+    # Orqa panel va tepa bezak hoshiya
+    add_box_bounds(p, -0.56, 0.56, 0.06, 1.74, -0.225, -0.205, METAL)
+    add_box_bounds(p, -0.60, 0.60, 1.74, 1.80, -0.225, 0.225, AIR_BLUE, side_col=AIR_BLUE_DK)
+
+    # 4 ta tokcha
+    shelf_ys = (0.08, 0.50, 0.92, 1.34)
+    for sy in shelf_ys:
+        add_box_bounds(p, -0.56, 0.56, sy, sy + 0.03, -0.20, 0.21, METAL_LT)
+
+    # Motor moyi kanistrlari va avtokimyo idishlari (4 qator, rang-barang)
+    jug_cols = [GOLD, AIR_BLUE, CRIMSON, EV_GRN, ORANGE, NAVY]
+    cap_cols = [CRIMSON, GOLD, DARK_BLK, WHITE]
+    for si, sy in enumerate(shelf_ys):
+        by = sy + 0.03
+        # 4 ta keng kanistr (chap-o'rta)
+        for ji in range(4):
+            cx = -0.45 + ji * 0.21
+            col = jug_cols[(si * 2 + ji) % len(jug_cols)]
+            cc = cap_cols[(si + ji) % len(cap_cols)]
+            jh = 0.25 + ((si + ji) % 2) * 0.03
+            add_box_bounds(p, cx - 0.08, cx + 0.08, by, by + jh, -0.09, 0.14, col)
+            add_box_bounds(p, cx + 0.01, cx + 0.06, by + jh, by + jh + 0.035, 0.03, 0.08, cc)
+        # 2 ta balandroq avtokimyo flakon (o'ng)
+        for fi in range(2):
+            fx = 0.34 + fi * 0.14
+            col = jug_cols[(si * 3 + fi + 1) % len(jug_cols)]
+            fh = 0.28 + fi * 0.025
+            add_box_bounds(p, fx - 0.042, fx + 0.042, by, by + fh, -0.04, 0.13, col)
+
+    return p
+
+
+def build_hotdog_grili():
+    """Peshtaxta usti rolikli hot-dog grili: sosiskalar va shisha qopqoq (0.70 x 0.40 x 0.45)."""
+    p = Part('hotdog_grili')
+
+    # Zanglamas metall korpus
+    add_box_bounds(p, -0.35, 0.35, 0.00, 0.125, -0.225, 0.225, CHROME,
+                   side_col=METAL, front_col=METAL_LT)
+    # Old boshqaruv paneli va 3 ta tugma
+    add_box_bounds(p, -0.31, 0.31, 0.025, 0.095, 0.215, 0.225, DARK_BLK)
+    for kx, kc in ((-0.20, CRIMSON), (0.0, GOLD), (0.20, EV_GRN)):
+        add_box_bounds(p, kx - 0.025, kx + 0.025, 0.04, 0.08, 0.21, 0.225, kc)
+
+    # 6 ta xrom rolik (X bo'ylab)
+    for ri in range(6):
+        rz = -0.15 + ri * 0.06
+        add_cyl_x(p, 0.0, 0.145, rz, 0.017, 0.62, CHROME, n=6, cap_col=METAL_DK)
+
+    # Roliklar orasida 5 ta sosiska
+    for si in range(5):
+        sz = -0.12 + si * 0.06
+        sx_off = -0.12 if si % 2 == 0 else 0.12
+        add_cyl_x(p, sx_off, 0.168, sz, 0.016, 0.19, SAUSAGE, n=6)
+
+    # Shisha qopqoq ramkasi (shisha o'rni BO'SH, tepasi y=0.40)
+    for sx in (-0.34, 0.34):
+        for sz in (-0.215, 0.215):
+            add_box_bounds(p, sx - 0.01, sx + 0.01, 0.125, 0.382, sz - 0.01, sz + 0.01, METAL_DK)
+    add_box_bounds(p, -0.35, 0.35, 0.382, 0.40, -0.225, -0.205, METAL_DK)
+    add_box_bounds(p, -0.35, 0.35, 0.382, 0.40, 0.205, 0.225, METAL_DK)
+    add_box_bounds(p, -0.35, -0.33, 0.382, 0.40, -0.205, 0.205, METAL_DK)
+    add_box_bounds(p, 0.33, 0.35, 0.382, 0.40, -0.205, 0.205, METAL_DK)
+
+    return p
+
+
+def build_qahva_tumba():
+    """Qahva burchagi tumbasi: chap yarmi bo'sh, o'ngda stakanlar uyumi (1.60 x 0.90 x 0.60)."""
+    p = Part('qahva_tumba')
+
+    # Taglik va yog'och korpus
+    add_box_bounds(p, -0.77, 0.77, 0.00, 0.08, -0.27, 0.27, DARK_BLK)
+    add_box_bounds(p, -0.79, 0.79, 0.08, 0.72, -0.29, 0.29, WALNUT,
+                   side_col=WALNUT_DK, back_col=WALNUT_DK)
+
+    # Oldindagi 2 ta eshik va tutqich
+    add_box_bounds(p, -0.74, -0.02, 0.13, 0.67, 0.29, 0.30, WALNUT_LT, side_col=WALNUT_DK)
+    add_box_bounds(p, 0.02, 0.74, 0.13, 0.67, 0.29, 0.30, WALNUT_LT, side_col=WALNUT_DK)
+    add_box_bounds(p, -0.09, -0.06, 0.36, 0.50, 0.285, 0.30, CHROME)
+    add_box_bounds(p, 0.06, 0.09, 0.36, 0.50, 0.285, 0.30, CHROME)
+
+    # Ustki stol yuzasi (chap yarmi x=-0.80..0.00 BO'SH!)
+    add_box_bounds(p, -0.80, 0.80, 0.72, 0.76, -0.30, 0.30, METAL_LT,
+                   top_col=WHITE, side_col=METAL_DK)
+
+    # O'ng yarmida stakanlar uyumi (max y=0.90)
+    add_cyl_y(p, 0.22, 0.76, 0.90, -0.08, 0.036, 0.046, PAPER, n=8, cap_top=DARK_BLK)
+    add_cyl_y(p, 0.34, 0.76, 0.87, -0.08, 0.036, 0.044, PAPER, n=8, cap_top=DARK_BLK)
+    add_cyl_y(p, 0.28, 0.76, 0.84, 0.06, 0.038, 0.042, WALNUT_LT, n=8, cap_top=DARK_BLK)
+
+    # Qopqoqlar va salfetka qutisi (o'ng chetda)
+    add_box_bounds(p, 0.46, 0.72, 0.76, 0.85, -0.18, 0.12, DARK_BLK)
+    add_box_bounds(p, 0.50, 0.68, 0.85, 0.88, -0.14, 0.06, WHITE)
+
+    return p
+
+
+def build_jurnal_stendi():
+    """To'rt qavatli gazeta va jurnal stendi (0.60 x 1.50 x 0.40)."""
+    p = Part('jurnal_stendi')
+
+    # Taglik, yon devorlar, orqa va tepa sarlavha paneli
+    add_box_bounds(p, -0.30, 0.30, 0.00, 0.06, -0.20, 0.20, METAL_DK)
+    add_box_bounds(p, -0.30, -0.275, 0.06, 1.46, -0.20, 0.16, METAL_DK)
+    add_box_bounds(p, 0.275, 0.30, 0.06, 1.46, -0.20, 0.16, METAL_DK)
+    add_box_bounds(p, -0.275, 0.275, 0.06, 1.46, -0.20, -0.175, METAL)
+    add_box_bounds(p, -0.30, 0.30, 1.42, 1.50, -0.20, -0.10, NAVY, side_col=METAL_DK)
+
+    # 4 ta tokcha va rangli qiya jurnallar/gazetalar
+    shelf_ys = (0.16, 0.48, 0.80, 1.12)
+    mag_cols = [CRIMSON, AIR_BLUE, GOLD, EV_GRN, ORANGE, PAPER, NAVY, WHITE]
+    for si, sy in enumerate(shelf_ys):
+        add_box_bounds(p, -0.275, 0.275, sy, sy + 0.025, -0.175, 0.12, METAL_LT)
+        add_box_bounds(p, -0.275, 0.275, sy + 0.025, sy + 0.08, 0.10, 0.12, METAL_DK)
+        for mi in range(3):
+            mx = -0.18 + mi * 0.18
+            mc = mag_cols[(si * 3 + mi) % len(mag_cols)]
+            add_box(p, mx, sy + 0.145, 0.02, 0.155, 0.22, 0.028, mc, rx=-0.26)
+
+    return p
+
+
+# =====================================================================
 # PREVIEW CHIQARISH (faqat export/ papkaga, commit qilinmaydi)
 # =====================================================================
 def render_yoqilgi_previews(all_parts, specs, out_path):
@@ -332,6 +467,11 @@ def main():
         ('tok_vilkasi', build_tok_vilkasi, (0.10, 0.16, 0.26), '', 250),
         ('shina_pompasi', build_shina_pompasi, (0.50, 1.40, 0.40), '', 400),
         ('ot_ochirgich', build_ot_ochirgich, (0.50, 1.10, 0.30), '', 400),
+        # 2-qism: do'kon jihozlari
+        ('moy_javoni', build_moy_javoni, (1.20, 1.80, 0.45), '', 800),
+        ('hotdog_grili', build_hotdog_grili, (0.70, 0.40, 0.45), '', 500),
+        ('qahva_tumba', build_qahva_tumba, (1.60, 0.90, 0.60), '', 500),
+        ('jurnal_stendi', build_jurnal_stendi, (0.60, 1.50, 0.40), '', 450),
     ]
 
     all_parts = {}
@@ -389,7 +529,7 @@ def main():
     with open(os.path.join(rep_dir, 'yoqilgi_tekshiruv.txt'), 'w', encoding='utf-8') as f:
         f.write(report + f'\nSIZE: {size_bytes} bytes ({size_kb:.1f} KB)\n')
 
-    render_yoqilgi_previews(all_parts, specs, os.path.join(rep_dir, 'yoqilgi_preview_1.png'))
+    render_yoqilgi_previews(all_parts, specs[6:], os.path.join(rep_dir, 'yoqilgi_preview_2.png'))
 
 
 if __name__ == '__main__':
