@@ -1215,6 +1215,13 @@ async function boot() {
       if (p !== undefined) cp = p;
     },
   });
+  // faqat localhost'dagi sinov uchun: /?pul=100000000 naqd pulni shunchaga qo'yadi
+  const pul = import.meta.env.DEV && new URLSearchParams(location.search).get('pul');
+  if (pul && Number(pul) >= 0) {
+    game.state.cash = Math.min(1e12, Math.floor(Number(pul)));
+    history.replaceState(null, '', location.pathname); // yangilanganda qayta qo'yilmasin
+    say('Naqd pul: ' + game.state.cash.toLocaleString('ru-RU') + ' so‘m', 3000);
+  }
   const story = new QissaView({
     scene,
     map,
